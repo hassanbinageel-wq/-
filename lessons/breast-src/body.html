@@ -1,0 +1,520 @@
+<div id="prog" aria-hidden="true"></div>
+<div id="viewport">
+<main class="stage" id="stage" aria-live="polite">
+<canvas id="ink" aria-hidden="true"></canvas>
+
+<!-- 1 · TITLE -->
+<section class="slide s-title" data-part="0" id="s-1" data-title="Breast">
+  <div class="tr3">
+    <div class="v3d" data-scene="anatomy" aria-label="3D model of the breast: lobes, ducts, fat, nipple and lymph nodes">
+      <canvas></canvas><img class="snap" alt="">
+      <div class="fb3d">Lobes · ducts · fat · nipple · lymph nodes</div>
+      <span class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to rotate</span>
+    </div>
+  </div>
+  <div class="tl">
+    <p class="kick f"><span class="n">♀</span>Surgery</p>
+    <h1 class="f"><span class="acc" style="display:inline">Breast</span></h1>
+    <div class="chips f" style="margin:6px 0 26px"><span class="pill" style="--cc:var(--p1)">Anatomy</span><span class="pill" style="--cc:var(--p3)">Benign diseases</span><span class="pill" style="--cc:var(--p2)">Breast cancer</span><span class="pill" style="--cc:var(--p4)">Surgery</span></div>
+    <div class="cred f">
+      <div><span class="ico" data-i="user"></span><span><small>Presented by</small><b>Dr. Ruqaiah Alhebshi</b></span></div>
+    </div>
+    <button class="go f" type="button" data-go="next">Start the lesson <span aria-hidden="true">→</span></button>
+  </div>
+</section>
+
+<!-- 2 · INTRODUCTION -->
+<section class="slide part-head" data-part="1" id="s-p1" data-title="Introduction">
+  <header class="sh"><h2><em>Introduction</em></h2></header>
+  <div class="body">
+    <div class="card tint f" style="--cc:var(--p1);padding:18px 22px"><p class="lead" style="font-size:21px;max-width:none">The breast is a <b>glandular organ</b> located in the <b>anterior chest wall</b>.</p></div>
+    <p class="lbl f" style="margin:0">Main functions</p>
+    <div class="g3">
+      <div class="card tint f fn" style="--cc:var(--p1)"><span class="ico lg" data-i="milk"></span><b>Milk production</b></div>
+      <div class="card tint f fn" style="--cc:var(--p3)"><span class="ico lg" data-i="baby"></span><b>Breastfeeding</b></div>
+      <div class="card tint f fn" style="--cc:var(--p4)"><span class="ico lg" data-i="female"></span><b>Secondary sexual characteristics</b></div>
+    </div>
+    <div class="card f bm fill">
+      <p>Breast diseases may be</p>
+      <div class="bmv">
+        <button type="button" class="bmb" data-target="s-p2" style="--cc:var(--ok)"><span class="ico lg" data-i="shield"></span><b>Benign</b><i>→</i></button>
+        <span class="or">or</span>
+        <button type="button" class="bmb" data-target="s-p3" style="--cc:var(--p6)"><span class="ico lg" data-i="alert"></span><b>Malignant</b><i>→</i></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · ANATOMY (3D) -->
+<section class="slide" data-part="1" data-title="Breast anatomy">
+  <header class="sh"><h2>Breast <em>anatomy</em></h2></header>
+  <div class="body">
+    <div class="row fill">
+      <div class="v3d f" data-scene="anatomy" style="flex:1.1" aria-label="3D breast model; choose a structure to highlight it">
+        <canvas></canvas><img class="snap" alt="">
+        <div class="fb3d">Choose a structure on the right</div>
+        <div class="modeTag" aria-hidden="true"></div>
+        <span class="lbl3d off" data-l="gland" style="--lc:var(--p1)">Lobes and lobules</span>
+        <span class="lbl3d off" data-l="duct" style="--lc:var(--p2)">Lactiferous ducts</span>
+        <span class="lbl3d off" data-l="fat" style="--lc:var(--p5)">Fatty tissue</span>
+        <span class="lbl3d off" data-l="conn" style="--lc:var(--p4)">Connective tissue</span>
+        <span class="lbl3d off" data-l="nip" style="--lc:var(--p2)">Nipple and areola</span>
+        <span class="lbl3d off" data-l="ax" style="--lc:var(--lymph)">Axillary lymph nodes</span>
+        <span class="lbl3d off" data-l="im" style="--lc:var(--lymph)">Internal mammary nodes</span>
+        <span class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to rotate</span>
+      </div>
+      <div class="col" style="flex:1;gap:9px">
+        <p class="lbl f" style="margin:0">The breast consists of · tap to highlight</p>
+        <div class="col" data-group="anat" style="gap:7px">
+          <button class="opt f so" type="button" data-v="0" aria-pressed="false" data-t="Glandular tissue" data-d="Lobes and lobules" style="--cc:var(--p1)"><span class="ico" data-i="grapes"></span><span><b>Glandular tissue</b><small>lobes and lobules</small></span><span></span></button>
+          <button class="opt f so" type="button" data-v="1" aria-pressed="false" data-t="Lactiferous ducts" data-d="" style="--cc:var(--p2)"><span class="ico" data-i="duct"></span><span><b>Lactiferous ducts</b></span><span></span></button>
+          <button class="opt f so" type="button" data-v="2" aria-pressed="false" data-t="Fatty tissue" data-d="" style="--cc:var(--p5)"><span class="ico" data-i="drop"></span><span><b>Fatty tissue</b></span><span></span></button>
+          <button class="opt f so" type="button" data-v="3" aria-pressed="false" data-t="Connective tissue" data-d="" style="--cc:var(--p4)"><span class="ico" data-i="link"></span><span><b>Connective tissue</b></span><span></span></button>
+          <button class="opt f so" type="button" data-v="4" aria-pressed="false" data-t="Nipple and areola" data-d="" style="--cc:var(--p2)"><span class="ico" data-i="target"></span><span><b>Nipple and areola</b></span><span></span></button>
+        </div>
+        <div class="card acc f fill" style="--cc:var(--lymph);padding:12px 16px" data-group="lymph">
+          <div class="ch"><span class="ico" data-i="node"></span><h3>Lymphatic drainage</h3></div>
+          <button class="opt so" type="button" data-v="5" aria-pressed="false" data-t="Lymphatic drainage" data-d="Axillary and internal mammary nodes" style="--cc:var(--lymph)"><span class="ico" data-i="arrowr"></span><span><b>Mainly to axillary lymph nodes</b><small>also to internal mammary lymph nodes</small></span><span></span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · CLINICAL ASSESSMENT -->
+<section class="slide" data-part="1" data-title="Clinical assessment of breast diseases">
+  <header class="sh"><h2>Clinical <em>assessment</em> of breast diseases</h2></header>
+  <div class="body">
+    <div class="row fill">
+      <div class="card acc f" style="flex:1.35;--cc:var(--p1)">
+        <div class="ch"><span class="big" style="font-size:34px">1</span><h3>History taking</h3></div>
+        <div class="g2 fill" style="gap:9px;grid-auto-rows:1fr;margin-top:6px">
+          <div class="mini pop" style="--cc:var(--p6);--d:2"><span class="ico" data-i="bolt"></span>Breast pain</div>
+          <div class="mini pop" style="--cc:var(--p2);--d:3"><span class="ico" data-i="lump"></span>Breast lump</div>
+          <div class="mini pop" style="--cc:var(--p3);--d:4"><span class="ico" data-i="drop"></span>Nipple discharge</div>
+          <div class="mini pop" style="--cc:var(--p4);--d:5"><span class="ico" data-i="resize"></span>Changes in breast size or shape</div>
+          <div class="mini pop" style="--cc:var(--p5);--d:6"><span class="ico" data-i="skin"></span>Skin changes</div>
+          <div class="mini pop" style="--cc:var(--p1);--d:7"><span class="ico" data-i="family"></span>Family history of breast cancer</div>
+        </div>
+      </div>
+      <div class="card acc f" style="flex:1;--cc:var(--p4)">
+        <div class="ch"><span class="big" style="font-size:34px;color:var(--p4)">2</span><h3>Physical examination</h3></div>
+        <div class="exs">
+          <div class="ex1 pop" style="--d:8;--cc:var(--p4)"><span class="n">a</span><span class="ico lg" data-i="eye"></span><b>Inspection</b></div>
+          <div class="ex1 pop" style="--d:9;--cc:var(--p1)"><span class="n">b</span><span class="ico lg" data-i="hand"></span><b>Palpation of both breasts</b></div>
+          <div class="ex1 pop" style="--d:10;--cc:var(--lymph)"><span class="n">c</span><span class="ico lg" data-i="node"></span><b>Examination of axillary lymph nodes</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · MASTALGIA -->
+<section class="slide part-head" data-part="2" id="s-p2" data-title="Breast pain (mastalgia)">
+  <header class="sh"><h2>Breast pain · <em>mastalgia</em></h2></header>
+  <div class="body">
+    <div class="card tint f" style="--cc:var(--p6);padding:14px 20px"><p class="lead" style="font-size:19px;max-width:none"><b>Mastalgia</b> is breast pain that may occur in <b>one or both breasts</b>.</p></div>
+    <div class="row fill">
+      <div class="card acc f cyc" style="flex:1;--cc:var(--p1)">
+        <div class="ch"><span class="ico" data-i="cycle"></span><h3>Cyclical mastalgia</h3></div>
+        <svg viewBox="0 0 220 170" aria-label="Menstrual cycle: pain before menstruation">
+          <circle cx="110" cy="85" r="62" fill="none" stroke="var(--line)" stroke-width="16"/>
+          <circle class="arc" cx="110" cy="85" r="62" fill="none" stroke="var(--p6)" stroke-width="16" pathLength="100" style="--v:18;--o:-74" transform="rotate(-90 110 85)"/>
+          <circle class="arc" cx="110" cy="85" r="62" fill="none" stroke="var(--p1)" stroke-width="16" pathLength="100" style="--v:18;--o:0;--dl:.9s" transform="rotate(-90 110 85)"/>
+          <g class="spin" style="animation-duration:8s"><circle cx="110" cy="23" r="7" fill="var(--ink)"/></g>
+          <text x="110" y="82" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="17" fill="var(--ink)">cycle</text>
+          <text x="110" y="100" text-anchor="middle" font-size="11" fill="var(--muted)">~ 28 days</text>
+          <text x="172" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--p1)">menstruation</text>
+          <text x="44" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--p6)">pain</text>
+        </svg>
+        <ul class="mk"><li>Related to <b>menstruation</b>.</li><li>Usually occurs <b>before menstruation</b>.</li></ul>
+      </div>
+      <div class="card acc f cyc" style="flex:1;--cc:var(--p4)">
+        <div class="ch"><span class="ico" data-i="bolt"></span><h3>Non-cyclical mastalgia</h3></div>
+        <svg viewBox="0 0 220 170" aria-hidden="true"><circle cx="110" cy="85" r="62" fill="none" stroke="var(--line)" stroke-width="16" stroke-dasharray="6 8"/><path d="M110 85l-18-36M110 85l30-20" stroke="var(--line2)" stroke-width="4" stroke-linecap="round"/><g class="pulse" style="color:var(--p4)"><path d="M118 52l-14 26h12l-6 24 22-32h-12l8-18z" fill="var(--p4)"/></g><text x="110" y="166" text-anchor="middle" font-size="12" fill="var(--muted)">not linked to the cycle</text></svg>
+        <ul class="mk"><li><b>Not related</b> to the menstrual cycle.</li><li>May be associated with <b>cysts</b>, <b>infection</b> or other causes.</li></ul>
+      </div>
+      <div class="card acc f" style="flex:1;--cc:var(--ok)">
+        <div class="ch"><span class="ico" data-i="shield"></span><h3>Management</h3></div>
+        <div class="col fill" style="gap:9px;justify-content:center">
+          <div class="mini pop" style="--cc:var(--p4);--d:4"><span class="ico" data-i="chat"></span>Reassurance</div>
+          <div class="mini pop" style="--cc:var(--p1);--d:5"><span class="ico" data-i="bra"></span>Supportive bra</div>
+          <div class="mini pop" style="--cc:var(--p5);--d:6"><span class="ico" data-i="pill"></span>Analgesics</div>
+          <div class="mini pop" style="--cc:var(--p6);--d:7"><span class="ico" data-i="search"></span>Investigate persistent or suspicious symptoms</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · BENIGN BREAST DISEASES (3D) -->
+<section class="slide" data-part="2" data-title="Benign breast diseases">
+  <header class="sh"><h2><em>Benign</em> breast diseases</h2></header>
+  <div class="body">
+    <div class="row fill">
+      <div class="v3d f" data-scene="lesion" data-mode="1" style="flex:1.1" aria-label="3D breast showing benign conditions">
+        <canvas></canvas><img class="snap" alt="">
+        <div class="fb3d">Fibroadenoma · cyst · mastitis · abscess</div>
+        <div class="modeTag" aria-hidden="true"></div>
+        <span class="lbl3d off" data-l="lump" style="--lc:var(--p2)">Lump</span>
+        <span class="lbl3d off" data-l="skin" style="--lc:var(--p6)">Redness and swelling</span>
+        <span class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to rotate</span>
+      </div>
+      <div class="col" style="flex:1;gap:8px">
+        <p class="lbl f" style="margin:0">Common benign breast conditions · tap to view</p>
+        <div class="col" data-group="benign" style="gap:7px">
+          <button class="opt f so" type="button" data-v="1" aria-pressed="true" data-t="Fibroadenoma" data-d="Benign tumor" style="--cc:var(--p4)"><span class="ico" data-i="lump"></span><span><b>Fibroadenoma</b></span><span class="k">3D</span></button>
+          <button class="opt f so" type="button" data-v="2" aria-pressed="false" data-t="Breast cyst" data-d="Fluid-filled sac" style="--cc:var(--air)"><span class="ico" data-i="drop"></span><span><b>Breast cysts</b></span><span class="k">3D</span></button>
+          <div class="opt f so st" style="--cc:var(--p5)"><span class="ico" data-i="grapes"></span><span><b>Fibrocystic changes</b></span><span></span></div>
+          <button class="opt f so" type="button" data-v="3" aria-pressed="false" data-t="Mastitis" data-d="Inflammation of breast tissue" style="--cc:var(--p6)"><span class="ico" data-i="fire"></span><span><b>Mastitis</b></span><span class="k">3D</span></button>
+          <button class="opt f so" type="button" data-v="4" aria-pressed="false" data-t="Breast abscess" data-d="Collection of pus" style="--cc:var(--pus)"><span class="ico" data-i="target"></span><span><b>Breast abscess</b></span><span class="k">3D</span></button>
+        </div>
+        <div class="callout f fill" style="--cc:var(--ok);align-items:center"><span class="ico lg" data-i="shield"></span><span style="font-size:19px">Most benign breast conditions are <b>not cancerous</b>.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · FIBROADENOMA (3D) -->
+<section class="slide" data-part="2" data-title="Fibroadenoma">
+  <header class="sh"><h2><em>Fibroadenoma</em></h2></header>
+  <div class="body">
+    <div class="card tint f" style="--cc:var(--p4);padding:12px 18px"><p class="lead" style="font-size:18.5px;max-width:none">A <b>common benign breast tumor</b>, especially in <b>young women</b>.</p></div>
+    <div class="row fill">
+      <div class="v3d f" data-scene="lesion" data-mode="1" style="flex:.95" aria-label="3D breast with a smooth, firm, mobile fibroadenoma">
+        <canvas></canvas><img class="snap" alt="">
+        <div class="fb3d">Smooth, firm, mobile lump</div>
+        <span class="lbl3d" data-l="lump" style="--lc:var(--p4)">Smooth, firm, mobile lump</span>
+        <span class="lbl3d" data-l="slide" style="--lc:var(--p2)">↔ mobile</span>
+        <span class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to rotate</span>
+      </div>
+      <div class="col" style="flex:1.15;gap:10px">
+        <div class="card acc f" style="--cc:var(--p4)"><div class="ch"><span class="ico" data-i="search"></span><h3>Clinical features</h3></div>
+          <div class="age"><span class="big" style="font-size:34px;color:var(--p4)">15–35</span><span>years · usual age</span></div>
+          <ul class="mk two"><li><b>Painless</b> breast lump.</li><li><b>Smooth, firm</b> and <b>mobile</b>.</li><li><b>Well-defined</b> margins.</li></ul></div>
+        <div class="g2 fill" style="gap:10px">
+          <div class="card acc f" style="--cc:var(--p2)"><div class="ch"><span class="ico" data-i="scan"></span><h3>Diagnosis</h3></div><ul class="mk sm"><li>Clinical examination.</li><li>Breast ultrasound.</li><li>Biopsy when indicated.</li></ul></div>
+          <div class="card acc f" style="--cc:var(--ok)"><div class="ch"><span class="ico" data-i="shield"></span><h3>Management</h3></div><ul class="mk sm"><li><b>Observation</b> in selected cases.</li><li><b>Surgical excision</b> if large, growing or suspicious.</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · BREAST CYSTS (3D) -->
+<section class="slide" data-part="2" data-title="Breast cysts">
+  <header class="sh"><h2>Breast <em>cysts</em></h2></header>
+  <div class="body">
+    <div class="card tint f" style="--cc:var(--air);padding:12px 18px"><p class="lead" style="font-size:18.5px;max-width:none">Breast cysts are <b>fluid-filled sacs</b> within the breast tissue.</p></div>
+    <div class="row fill">
+      <div class="col" style="flex:1.15;gap:10px">
+        <div class="card acc f" style="--cc:var(--air)"><div class="ch"><span class="ico" data-i="search"></span><h3>Clinical features</h3></div>
+          <div class="age"><span class="big" style="font-size:34px;color:var(--air)">35–50</span><span>years · usual age</span></div>
+          <ul class="mk two"><li>May cause <b>breast pain</b>.</li><li><b>Smooth, round</b> and <b>mobile</b> lump.</li></ul></div>
+        <div class="card acc f" style="--cc:var(--p2)"><div class="ch"><span class="ico" data-i="scan"></span><h3>Diagnosis</h3></div><p><b>Ultrasound</b> is the preferred initial imaging test in <b>younger women</b>.</p></div>
+        <div class="card acc f fill" style="--cc:var(--ok)"><div class="ch"><span class="ico" data-i="shield"></span><h3>Management</h3></div>
+          <div class="g3" style="gap:8px">
+            <div class="mg"><b>Observation</b><span>if simple and asymptomatic</span></div>
+            <div class="mg"><b>Aspiration</b><span>if painful or symptomatic</span></div>
+            <div class="mg"><b>Further investigation</b><span>if suspicious</span></div>
+          </div></div>
+      </div>
+      <div class="v3d f" data-scene="lesion" data-mode="2" style="flex:.95" aria-label="3D breast with a fluid-filled cyst">
+        <canvas></canvas><img class="snap" alt="">
+        <div class="fb3d">Fluid-filled sac</div>
+        <span class="lbl3d" data-l="lump" style="--lc:var(--air)">Fluid-filled sac</span>
+        <span class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to rotate</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · MASTITIS (3D) -->
+<section class="slide" data-part="2" data-title="Mastitis">
+  <header class="sh"><h2><em>Mastitis</em></h2></header>
+  <div class="body">
+    <div class="card tint f" style="--cc:var(--p6);padding:12px 18px"><p class="lead" style="font-size:18.5px;max-width:none">Mastitis is <b>inflammation of breast tissue</b>, commonly associated with <b>breastfeeding</b>.</p></div>
+    <div class="row fill">
+      <div class="v3d f" data-scene="lesion" data-mode="3" style="flex:.85" aria-label="3D breast with mastitis: redness and swelling">
+        <canvas></canvas><img class="snap" alt="">
+        <div class="fb3d">Redness and swelling</div>
+        <span class="lbl3d" data-l="skin" style="--lc:var(--p6)">Redness and swelling</span>
+        <span class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to rotate</span>
+      </div>
+      <div class="col" style="flex:1.25;gap:10px">
+        <div class="row" style="gap:10px">
+          <div class="card acc f" style="flex:1.2;--cc:var(--p3)"><div class="ch"><span class="ico" data-i="search"></span><h3>Causes</h3></div><ul class="mk sm"><li>Milk stasis.</li><li>Bacterial infection.</li><li>Nipple cracks.</li></ul></div>
+          <div class="card acc f" style="flex:1;--cc:var(--bac)"><div class="ch"><span class="ico" data-i="bacteria"></span><h3>Common organism</h3></div><p style="font-size:18px"><b><i>Staphylococcus aureus</i></b></p>
+            <svg viewBox="0 0 120 50" class="staph" aria-hidden="true"><g fill="var(--bac)"><circle cx="30" cy="22" r="8"/><circle cx="45" cy="18" r="8"/><circle cx="40" cy="33" r="8"/><circle cx="56" cy="30" r="8"/><circle cx="62" cy="15" r="8"/><circle cx="75" cy="27" r="8"/><circle cx="88" cy="20" r="8"/><circle cx="70" cy="40" r="8"/></g></svg></div>
+        </div>
+        <div class="card acc f" style="--cc:var(--p6)"><div class="ch"><span class="ico" data-i="fire"></span><h3>Clinical features</h3></div>
+          <div class="chips"><span class="pill" style="--cc:var(--p6);font-size:15px">Breast pain and tenderness</span><span class="pill" style="--cc:var(--p6);font-size:15px">Redness and swelling</span><span class="pill" style="--cc:var(--p6);font-size:15px">Fever</span><span class="pill" style="--cc:var(--p6);font-size:15px">Malaise</span></div></div>
+        <div class="card acc f fill" style="--cc:var(--ok)"><div class="ch"><span class="ico" data-i="shield"></span><h3>Management</h3></div>
+          <ul class="mk sm"><li><b>Antibiotics</b> when bacterial infection is suspected.</li><li><b>Analgesics</b>.</li><li><b>Continue breastfeeding</b> or milk expression when possible.</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · BREAST ABSCESS (3D) -->
+<section class="slide" data-part="2" data-title="Breast abscess">
+  <header class="sh"><h2>Breast <em>abscess</em></h2></header>
+  <div class="body">
+    <div class="card tint f" style="--cc:var(--pus);padding:12px 18px"><p class="lead" style="font-size:18.5px;max-width:none">A breast abscess is a <b>localized collection of pus</b> in breast tissue.</p></div>
+    <div class="row fill">
+      <div class="col" style="flex:1.2;gap:10px">
+        <div class="row" style="gap:10px">
+          <div class="card acc f" style="flex:1.15;--cc:var(--p6)"><div class="ch"><span class="ico" data-i="fire"></span><h3>Clinical features</h3></div><ul class="mk sm"><li>Severe <b>localized pain</b>.</li><li><b>Redness</b> and <b>swelling</b>.</li><li><b>Fever</b>.</li><li><b>Fluctuant</b> mass.</li></ul></div>
+          <div class="card acc f" style="flex:1;--cc:var(--p2)"><div class="ch"><span class="ico" data-i="scan"></span><h3>Diagnosis</h3></div><ul class="mk sm"><li>Clinical examination.</li><li>Breast ultrasound.</li></ul></div>
+        </div>
+        <div class="card acc f fill" style="--cc:var(--ok)"><div class="ch"><span class="ico" data-i="shield"></span><h3>Management</h3></div>
+          <div class="col" style="gap:8px">
+            <div class="mini" style="--cc:var(--pus)"><span class="ico" data-i="syringe"></span><span><b>Drainage</b> <small style="font-weight:400;color:var(--ink2)">(needle aspiration or surgical drainage when needed)</small></span></div>
+            <div class="mini" style="--cc:var(--bac)"><span class="ico" data-i="pill"></span>Antibiotics</div>
+            <div class="mini" style="--cc:var(--p4)"><span class="ico" data-i="heart"></span>Pain management</div>
+          </div></div>
+        <div class="callout warn f"><span class="ico" data-i="alert"></span><span><b>Important:</b> an untreated breast abscess may lead to complications such as <b>spreading infection</b>.</span></div>
+      </div>
+      <div class="v3d f" data-scene="lesion" data-mode="4" style="flex:.85" aria-label="3D breast with an abscess: pus collection with inflamed wall">
+        <canvas></canvas><img class="snap" alt="">
+        <div class="fb3d">Collection of pus</div>
+        <span class="lbl3d" data-l="lump" style="--lc:var(--pus)">Collection of pus</span>
+        <span class="lbl3d" data-l="skin" style="--lc:var(--p6)">Redness and swelling</span>
+        <span class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to rotate</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · BREAST CANCER -->
+<section class="slide part-head" data-part="3" id="s-p3" data-title="Breast cancer">
+  <header class="sh"><h2>Breast <em>cancer</em></h2></header>
+  <div class="body">
+    <div class="row">
+      <div class="card tint f" style="--cc:var(--p2);flex:1.3;padding:16px 20px"><p class="lead" style="font-size:19px">Breast cancer is a <b>malignant tumor</b> that develops from <b>breast cells</b>.</p></div>
+      <div class="card tint f" style="--cc:var(--p2);flex:1;padding:16px 20px;display:flex;align-items:center;gap:12px"><span class="ico lg" data-i="ribbon"></span><p style="font-size:17.5px;color:var(--ink)">One of the <b>most common cancers</b> in women.</p></div>
+    </div>
+    <p class="lbl f" style="margin:0">Risk factors</p>
+    <div class="g3 fill" style="grid-template-rows:1fr 1fr;gap:12px">
+      <div class="card tint f rf" style="--cc:var(--p4)"><span class="ico lg" data-i="clock"></span><b>Increasing age</b></div>
+      <div class="card tint f rf" style="--cc:var(--p1)"><span class="ico lg" data-i="family"></span><b>Family history</b></div>
+      <div class="card tint f rf" style="--cc:var(--p5)"><span class="ico lg" data-i="dna"></span><b>BRCA1 and BRCA2 mutations</b></div>
+      <div class="card tint f rf" style="--cc:var(--p2)"><span class="ico lg" data-i="repeat"></span><b>Previous breast cancer</b></div>
+      <div class="card tint f rf" style="--cc:var(--p3)"><span class="ico lg" data-i="scale"></span><b>Obesity</b><small>particularly after menopause</small></div>
+      <div class="card tint f rf" style="--cc:var(--p6)"><span class="ico lg" data-i="hormone"></span><b>Prolonged estrogen exposure</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 · CLINICAL FEATURES (3D) -->
+<section class="slide" data-part="3" data-title="Clinical features of breast cancer">
+  <header class="sh"><h2>Clinical features of <em>breast cancer</em></h2></header>
+  <div class="body">
+    <div class="row fill">
+      <div class="v3d f" data-scene="lesion" data-mode="5" style="flex:1.05" aria-label="3D breast with a hard irregular lump, skin dimpling, nipple retraction and an enlarged axillary node">
+        <canvas></canvas><img class="snap" alt="">
+        <div class="fb3d">Hard irregular lump · skin dimpling · nipple retraction</div>
+        <span class="lbl3d" data-l="lump" style="--lc:var(--tumor)">Hard, irregular lump</span>
+        <span class="lbl3d" data-l="skin" style="--lc:var(--p6)">Skin dimpling</span>
+        <span class="lbl3d" data-l="nip" style="--lc:var(--p2)">Nipple retraction</span>
+        <span class="lbl3d" data-l="node" style="--lc:var(--lymph)">Enlarged axillary node</span>
+        <div class="seg seg3d" data-group="cancer">
+          <button type="button" data-v="0" aria-pressed="false" style="--cc:var(--ok)">Normal</button>
+          <button type="button" data-v="5" aria-pressed="true" style="--cc:var(--p2)">Breast cancer</button>
+        </div>
+        <span class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to rotate</span>
+      </div>
+      <div class="col" style="flex:1;gap:10px">
+        <div class="card acc f fill" style="--cc:var(--p2)"><div class="ch"><span class="ico" data-i="alert"></span><h3>Common warning signs</h3></div>
+          <ol class="steps" style="gap:9px;--cc:var(--p2)">
+            <li><b>Hard, irregular</b> breast lump.</li>
+            <li>Usually <b>painless</b> lump.</li>
+            <li><b>Skin dimpling</b>.</li>
+            <li><b>Nipple retraction</b>.</li>
+            <li><b>Bloody</b> nipple discharge.</li>
+            <li>Changes in <b>breast shape</b>.</li>
+            <li><b>Enlarged axillary</b> lymph nodes.</li>
+          </ol></div>
+        <div class="callout warn f" style="padding:14px 16px"><span class="ico" data-i="alert"></span><span style="font-size:18px"><b>Important:</b> a <b>painless breast lump</b> should <b>never be ignored</b>.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · DIAGNOSIS: TRIPLE ASSESSMENT -->
+<section class="slide" data-part="3" data-title="Diagnosis of breast cancer">
+  <header class="sh"><h2>Diagnosis · the <em>triple assessment</em></h2></header>
+  <div class="body">
+    <div class="triple fill">
+      <svg class="tri" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path class="draw" pathLength="1" d="M165 10 C165 80 500 40 500 112 M500 112 C500 40 835 80 835 10 M500 10 V112" fill="none" stroke="var(--line2)" stroke-width="3" style="--dl:1.2s"/></svg>
+      <div class="card acc f tp3" style="--cc:var(--p1)"><span class="big">1</span><span class="ico lg" data-i="hand"></span><h3>Clinical examination</h3><p>Breast and axillary examination.</p></div>
+      <div class="card acc f tp3" style="--cc:var(--p4)"><span class="big">2</span><span class="ico lg" data-i="scan"></span><h3>Imaging</h3><div class="chips" style="justify-content:center"><span class="pill" style="font-size:15px">Mammography</span><span class="pill" style="font-size:15px">Breast ultrasound</span></div></div>
+      <div class="card acc f tp3" style="--cc:var(--p2)"><span class="big">3</span><span class="ico lg" data-i="syringe"></span><h3>Tissue diagnosis</h3><p><b>Core needle biopsy</b>.</p></div>
+      <div class="confirm f"><span class="ico lg" data-i="micro"></span><span><b>Histopathological examination</b> confirms the diagnosis.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · SCREENING -->
+<section class="slide" data-part="3" data-title="Breast cancer screening">
+  <header class="sh"><h2>Breast cancer <em>screening</em></h2></header>
+  <div class="body">
+    <div class="card tint f scr" style="--cc:var(--p2);padding:16px 20px">
+      <svg viewBox="0 0 300 70" aria-hidden="true"><path d="M10 50h280" stroke="var(--line2)" stroke-width="3"/><circle cx="20" cy="50" r="6" fill="var(--p2)"/><circle class="pop" style="--d:3" cx="95" cy="50" r="12" fill="var(--ok)"/><text x="95" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ok)">screening detects</text><circle cx="215" cy="50" r="8" fill="var(--line2)"/><text x="215" y="28" text-anchor="middle" font-size="12" fill="var(--muted)">symptoms appear</text></svg>
+      <p class="lead" style="font-size:19px">Screening aims to detect breast cancer <b>before symptoms appear</b>.</p></div>
+    <p class="lbl f" style="margin:0">Methods include</p>
+    <div class="g3 fill">
+      <div class="card acc f sm3" style="--cc:var(--p2)"><span class="ico lg" data-i="scan"></span><h3>Mammography</h3></div>
+      <div class="card acc f sm3" style="--cc:var(--p1)"><span class="ico lg" data-i="ribbon"></span><h3>Breast awareness</h3></div>
+      <div class="card acc f sm3" style="--cc:var(--p4)"><span class="ico lg" data-i="hand"></span><h3>Clinical breast examination</h3><small>in selected settings</small></div>
+    </div>
+    <div class="callout f" style="--cc:var(--p5);padding:14px 18px"><span class="ico" data-i="family"></span><span>Women with a <b>strong family history</b> may need <b>earlier risk assessment</b> and <b>individualized screening</b>.</span></div>
+  </div>
+</section>
+
+<!-- 15 · SURGICAL MANAGEMENT (3D) -->
+<section class="slide part-head" data-part="4" id="s-p4" data-title="Surgical management of breast cancer">
+  <header class="sh"><h2>Surgical management of <em>breast cancer</em></h2></header>
+  <div class="body">
+    <div class="row fill">
+      <div class="v3d f" data-scene="surgery" data-mode="1" style="flex:1.1" aria-label="3D breast showing lumpectomy, mastectomy, sentinel node biopsy and axillary dissection">
+        <canvas></canvas><img class="snap" alt="">
+        <div class="fb3d">Choose a procedure on the right</div>
+        <div class="modeTag" aria-hidden="true"></div>
+        <span class="lbl3d" data-l="tumor" style="--lc:var(--tumor)">Tumor</span>
+        <span class="lbl3d off" data-l="margin" style="--lc:var(--p4)">Tumor + margin of normal tissue removed</span>
+        <span class="lbl3d off" data-l="scar" style="--lc:var(--p2)">Entire breast removed</span>
+        <span class="lbl3d off" data-l="sen" style="--lc:var(--lymph)">Sentinel lymph node</span>
+        <span class="lbl3d off" data-l="ax" style="--lc:var(--lymph)">Axillary lymph nodes removed</span>
+        <span class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to rotate</span>
+      </div>
+      <div class="col" style="flex:1;gap:8px">
+        <div class="seg f" data-group="surg" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <button type="button" class="tb" data-v="1" aria-pressed="true" data-t="Lumpectomy" data-d="Breast-conserving surgery" style="--cc:var(--p4)">1 · Lumpectomy</button>
+          <button type="button" class="tb" data-v="2" aria-pressed="false" data-t="Mastectomy" data-d="Removal of the entire breast" style="--cc:var(--p2)">2 · Mastectomy</button>
+          <button type="button" class="tb" data-v="3" aria-pressed="false" data-t="Sentinel node biopsy" data-d="Axillary lymph node surgery" style="--cc:var(--lymph)">3a · Sentinel node</button>
+          <button type="button" class="tb" data-v="4" aria-pressed="false" data-t="Axillary dissection" data-d="When indicated" style="--cc:var(--lymph)">3b · Axillary dissection</button>
+        </div>
+        <div class="panel fill f">
+          <div class="card acc pnl" data-show="1" style="--cc:var(--p4)"><span class="pill">1</span><h3>Breast-conserving surgery (lumpectomy)</h3>
+            <ul class="mk"><li>Removal of the tumor with a <b>margin of normal tissue</b>.</li><li><b>Preserves most</b> of the breast.</li><li>Usually followed by <b>radiotherapy</b>.</li></ul></div>
+          <div class="card acc pnl" data-show="2" style="--cc:var(--p2)" hidden><span class="pill">2</span><h3>Mastectomy</h3>
+            <ul class="mk"><li>Removal of the <b>entire breast</b>.</li></ul></div>
+          <div class="card acc pnl" data-show="3,4" style="--cc:var(--lymph)" hidden><span class="pill">3</span><h3>Axillary lymph node surgery</h3>
+            <ul class="mk"><li><b>Sentinel lymph node biopsy</b>.</li><li><b>Axillary lymph node dissection</b> when indicated.</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 · COMPLICATIONS OF BREAST SURGERY -->
+<section class="slide" data-part="4" data-title="Complications of breast surgery">
+  <header class="sh"><h2>Complications of <em>breast surgery</em></h2></header>
+  <div class="body">
+    <div class="row fill">
+      <div class="g2 fill" style="flex:1.45;grid-template-rows:repeat(4,1fr);gap:10px">
+        <div class="mini f xl2" style="--cc:var(--p6)"><span class="ico" data-i="drop"></span>Bleeding</div>
+        <div class="mini f xl2" style="--cc:var(--bac)"><span class="ico" data-i="bacteria"></span>Wound infection</div>
+        <div class="mini f xl2" style="--cc:var(--air)"><span class="ico" data-i="bubble"></span>Seroma formation</div>
+        <div class="mini f xl2" style="--cc:var(--p2)"><span class="ico" data-i="bruise"></span>Hematoma</div>
+        <div class="mini f xl2" style="--cc:var(--p4)"><span class="ico" data-i="arm"></span>Shoulder stiffness</div>
+        <div class="mini f xl2" style="--cc:var(--p5)"><span class="ico" data-i="bolt"></span>Pain and altered sensation</div>
+        <div class="mini f xl2 wide" style="--cc:var(--lymph)"><span class="ico" data-i="arm"></span><span><b>Lymphedema</b> after axillary surgery</span></div>
+      </div>
+      <div class="card acc f lym" style="flex:.8;--cc:var(--lymph)">
+        <h3>Lymphedema</h3><p>after axillary surgery</p>
+        <svg viewBox="0 0 220 290" aria-label="Swollen arm on the operated side compared with the other arm">
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M40 20c-8 60-10 140-6 220" stroke="var(--line2)" stroke-width="26"/>
+            <path class="swell" d="M150 20c8 60 12 140 6 220" stroke="color-mix(in srgb,var(--lymph) 55%,var(--card))" stroke-width="44"/>
+            <path d="M150 20c8 60 12 140 6 220" stroke="var(--lymph)" stroke-width="2" stroke-dasharray="4 6"/>
+          </g>
+          <text x="38" y="282" text-anchor="middle" font-size="13" fill="var(--muted)">normal</text>
+          <text x="154" y="282" text-anchor="middle" font-size="13" font-weight="700" fill="var(--lymph)">operated side</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 · POSTOPERATIVE CARE -->
+<section class="slide" data-part="4" data-title="Postoperative nursing and medical care">
+  <header class="sh"><h2>Postoperative <em>nursing &amp; medical care</em></h2></header>
+  <div class="body">
+    <div class="row fill">
+      <div class="card acc f" style="flex:1.15;--cc:var(--p4)">
+        <div class="ch"><span class="ico lg" data-i="nurse"></span><h3>The physician assistant should monitor</h3></div>
+        <div class="g2 fill" style="gap:9px;grid-auto-rows:1fr;margin-top:6px">
+          <div class="mini pop" style="--cc:var(--p6);--d:2"><span class="ico" data-i="pulse"></span>Vital signs</div>
+          <div class="mini pop" style="--cc:var(--p2);--d:3"><span class="ico" data-i="bandage"></span>Surgical wound</div>
+          <div class="mini pop" style="--cc:var(--air);--d:4"><span class="ico" data-i="drop"></span>Drainage amount and color</div>
+          <div class="mini pop" style="--cc:var(--bac);--d:5"><span class="ico" data-i="bacteria"></span>Signs of infection</div>
+          <div class="mini pop" style="--cc:var(--p5);--d:6"><span class="ico" data-i="gauge"></span>Pain level</div>
+          <div class="mini pop" style="--cc:var(--lymph);--d:7"><span class="ico" data-i="arm"></span>Arm movement</div>
+        </div>
+      </div>
+      <div class="card acc f" style="flex:1;--cc:var(--p1)">
+        <div class="ch"><span class="ico lg" data-i="chat"></span><h3>Patient education</h3></div>
+        <ol class="steps xl" style="gap:16px;margin-top:10px;--cc:var(--p1)">
+          <li>Keep the wound <b>clean and dry</b> according to instructions.</li>
+          <li>Take <b>prescribed medications</b>.</li>
+          <li>Attend <b>follow-up appointments</b>.</li>
+          <li>Report <b>fever</b>, increasing <b>redness</b> or <b>swelling</b>.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 · THANK YOU -->
+<section class="slide s-end" data-part="0" data-title="Thank you">
+  <div class="endw">
+    <svg viewBox="0 0 200 200" class="endart" aria-hidden="true"><path class="draw" pathLength="1" d="M100 168C70 120 40 96 62 52c14-26 52-20 38 18L80 120M100 168c30-48 60-72 38-116-14-26-52-20-38 18l20 50" fill="none" stroke="var(--p1)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" style="--dl:.3s"/></svg>
+    <h1 class="f">Thank you</h1>
+    <p class="sub f">Breast</p>
+    <div class="cred f"><div><span class="ico" data-i="user"></span><span><small>Presented by</small><b>Dr. Ruqaiah Alhebshi</b></span></div></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<nav class="dock" aria-label="Presentation controls">
+  <button id="prevBtn" type="button" data-tip="Previous (←)" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <span class="cnt" id="count">1 / 19</span>
+  <button id="nextBtn" type="button" data-tip="Next (→)" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <span class="sep"></span>
+  <button id="ovBtn" type="button" data-tip="All slides (G)" aria-label="All slides"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+  <button id="buildBtn" type="button" data-tip="Build mode: one point at a time (B)" aria-pressed="false" aria-label="Build mode"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></svg></button>
+  <button id="laserBtn" type="button" data-tip="Laser pointer (L)" aria-pressed="false" aria-label="Laser pointer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  <button id="penBtn" type="button" data-tip="Draw on slide (D)" aria-pressed="false" aria-label="Pen"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button>
+  <button id="clearBtn" type="button" data-tip="Clear drawing (C)" aria-label="Clear drawing"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  <span class="sep"></span>
+  <button id="tBtn" class="tm" type="button" data-tip="Lesson timer (T)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg><span id="tVal">00:00</span></button>
+  <button id="themeBtn" type="button" data-tip="Light / dark" aria-label="Toggle light or dark theme"><svg viewBox="0 0 24 24" class="ic-moon"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></svg><svg viewBox="0 0 24 24" class="ic-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+  <button id="printBtn" type="button" data-tip="Print / save as PDF, A4 landscape (P)" aria-label="Print or save as PDF"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg></button>
+  <button id="fsBtn" type="button" data-tip="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button id="helpBtn" type="button" data-tip="Shortcuts (?)" aria-label="Keyboard shortcuts"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
+</nav>
+
+<div id="laser" aria-hidden="true"></div>
+<div id="toast" class="off" role="status"></div>
+
+<dialog id="ovDlg" aria-label="All slides"><div class="dlg"><header><h2>All slides</h2><button class="x" type="button" data-close>Close</button></header><div id="ovGrid"></div></div></dialog>
+<dialog id="helpDlg" aria-label="Keyboard shortcuts"><div class="dlg" style="width:min(640px,94vw)"><header><h2>Keyboard shortcuts</h2><button class="x" type="button" data-close>Close</button></header>
+  <div class="keys">
+    <div><span>Next / previous</span><span><kbd>→</kbd> <kbd>←</kbd> <kbd>Space</kbd></span></div>
+    <div><span>First / last slide</span><span><kbd>Home</kbd> <kbd>End</kbd></span></div>
+    <div><span>Jump to section</span><span><kbd>1</kbd> … <kbd>4</kbd></span></div>
+    <div><span>All slides</span><span><kbd>G</kbd></span></div>
+    <div><span>Build mode</span><span><kbd>B</kbd></span></div>
+    <div><span>Laser pointer</span><span><kbd>L</kbd></span></div>
+    <div><span>Draw / clear</span><span><kbd>D</kbd> <kbd>C</kbd></span></div>
+    <div><span>Timer</span><span><kbd>T</kbd></span></div>
+    <div><span>Full screen</span><span><kbd>F</kbd></span></div>
+    <div><span>Print / PDF</span><span><kbd>P</kbd></span></div>
+    <div><span>Black-out screen</span><span><kbd>.</kbd></span></div>
+    <div><span>Exit tools</span><span><kbd>Esc</kbd></span></div>
+  </div></div></dialog>
+<div id="blackout" aria-hidden="true"></div>
