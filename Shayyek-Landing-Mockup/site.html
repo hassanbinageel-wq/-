@@ -38,6 +38,7 @@ nav .acts { display: flex; gap: 12px; }
 .copy p { font-size: 21px; line-height: 1.8; color: #4a465e; margin-top: 18px; max-width: 600px; }
 .copy .ctas { display: flex; align-items: center; gap: 26px; margin-top: 26px; }
 .copy .ctas .btn-grad { font-size: 20px; padding: 17px 38px; }
+.copy .ctas .login { font-size: 20px; padding: 15.5px 34px; background: #fff; }
 .copy .watch { font-size: 18px; font-weight: 700; border-bottom: 2px solid var(--ink); padding-bottom: 3px; display: flex; align-items: center; gap: 10px; }
 .copy .watch b { width: 34px; height: 34px; border-radius: 50%; background: #f1eefa; display: inline-flex; align-items: center; justify-content: center; color: #6947c1; font-size: 13px; }
 .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 30px; max-width: 610px; }
@@ -97,7 +98,6 @@ nav .acts { display: flex; gap: 12px; }
 .ic { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
 
 .burger { display: none; }
-.mob-only { display: none !important; }
 /* ---------- iPad / tablet ---------- */
 @media (max-width: 1100px) {
   nav { padding: 24px 36px; }
@@ -130,7 +130,6 @@ nav .acts { display: flex; gap: 12px; }
   .copy .ctas .btn { justify-content: center; font-size: 16px; padding: 14px 10px; }
   .copy .ctas .btn-out { background: #fff; }
   .copy .watch { display: none; }
-  .mob-only { display: inline-flex !important; }
   .visual { order: 5; width: 100%; height: 530px; margin: 22px 0 0; border-radius: 28px; background: radial-gradient(120% 90% at 50% 0%, #fbe7f1 0%, #f4ecfd 55%, #fff 100%); border: 1px solid #f1e6f7; }
   .dash, .tile, .blob { display: none; }
   .phone { right: 50%; transform: translateX(50%); width: 232px; height: 470px; top: 26px; border-radius: 38px; padding: 9px; box-shadow: 0 24px 50px rgba(30,20,60,.25); }
@@ -166,8 +165,7 @@ nav .acts { display: flex; gap: 12px; }
           <p>شيّك يرد على تعليقات وستوري إنستقرام تلقائيًا ويرسل الرابط في الخاص خلال ثوانٍ، ويسوي لك سحوبات عادلة، ويوريك بالأرقام وش يجيب مبيعات — بالعربي وبدون تعقيد.</p>
           <div class="ctas">
             <span class="btn btn-grad">ابدأ الآن مجانًا</span>
-            <span class="btn btn-out mob-only">تسجيل الدخول</span>
-            <span class="watch"><b>▶</b>شاهد كيف يعمل</span>
+            <span class="btn btn-out login">تسجيل الدخول</span>
           </div>
           <div class="feats">
             <div><i style="background:#f3edff">💬</i><b>ردود تلقائية</b><span>تعليقات وستوري</span></div>
