@@ -136,7 +136,7 @@ Shayyek is a web app at https://shayyek.sa. Its interface is in Arabic, so every
 The test account is connected to the Instagram professional account @finjan.house, a demo coffee shop that has the Instagram Tester role.
 
 **Main menu (right side)**
-- «الحملات» = Campaigns
+- «الأتمتة» = Campaigns
 - «الجدولة» = Scheduling
 - «التحليلات» = Analytics
 - «الرسائل» = Messages
@@ -146,7 +146,7 @@ The test account is connected to the Instagram professional account @finjan.hous
 1. From any Instagram account, comment `price` on @finjan.house's cold-coffee post (green background, SAR 18).
 2. Within about a minute, a public reply appears under the comment.
 3. A private reply arrives in the commenter's DMs with the price and an "Open link" button. If the commenter does not follow @finjan.house, it is in "Message requests".
-4. In Shayyek, «الحملات» (Campaigns) shows the campaign "تجربة" with the new person counted.
+4. In Shayyek, «الأتمتة» (Campaigns) shows the campaign "تجربة" with the new person counted.
 
 **2. Inbox** (instagram_business_manage_messages)
 1. Open «الرسائل» (Messages) and the commenter's conversation.
