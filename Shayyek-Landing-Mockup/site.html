@@ -130,17 +130,22 @@ nav .acts { display: flex; gap: 12px; }
   .copy .ctas .btn { justify-content: center; font-size: 16px; padding: 14px 10px; }
   .copy .ctas .btn-out { background: #fff; }
   .copy .watch { display: none; }
-  .visual { order: 5; width: 100%; height: 530px; margin: 22px 0 0; border-radius: 28px; background: radial-gradient(120% 90% at 50% 0%, #fbe7f1 0%, #f4ecfd 55%, #fff 100%); border: 1px solid #f1e6f7; }
-  .dash, .tile, .blob { display: none; }
-  .phone { right: 50%; transform: translateX(50%); width: 232px; height: 470px; top: 26px; border-radius: 38px; padding: 9px; box-shadow: 0 24px 50px rgba(30,20,60,.25); }
+  .visual { order: 5; width: 100%; height: 740px; margin: 22px 0 0; border-radius: 28px; background: radial-gradient(120% 90% at 50% 0%, #fbe7f1 0%, #f4ecfd 55%, #fff 100%); border: 1px solid #f1e6f7; }
+  .tile, .blob { display: none; }
+  .dash { display: block; left: 50%; top: auto; bottom: 16px; width: 360px; height: 236px; transform: translateX(-50%) scale(.84); transform-origin: bottom center; z-index: 3; }
+  .dash .camp { display: none; }
+  .dash .chart { height: 84px; }
+  .dash .side { display: none; }
+  .dash > div:first-child { width: 100%; }
+  .phone { right: 50%; transform: translateX(50%); width: 214px; height: 436px; top: 62px; border-radius: 38px; padding: 9px; box-shadow: 0 24px 50px rgba(30,20,60,.25); }
   .phone .scr { border-radius: 30px; }
   .chat { font-size: 12px; gap: 8px; padding: 12px 10px; }
   .phone .bar { padding: 10px 12px; }
   .float { padding: 8px 11px; gap: 8px; border-radius: 14px; }
   .float b { font-size: 12.5px; } .float span { font-size: 10.5px; }
   .ic { width: 30px; height: 30px; font-size: 15px; border-radius: 10px; }
-  .f2 { left: 10px; right: auto; top: 12px; }
-  .f1 { left: auto; right: 10px; bottom: 26px; }
+  .f2 { left: 10px; right: auto; top: 12px; z-index: 4; }
+  .f1 { display: none; }
   .feats { order: 6; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
   .feats div { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 12px 6px; }
   .feats i { width: 40px; height: 40px; }
@@ -183,6 +188,19 @@ html.login .lm { display: flex; }
   .lm h3 { font-size: 23px; margin-top: 12px; }
 }
 html.login nav, html.login .hero { filter: blur(8px); }
+
+.chat .sec { align-self: center; font-size: 10.5px; font-weight: 700; color: #9c309f; background: #f6f0fd; border-radius: 99px; padding: 2px 10px; }
+.chat .postrow { display: flex; align-items: center; gap: 8px; background: #f7f5fb; border-radius: 12px; padding: 6px 8px; }
+.chat .postrow .th { width: 34px; height: 34px; border-radius: 9px; background: radial-gradient(circle at 30% 30%, #f5d0a9, #c98b5a 50%, #6b3f24); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.chat .postrow b { display: block; font-size: 12px; } .chat .postrow small { font-size: 10px; color: #6b6880; }
+.chat .c1, .chat .c2 { display: flex; gap: 7px; align-items: flex-start; font-size: 12px; line-height: 1.5; }
+.chat .c1 .u, .chat .c2 .u { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #f9a8d4, #c084fc); color: #fff; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.chat .c2 { margin-inline-start: 22px; }
+.chat .c2 > div { background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: 12px; padding: 5px 8px; }
+.chat .c2 .u.s { background: linear-gradient(135deg, #8a5a3b, #5b3a26); font-size: 12px; }
+.chat .c1 small, .chat .c2 small { display: block; font-size: 9.5px; color: #6b6880; }
+.chat .sep { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; color: #e03670; }
+.chat .sep::before, .chat .sep::after { content: ""; flex: 1; height: 1px; background: #f3d3e2; }
 </style>
 </head>
 <body>
@@ -231,15 +249,16 @@ html.login nav, html.login .hero { filter: blur(8px); }
 
           <div class="phone"><div class="scr">
             <div class="island"></div>
-            <div class="bar"><div class="av"><svg viewBox="0 0 24 24" fill="none" stroke="#fff6ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.2 1 1.2 1 2.4M12 3c0 1.2 1 1.2 1 2.4"/></svg></div><div><b>فنجان</b><small><bdi dir="ltr">@finjan.store</bdi> · رسائل</small></div></div>
+            <div class="bar"><div class="av"><svg viewBox="0 0 24 24" fill="none" stroke="#fff6ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.2 1 1.2 1 2.4M12 3c0 1.2 1 1.2 1 2.4"/></svg></div><div><b>فنجان</b><small><bdi dir="ltr">@finjan.store</bdi></small></div></div>
             <div class="chat">
-              <div class="when">علّقت على منشورك · الحين</div>
-              <div class="cmt"><small>تعليق</small>بكم؟ أبي الرابط 😍</div>
+              <div class="sec">على المنشور</div>
+              <div class="postrow"><span class="th">☕</span><div><b>عرض اليوم ☕</b><small>منشورك · 1,248 إعجاب</small></div></div>
+              <div class="c1"><span class="u">ن</span><div><b dir="ltr">noura.sa</b> بكم؟ أبي الرابط 😍<small>الحين</small></div></div>
+              <div class="c2"><span class="u s">☕</span><div><b dir="ltr">finjan.store</b> أرسلنا لك الرابط في الخاص 💌<small>رد تلقائي</small></div></div>
+              <div class="sep"><span>⬇ ووصلها في الخاص</span></div>
               <div class="me">أهلين نورة 👋 هذا رابط المنتج وكود خصمك <b>FINJAN10</b>
                 <div class="linkbtn">🛍️ افتح الرابط</div>
               </div>
-              <div class="you">مشكورين، وصل بسرعة! 🤍</div>
-              <div class="me">العفو! أي سؤال حنا هنا ✨</div>
             </div>
             <div class="input">اكتب رسالة…</div>
           </div></div>
