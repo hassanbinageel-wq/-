@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تسجيل الدخول · شيّك</title>
+<style>
+@font-face { font-family: "Thmanyah"; font-weight: 400; src: url("thmanyahsans-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Thmanyah"; font-weight: 500; src: url("thmanyahsans-Medium.woff2") format("woff2"); }
+@font-face { font-family: "Thmanyah"; font-weight: 700; src: url("thmanyahsans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Thmanyah"; font-weight: 900; src: url("thmanyahsans-Black.woff2") format("woff2"); }
+:root {
+  --ink: #1e1b2e; --muted: #6b6880; --line: #ece9f4; --soft: #f7f5fb;
+  --grad: linear-gradient(120deg, #6947c1 0%, #9c309f 32%, #e03670 62%, #f37e2e 88%, #fbc664 100%);
+  --grad2: linear-gradient(135deg, #9c309f 0%, #e03670 50%, #f37e2e 100%);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #fff; }
+body { font-family: "Thmanyah", sans-serif; color: var(--ink); min-height: 100vh; }
+.wrap { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
+
+/* form side */
+.form-side { position: relative; display: flex; flex-direction: column; padding: 34px 64px; overflow: hidden; }
+.form-side::before { content: ""; position: absolute; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(circle, rgba(224,54,112,.08), transparent 65%); top: -220px; right: -200px; }
+.top { position: relative; display: flex; align-items: center; justify-content: space-between; }
+.top img { height: 42px; display: block; }
+.top a { font-size: 15px; color: var(--muted); }
+.top a b { color: #e03670; }
+.card { position: relative; width: 100%; max-width: 440px; margin: auto; }
+h1 { font-size: 38px; font-weight: 900; line-height: 1.3; }
+.sub { font-size: 17px; color: var(--muted); margin-top: 6px; }
+.field { margin-top: 22px; }
+.field label { display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.field label a { font-weight: 500; color: #9c309f; font-size: 14px; }
+.input { height: 56px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; display: flex; align-items: center; padding: 0 16px; gap: 10px; font-size: 16px; color: #a19db3; }
+.input.focus { border-color: #c084fc; box-shadow: 0 0 0 4px rgba(192, 132, 252, .18); color: var(--ink); }
+.input .ic { color: #9b98ad; font-size: 18px; width: 22px; text-align: center; }
+.input .eye { margin-inline-start: auto; color: #9b98ad; font-size: 17px; }
+.input .dots { letter-spacing: 3px; color: var(--ink); font-size: 18px; }
+.remember { display: flex; align-items: center; gap: 9px; margin-top: 16px; font-size: 14.5px; color: #4a465e; }
+.remember i { width: 20px; height: 20px; border-radius: 6px; background: var(--grad2); color: #fff; font-style: normal; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.btn { height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 700; margin-top: 22px; }
+.btn-grad { background: var(--grad2); color: #fff; box-shadow: 0 12px 26px rgba(224,54,112,.28); }
+.or { display: flex; align-items: center; gap: 12px; color: #a19db3; font-size: 13.5px; margin: 20px 0 0; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.btn-out { border: 1.5px solid var(--line); background: #fff; margin-top: 16px; font-size: 16.5px; }
+.btn-out svg { width: 22px; height: 22px; }
+.new { text-align: center; margin-top: 24px; font-size: 15.5px; color: var(--muted); }
+.new b { color: var(--ink); }
+.new a { color: #e03670; font-weight: 700; }
+.legal { position: relative; text-align: center; font-size: 13px; color: #a19db3; }
+.legal a { text-decoration: underline; }
+.safe { margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
+.safe b { width: 22px; height: 22px; border-radius: 50%; background: #ecfdf3; color: #16a34a; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* brand side */
+.brand-side { position: relative; margin: 18px; border-radius: 34px; background: var(--grad2); color: #fff; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 60px 64px; }
+.brand-side::before { content: ""; position: absolute; width: 520px; height: 520px; border-radius: 50%; border: 70px solid rgba(255,255,255,.08); top: -200px; left: -160px; }
+.brand-side::after { content: ""; position: absolute; width: 380px; height: 380px; border-radius: 50%; background: rgba(255,255,255,.08); bottom: -160px; right: -120px; }
+.brand-side h2 { position: relative; font-size: 40px; font-weight: 900; line-height: 1.35; }
+.brand-side p { position: relative; font-size: 18px; line-height: 1.8; opacity: .92; margin-top: 12px; max-width: 460px; }
+.stats { position: relative; margin-top: 34px; display: grid; gap: 12px; max-width: 430px; }
+.stat { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(6px); border-radius: 18px; padding: 14px 16px; }
+.stat i { width: 46px; height: 46px; border-radius: 14px; background: #fff; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 22px; }
+.stat b { display: block; font-size: 17px; }
+.stat span { font-size: 14px; opacity: .88; }
+.quote { position: relative; margin-top: 30px; max-width: 430px; background: #fff; color: var(--ink); border-radius: 20px; padding: 16px 18px; box-shadow: 0 20px 40px rgba(40, 10, 60, .25); font-size: 15px; line-height: 1.7; }
+.quote .who { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+.quote .who i { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #8a5a3b, #5b3a26); display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 15px; }
+.quote .who b { color: var(--ink); }
+
+/* ---------- phone ---------- */
+@media (max-width: 760px) {
+  .wrap { grid-template-columns: 1fr; }
+  .brand-side { display: none; }
+  .form-side { padding: 16px 20px 26px; min-height: 100vh; }
+  .form-side::before { width: 420px; height: 420px; top: -200px; right: -160px; }
+  .top img { height: 34px; }
+  .top a { font-size: 13.5px; }
+  .hero-m { display: flex !important; }
+  .card { margin: 18px auto auto; }
+  h1 { font-size: 30px; }
+  .sub { font-size: 15px; }
+  .field { margin-top: 18px; }
+  .input, .btn { height: 52px; }
+  .legal { margin-top: 26px; }
+}
+.hero-m { display: none; position: relative; margin-top: 22px; border-radius: 26px; background: var(--grad2); color: #fff; padding: 18px; align-items: center; gap: 14px; overflow: hidden; }
+.hero-m::after { content: ""; position: absolute; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,.1); left: -50px; top: -60px; }
+.hero-m .m { width: 54px; height: 54px; border-radius: 16px; background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; z-index: 1; }
+.hero-m .m img { width: 34px; }
+.hero-m b { display: block; font-size: 16px; position: relative; z-index: 1; }
+.hero-m span { font-size: 13px; opacity: .9; position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="form-side">
+    <div class="top">
+      <img src="logo-light.svg" alt="شيّك">
+      <a>جديد؟ <b>ابدأ مجانًا</b></a>
+    </div>
+
+    <div class="hero-m"><div class="m"><img src="mark.svg" alt=""></div><div><b>حسابك يرد بنفسه 24 ساعة</b><span>ردود تلقائية · سحوبات · تحليلات</span></div></div>
+
+    <div class="card">
+      <h1>أهلًا بعودتك 👋</h1>
+      <p class="sub">سجّل دخولك وكمّل من حيث وقفت.</p>
+
+      <div class="field">
+        <label>اسم المستخدم</label>
+        <div class="input focus"><span class="ic">@</span><span style="direction:ltr">finjan.store</span></div>
+      </div>
+      <div class="field">
+        <label>كلمة المرور <a>نسيت كلمة المرور؟</a></label>
+        <div class="input"><span class="ic">🔒</span><span class="dots">••••••••••••</span><span class="eye">👁</span></div>
+      </div>
+      <div class="remember"><i>✓</i>تذكّرني على هذا الجهاز</div>
+
+      <div class="btn btn-grad">تسجيل الدخول ←</div>
+      <div class="or">أو</div>
+      <div class="btn btn-out"><svg viewBox="0 0 24 24" fill="none" stroke="#9c309f" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v3m-4-5a4 4 0 0 1 8 0v2m-9 4a9 9 0 0 0 1 3m11-7v1a9 9 0 0 1-1.5 5M5 9.5A7 7 0 0 1 17.3 6M12 17v2"/></svg>الدخول بالبصمة</div>
+
+      <p class="new"><b>ما عندك حساب؟</b> <a>أنشئ حسابك مجانًا</a></p>
+      <p class="safe"><b>✓</b>كلمة مرور شيّك، مو كلمة مرور إنستقرام</p>
+    </div>
+
+    <p class="legal"><a>الخصوصية</a> · <a>الشروط</a> · <a>الاسترجاع</a></p>
+  </section>
+
+  <aside class="brand-side">
+    <h2>حسابك يرد بنفسه<br>وأنت مرتاح.</h2>
+    <p>كل تعليق يتحوّل لعميل: ردود تلقائية بالعربي، سحوبات عادلة، وأرقام توضح لك وش يجيب مبيعات.</p>
+    <div class="stats">
+      <div class="stat"><i>💬</i><div><b>ردود خلال ثوانٍ</b><span>على التعليقات والستوري والخاص</span></div></div>
+      <div class="stat"><i>🎉</i><div><b>سحوبات عادلة</b><span>فائز عشوائي بفيديو تنشره</span></div></div>
+      <div class="stat"><i>📊</i><div><b>تحليلات واضحة</b><span>ضغطات ومبيعات كل منشور</span></div></div>
+    </div>
+    <div class="quote"><div class="who" style="margin:0 0 8px"><i>☕</i><div><b>فنجان</b> · قبل دقيقة</div></div>
+      🔔 علّقت نورة «بكم؟» على منشورك — ووصلها الرابط وكود الخصم في الخاص تلقائيًا.
+    </div>
+  </aside>
+</div>
+</body>
+</html>
