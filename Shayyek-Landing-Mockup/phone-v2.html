@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شيّك — الجوال</title>
+<style>
+@font-face { font-family: "Thmanyah"; font-weight: 400; src: url("thmanyahsans-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Thmanyah"; font-weight: 500; src: url("thmanyahsans-Medium.woff2") format("woff2"); }
+@font-face { font-family: "Thmanyah"; font-weight: 700; src: url("thmanyahsans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Thmanyah"; font-weight: 900; src: url("thmanyahsans-Black.woff2") format("woff2"); }
+:root { --ink: #1e1b2e; --muted: #6b6880; --line: #ece9f4; --soft: #f7f5fb;
+  --grad: linear-gradient(120deg, #6947c1 0%, #9c309f 32%, #e03670 62%, #f37e2e 88%, #fbc664 100%);
+  --grad2: linear-gradient(150deg, #6947c1 0%, #9c309f 30%, #e03670 65%, #f37e2e 100%); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 390px; font-family: "Thmanyah", sans-serif; color: var(--ink); background: #fff; }
+
+/* bar */
+.bar { position: sticky; top: 0; z-index: 9; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); }
+.bar img { height: 32px; display: block; }
+.bar .r { display: flex; gap: 8px; align-items: center; }
+.bar .in { font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 99px; border: 1.5px solid #2b2840; }
+.bar .menu { width: 38px; height: 38px; border-radius: 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; }
+
+/* hero: one coloured card */
+.hero { margin: 4px 12px 0; border-radius: 30px; background: var(--grad2); color: #fff; padding: 26px 20px 0; position: relative; overflow: hidden; }
+.hero::before { content: ""; position: absolute; width: 260px; height: 260px; border-radius: 50%; border: 44px solid rgba(255,255,255,.08); top: -120px; left: -110px; }
+.hero::after { content: ""; position: absolute; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,.08); bottom: 120px; right: -110px; }
+.hero > * { position: relative; z-index: 1; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 99px; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.3); }
+.pill i { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; display: block; }
+.hero h1 { font-size: 31px; font-weight: 900; line-height: 1.3; margin-top: 14px; }
+.hero h1 span { color: #ffe08a; }
+.hero p { font-size: 14.5px; line-height: 1.75; opacity: .92; margin-top: 8px; }
+.ctas { display: grid; grid-template-columns: 1.3fr 1fr; gap: 9px; margin-top: 18px; }
+.ctas a { height: 50px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15.5px; }
+.ctas .a { background: #fff; color: #9c309f; box-shadow: 0 10px 22px rgba(60,10,60,.25); }
+.ctas .b { border: 1.5px solid rgba(255,255,255,.75); color: #fff; }
+
+/* the phone peeking from the bottom of the card */
+.peek { margin: 24px auto 0; width: 268px; height: 300px; background: #111; border-radius: 36px 36px 0 0; padding: 9px 9px 0; box-shadow: 0 -10px 40px rgba(40,0,40,.3); }
+.peek .scr { background: #fff; color: var(--ink); height: 100%; border-radius: 28px 28px 0 0; overflow: hidden; }
+.peek .island { width: 76px; height: 20px; background: #111; border-radius: 99px; margin: 7px auto 6px; }
+.peek .top { display: flex; align-items: center; gap: 8px; padding: 0 12px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.av { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #8a5a3b, #5b3a26); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; flex-shrink: 0; }
+.av.u { background: linear-gradient(135deg, #f9a8d4, #c084fc); font-weight: 900; font-size: 11px; }
+.flow { padding: 10px 11px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; line-height: 1.5; }
+.row { display: flex; gap: 7px; align-items: flex-start; }
+.row .av { width: 23px; height: 23px; font-size: 11px; }
+.row b { margin-left: 4px; }
+.rep { margin-right: 26px; background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: 11px; padding: 5px 8px; }
+.sep { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; color: #e03670; }
+.sep::before, .sep::after { content: ""; flex: 1; height: 1px; background: #f3d3e2; }
+.dm { align-self: flex-end; background: linear-gradient(135deg, #9c309f, #e03670 60%, #f37e2e); color: #fff; border-radius: 15px 15px 4px 15px; padding: 7px 10px; }
+.dm .lk { margin-top: 6px; background: rgba(255,255,255,.22); border-radius: 8px; padding: 5px; text-align: center; font-weight: 700; }
+.lbl { font-size: 10px; color: var(--muted); }
+
+/* stats strip */
+.stats { margin: 14px 12px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats div { background: var(--soft); border-radius: 18px; padding: 12px 8px; text-align: center; }
+.stats b { display: block; font-size: 20px; font-weight: 900; }
+.stats b.g { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stats span { font-size: 11.5px; color: var(--muted); }
+.note { text-align: center; font-size: 11px; color: #a19db3; margin-top: 6px; }
+
+/* features: swipeable row */
+.sec { padding: 30px 0 10px; }
+.sec h2 { font-size: 23px; font-weight: 900; padding: 0 18px; }
+.sec h2 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sec .sub { font-size: 13.5px; color: var(--muted); padding: 4px 18px 0; }
+.swipe { display: flex; gap: 10px; overflow: hidden; padding: 14px 18px 4px; }
+.card { flex: 0 0 172px; border-radius: 22px; padding: 16px; color: #fff; min-height: 168px; display: flex; flex-direction: column; justify-content: space-between; }
+.card i { width: 40px; height: 40px; border-radius: 13px; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 20px; }
+.card b { display: block; font-size: 16px; margin-top: 12px; }
+.card span { font-size: 12.5px; opacity: .9; line-height: 1.6; }
+.dots { display: flex; gap: 5px; justify-content: center; margin-top: 8px; }
+.dots i { width: 6px; height: 6px; border-radius: 99px; background: #e2deec; display: block; }
+.dots i.on { width: 18px; background: #e03670; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <img src="logo-light.svg" alt="شيّك">
+    <div class="r"><span class="in">دخول</span><span class="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1e1b2e" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></div>
+  </div>
+
+  <section class="hero">
+    <span class="pill"><i></i>ربط رسمي عبر Meta</span>
+    <h1>حسابك يرد بنفسه على <span>كل تعليق</span> ورسالة</h1>
+    <p>ردود تلقائية بالعربي، الرابط في الخاص خلال ثوانٍ، وسحوبات عادلة.</p>
+    <div class="ctas"><a class="a">ابدأ مجانًا</a><a class="b">تسجيل الدخول</a></div>
+    <div class="peek"><div class="scr">
+      <div class="island"></div>
+      <div class="top"><div class="av">☕</div><div><b>فنجان</b> <span class="lbl" dir="ltr">@finjan.store</span></div></div>
+      <div class="flow">
+        <div class="row"><div class="av u">ن</div><div><b dir="ltr">noura.sa</b>بكم؟ أبي الرابط 😍</div></div>
+        <div class="row rep"><div><b dir="ltr">finjan.store</b>أرسلنا لك الرابط في الخاص 💌</div></div>
+        <div class="sep">⬇ ووصلها في الخاص</div>
+        <div class="dm">هذا رابط المنتج وكود خصمك <b>FINJAN10</b><div class="lk">🛍️ افتح الرابط</div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <div class="stats">
+    <div><b class="g">ثوانٍ</b><span>وقت الرد</span></div>
+    <div><b>24/7</b><span>شغّال دايم</span></div>
+    <div><b>مجاني</b><span>للبداية</span></div>
+  </div>
+
+  <section class="sec">
+    <h2>وش يسوي لك <span>شيّك؟</span></h2>
+    <p class="sub">اسحب يمين ويسار وشوف المميزات</p>
+    <div class="swipe">
+      <div class="card" style="background:linear-gradient(150deg,#6947c1,#9c309f)"><i>💬</i><div><b>ردود تلقائية</b><span>تعليق، رد علني، ورسالة خاصة فيها الرابط.</span></div></div>
+      <div class="card" style="background:linear-gradient(150deg,#e03670,#f37e2e)"><i>🎉</i><div><b>سحوبات عادلة</b><span>فائز عشوائي بفيديو تنشره لجمهورك.</span></div></div>
+      <div class="card" style="background:linear-gradient(150deg,#0f766e,#22c55e)"><i>📊</i><div><b>تحليلات</b><span>ضغطات ومبيعات كل منشور.</span></div></div>
+    </div>
+    <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+  </section>
+</body>
+</html>
