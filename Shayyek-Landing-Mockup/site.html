@@ -74,8 +74,8 @@ nav .acts { display: flex; gap: 12px; }
 .phone .scr { background: #fff; border-radius: 34px; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
 .phone .island { width: 92px; height: 24px; background: #111; border-radius: 99px; margin: 9px auto 0; }
 .phone .bar { display: flex; align-items: center; gap: 9px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.av { width: 34px; height: 34px; border-radius: 50%; background: var(--grad2); display: flex; align-items: center; justify-content: center; }
-.av img { width: 20px; filter: brightness(0) invert(1); }
+.av { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #8a5a3b, #5b3a26); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #e03670; }
+.av svg { width: 19px; height: 19px; }
 .phone .bar b { font-size: 15px; display: block; line-height: 1.2; }
 .phone .bar small { font-size: 11px; color: var(--muted); }
 .chat { flex: 1; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.55; }
@@ -97,6 +97,7 @@ nav .acts { display: flex; gap: 12px; }
 .ic { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
 
 .burger { display: none; }
+.mob-only { display: none !important; }
 /* ---------- iPad / tablet ---------- */
 @media (max-width: 1100px) {
   nav { padding: 24px 36px; }
@@ -116,29 +117,37 @@ nav .acts { display: flex; gap: 12px; }
 }
 /* ---------- phone ---------- */
 @media (max-width: 600px) {
-  nav { padding: 16px 18px; }
-  nav .brand img { height: 36px; }
-  nav .acts .btn-out { display: none; }
-  nav .acts .btn-grad { padding: 9px 16px; font-size: 14px; }
+  nav { padding: 14px 16px; }
+  nav .brand img { height: 34px; }
+  nav .acts { display: none; }
   nav .burger { width: 40px; height: 40px; border-radius: 12px; }
-  .hero { padding: 8px 18px 0; }
-  .copy .badge { font-size: 12.5px; padding: 5px 12px; }
-  .copy h1 { font-size: 34px; margin-top: 14px; line-height: 1.3; }
-  .copy p { font-size: 15.5px; line-height: 1.75; margin-top: 12px; }
-  .copy .ctas { flex-direction: column; gap: 14px; margin-top: 20px; }
-  .copy .ctas .btn-grad { width: 100%; justify-content: center; font-size: 17px; padding: 15px; }
-  .copy .watch { font-size: 15px; }
-  .feats { grid-template-columns: 1fr; gap: 8px; margin-top: 22px; }
-  .feats div { padding: 10px 12px; }
-  .trust { flex-wrap: wrap; gap: 8px 14px; font-size: 13px; margin-top: 16px; }
-  .visual { width: 100%; height: 560px; margin-top: 22px; }
+  .hero { display: flex; flex-direction: column; padding: 6px 18px 0; gap: 0; }
+  .copy { display: contents; }
+  .copy .badge { order: 1; align-self: center; font-size: 12.5px; padding: 5px 12px; }
+  .copy h1 { order: 2; font-size: 33px; margin-top: 14px; line-height: 1.32; }
+  .copy p { order: 3; font-size: 15px; line-height: 1.75; margin-top: 10px; }
+  .copy .ctas { order: 4; display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin-top: 18px; }
+  .copy .ctas .btn { justify-content: center; font-size: 16px; padding: 14px 10px; }
+  .copy .ctas .btn-out { background: #fff; }
+  .copy .watch { display: none; }
+  .mob-only { display: inline-flex !important; }
+  .visual { order: 5; width: 100%; height: 530px; margin: 22px 0 0; border-radius: 28px; background: radial-gradient(120% 90% at 50% 0%, #fbe7f1 0%, #f4ecfd 55%, #fff 100%); border: 1px solid #f1e6f7; }
   .dash, .tile, .blob { display: none; }
-  .phone { right: 50%; transform: translateX(50%); width: 260px; height: 520px; top: 20px; }
-  .chat { font-size: 12.5px; }
-  .f2 { left: 0; top: 0; padding: 9px 12px; }
-  .f1 { right: auto; left: 0; bottom: 30px; padding: 9px 12px; }
-  .float b { font-size: 13px; } .float span { font-size: 11px; } .ic { width: 32px; height: 32px; font-size: 16px; }
-  .visual::before { content: ""; position: absolute; inset: 60px 10px 0; border-radius: 40px; background: var(--grad2); opacity: .9; }
+  .phone { right: 50%; transform: translateX(50%); width: 232px; height: 470px; top: 26px; border-radius: 38px; padding: 9px; box-shadow: 0 24px 50px rgba(30,20,60,.25); }
+  .phone .scr { border-radius: 30px; }
+  .chat { font-size: 12px; gap: 8px; padding: 12px 10px; }
+  .phone .bar { padding: 10px 12px; }
+  .float { padding: 8px 11px; gap: 8px; border-radius: 14px; }
+  .float b { font-size: 12.5px; } .float span { font-size: 10.5px; }
+  .ic { width: 30px; height: 30px; font-size: 15px; border-radius: 10px; }
+  .f2 { left: 10px; right: auto; top: 12px; }
+  .f1 { left: auto; right: 10px; bottom: 26px; }
+  .feats { order: 6; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
+  .feats div { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 12px 6px; }
+  .feats i { width: 40px; height: 40px; }
+  .feats b { font-size: 14px; }
+  .feats span { font-size: 11px; }
+  .trust { order: 7; justify-content: center; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; margin-top: 16px; }
 }
 </style>
 </head>
@@ -157,6 +166,7 @@ nav .acts { display: flex; gap: 12px; }
           <p>شيّك يرد على تعليقات وستوري إنستقرام تلقائيًا ويرسل الرابط في الخاص خلال ثوانٍ، ويسوي لك سحوبات عادلة، ويوريك بالأرقام وش يجيب مبيعات — بالعربي وبدون تعقيد.</p>
           <div class="ctas">
             <span class="btn btn-grad">ابدأ الآن مجانًا</span>
+            <span class="btn btn-out mob-only">تسجيل الدخول</span>
             <span class="watch"><b>▶</b>شاهد كيف يعمل</span>
           </div>
           <div class="feats">
@@ -188,7 +198,7 @@ nav .acts { display: flex; gap: 12px; }
 
           <div class="phone"><div class="scr">
             <div class="island"></div>
-            <div class="bar"><div class="av"><img src="mark.svg" alt=""></div><div><b>متجر فنجان</b><small>رسائل إنستقرام</small></div></div>
+            <div class="bar"><div class="av"><svg viewBox="0 0 24 24" fill="none" stroke="#fff6ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.2 1 1.2 1 2.4M12 3c0 1.2 1 1.2 1 2.4"/></svg></div><div><b>فنجان</b><small><bdi dir="ltr">@finjan.store</bdi> · رسائل</small></div></div>
             <div class="chat">
               <div class="when">علّقت على منشورك · الحين</div>
               <div class="cmt"><small>تعليق</small>بكم؟ أبي الرابط 😍</div>
