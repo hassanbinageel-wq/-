@@ -68,11 +68,11 @@ body { width: 390px; font-family: "Thmanyah", sans-serif; color: var(--ink); bac
 .sec h2 { font-size: 23px; font-weight: 900; padding: 0 18px; }
 .sec h2 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .sec .sub { font-size: 13.5px; color: var(--muted); padding: 4px 18px 0; }
-.swipe { display: flex; gap: 10px; overflow: hidden; padding: 14px 18px 4px; }
-.card { flex: 0 0 172px; border-radius: 22px; padding: 16px; color: #fff; min-height: 168px; display: flex; flex-direction: column; justify-content: space-between; }
-.card i { width: 40px; height: 40px; border-radius: 13px; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 20px; }
+.swipe { display: flex; gap: 10px; overflow: hidden; padding: 14px 18px 14px; }
+.card { flex: 0 0 172px; border-radius: 22px; padding: 16px; background: #fff; border: 1px solid var(--line); min-height: 168px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 10px 24px rgba(40,20,80,.05); }
+.card i { width: 42px; height: 42px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 20px; }
 .card b { display: block; font-size: 16px; margin-top: 12px; }
-.card span { font-size: 12.5px; opacity: .9; line-height: 1.6; }
+.card span { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
 .dots { display: flex; gap: 5px; justify-content: center; margin-top: 8px; }
 .dots i { width: 6px; height: 6px; border-radius: 99px; background: #e2deec; display: block; }
 .dots i.on { width: 18px; background: #e03670; }
@@ -111,9 +111,9 @@ body { width: 390px; font-family: "Thmanyah", sans-serif; color: var(--ink); bac
     <h2>وش يسوي لك <span>شيّك؟</span></h2>
     <p class="sub">اسحب يمين ويسار وشوف المميزات</p>
     <div class="swipe">
-      <div class="card" style="background:linear-gradient(150deg,#6947c1,#9c309f)"><i>💬</i><div><b>ردود تلقائية</b><span>تعليق، رد علني، ورسالة خاصة فيها الرابط.</span></div></div>
-      <div class="card" style="background:linear-gradient(150deg,#e03670,#f37e2e)"><i>🎉</i><div><b>سحوبات عادلة</b><span>فائز عشوائي بفيديو تنشره لجمهورك.</span></div></div>
-      <div class="card" style="background:linear-gradient(150deg,#0f766e,#22c55e)"><i>📊</i><div><b>تحليلات</b><span>ضغطات ومبيعات كل منشور.</span></div></div>
+      <div class="card"><i style="background:#f3edff">💬</i><div><b>ردود تلقائية</b><span>تعليق، رد علني، ورسالة خاصة فيها الرابط.</span></div></div>
+      <div class="card"><i style="background:#fff1f5">🎉</i><div><b>سحوبات عادلة</b><span>فائز عشوائي بفيديو تنشره لجمهورك.</span></div></div>
+      <div class="card"><i style="background:#fff5eb">📊</i><div><b>تحليلات</b><span>ضغطات ومبيعات كل منشور.</span></div></div>
     </div>
     <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
   </section>
