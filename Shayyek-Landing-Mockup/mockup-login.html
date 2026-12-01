@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>واجهة شيّك</title>
+<style>
+@font-face { font-family: "Thmanyah"; font-weight: 400; src: url("thmanyahsans-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Thmanyah"; font-weight: 500; src: url("thmanyahsans-Medium.woff2") format("woff2"); }
+@font-face { font-family: "Thmanyah"; font-weight: 700; src: url("thmanyahsans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Thmanyah"; font-weight: 900; src: url("thmanyahsans-Black.woff2") format("woff2"); }
+:root {
+  --ink: #1e1b2e; --muted: #6b6880; --line: #ece9f4; --soft: #f7f5fb;
+  --grad: linear-gradient(120deg, #6947c1 0%, #9c309f 32%, #e03670 62%, #f37e2e 88%, #fbc664 100%);
+  --grad2: linear-gradient(135deg, #9c309f 0%, #e03670 50%, #f37e2e 100%);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1600px; height: 1000px; background: radial-gradient(1200px 700px at 80% 10%, #f3eefb 0%, #ecebf0 60%, #e6e5ea 100%); font-family: "Thmanyah", sans-serif; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+
+/* laptop */
+.laptop { position: relative; width: 1440px; }
+.screen { background: #111; border-radius: 34px; padding: 18px; box-shadow: 0 40px 80px rgba(40, 20, 80, .25), 0 0 0 2px #2b2b30 inset; }
+.notch { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 150px; height: 22px; background: #111; border-radius: 0 0 14px 14px; z-index: 5; }
+.base { height: 26px; margin: 0 -40px; background: linear-gradient(#d9d8de, #b9b8c0); border-radius: 0 0 26px 26px; box-shadow: 0 18px 30px rgba(0,0,0,.18); }
+.base::before { content: ""; display: block; width: 180px; height: 10px; margin: 0 auto; background: #a8a7af; border-radius: 0 0 12px 12px; }
+
+/* site */
+.site { background: #fff; border-radius: 18px; height: 820px; overflow: hidden; position: relative; }
+.site::before { content: ""; position: absolute; width: 720px; height: 720px; border-radius: 50%; background: radial-gradient(circle, rgba(224,54,112,.10), transparent 65%); top: -260px; right: -200px; }
+.site::after { content: ""; position: absolute; width: 640px; height: 640px; border-radius: 50%; background: radial-gradient(circle, rgba(105,71,193,.12), transparent 65%); bottom: -320px; left: -120px; }
+
+nav { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 30px 64px; }
+nav .brand img { height: 46px; display: block; }
+nav ul { display: flex; gap: 38px; list-style: none; font-size: 18px; font-weight: 500; color: #3c3851; }
+nav ul li.on { color: #e03670; font-weight: 700; }
+nav .acts { display: flex; gap: 12px; }
+.btn { border-radius: 99px; padding: 12px 26px; font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.btn-out { border: 1.6px solid #2b2840; color: var(--ink); }
+.btn-grad { background: var(--grad2); color: #fff; box-shadow: 0 10px 24px rgba(224,54,112,.28); }
+
+.hero { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1.08fr; gap: 30px; padding: 6px 64px 0; align-items: center; }
+.copy .badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 99px; background: #f6f0fd; color: #6947c1; font-weight: 700; font-size: 15px; border: 1px solid #e8dcfb; }
+.copy .badge i { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: block; }
+.copy h1 { font-size: 58px; font-weight: 900; line-height: 1.22; margin-top: 22px; letter-spacing: -.5px; }
+.copy h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.copy p { font-size: 21px; line-height: 1.8; color: #4a465e; margin-top: 18px; max-width: 600px; }
+.copy .ctas { display: flex; align-items: center; gap: 26px; margin-top: 26px; }
+.copy .ctas .btn-grad { font-size: 20px; padding: 17px 38px; }
+.copy .ctas .login { font-size: 20px; padding: 15.5px 34px; background: #fff; }
+.copy .watch { font-size: 18px; font-weight: 700; border-bottom: 2px solid var(--ink); padding-bottom: 3px; display: flex; align-items: center; gap: 10px; }
+.copy .watch b { width: 34px; height: 34px; border-radius: 50%; background: #f1eefa; display: inline-flex; align-items: center; justify-content: center; color: #6947c1; font-size: 13px; }
+.feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 30px; max-width: 610px; }
+.feats div { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; background: rgba(255,255,255,.85); display: grid; grid-template-columns: 38px 1fr; column-gap: 10px; align-items: center; }
+.feats i { grid-row: span 2; width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 18px; }
+.feats b { font-size: 16px; line-height: 1.3; }
+.feats span { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.trust { display: flex; gap: 22px; margin-top: 22px; font-size: 15.5px; color: var(--muted); font-weight: 500; }
+.trust span { display: flex; align-items: center; gap: 7px; }
+.trust span::before { content: "✓"; width: 22px; height: 22px; border-radius: 50%; background: #ecfdf3; color: #16a34a; font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; }
+
+/* visual */
+.visual { position: relative; height: 600px; }
+.blob { position: absolute; left: -64px; bottom: 30px; width: 560px; height: 330px; border-radius: 0 200px 200px 0; background: var(--grad2); opacity: .92; }
+.dash { position: absolute; left: 0; top: 70px; width: 380px; height: 420px; background: #fff; border-radius: 22px; box-shadow: 0 30px 60px rgba(30, 20, 60, .16); border: 1px solid var(--line); overflow: hidden; display: grid; grid-template-columns: 1fr 64px; }
+.dash .side { background: var(--soft); border-inline-start: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 22px; padding-top: 58px; }
+.dash .side i { width: 30px; height: 30px; border-radius: 9px; background: #e9e5f3; display: block; }
+.dash .side i.on { background: var(--grad2); }
+.dash .top { display: flex; gap: 7px; padding: 16px 18px; }
+.dash .top b { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.dash .main { padding: 0 20px; }
+.dash h4 { font-size: 16px; font-weight: 900; margin: 4px 0 12px; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.kpi { background: var(--soft); border-radius: 14px; padding: 10px 9px; }
+.kpi b { display: block; font-size: 20px; font-weight: 900; }
+.kpi span { font-size: 11px; color: var(--muted); }
+.kpi.g b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.chart { direction: ltr; margin-top: 14px; height: 120px; background: var(--soft); border-radius: 14px; padding: 12px; display: flex; align-items: flex-end; gap: 10px; }
+.chart i { flex: 1; border-radius: 7px 7px 3px 3px; background: linear-gradient(#e03670, #9c309f); display: block; opacity: .85; }
+.camp { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+.camp em { font-style: normal; font-size: 12px; color: #16a34a; background: #ecfdf3; padding: 2px 10px; border-radius: 99px; font-weight: 700; }
+
+.phone { position: absolute; right: -6px; top: 0; width: 290px; height: 590px; background: #111; border-radius: 44px; padding: 11px; box-shadow: 0 34px 70px rgba(30, 20, 60, .3); }
+.phone .scr { background: #fff; border-radius: 34px; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+.phone .island { width: 92px; height: 24px; background: #111; border-radius: 99px; margin: 9px auto 0; }
+.phone .bar { display: flex; align-items: center; gap: 9px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.av { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #8a5a3b, #5b3a26); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #e03670; }
+.av svg { width: 19px; height: 19px; }
+.phone .bar b { font-size: 15px; display: block; line-height: 1.2; }
+.phone .bar small { font-size: 11px; color: var(--muted); }
+.chat { flex: 1; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.55; }
+.when { text-align: center; font-size: 11px; color: var(--muted); }
+.cmt { align-self: flex-start; background: #f2f0f7; border-radius: 16px; padding: 8px 12px; max-width: 82%; }
+.cmt small { display: block; font-size: 10.5px; color: var(--muted); }
+.me { align-self: flex-end; background: var(--grad2); color: #fff; border-radius: 18px 18px 4px 18px; padding: 9px 13px; max-width: 86%; }
+.me .linkbtn { margin-top: 8px; background: rgba(255,255,255,.22); border-radius: 10px; padding: 7px; text-align: center; font-weight: 700; }
+.you { align-self: flex-start; background: #f2f0f7; border-radius: 18px 18px 18px 4px; padding: 9px 13px; }
+.input { margin: 10px 12px 16px; border: 1px solid var(--line); border-radius: 99px; padding: 10px 14px; font-size: 12px; color: #a6a3b5; }
+
+.float { position: absolute; background: #fff; border-radius: 16px; box-shadow: 0 18px 40px rgba(30, 20, 60, .18); padding: 12px 16px; display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.float b { display: block; font-size: 15px; }
+.float span { color: var(--muted); font-size: 12.5px; }
+.f1 { right: 230px; bottom: 96px; }
+.f2 { left: 40px; top: 6px; }
+.tile { position: absolute; left: -20px; bottom: 70px; width: 120px; height: 120px; border-radius: 30px; background: #fff; box-shadow: 0 22px 44px rgba(30, 20, 60, .22); display: flex; align-items: center; justify-content: center; }
+.tile img { width: 74px; }
+.ic { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+/* ---------- login box (opens over the page) ---------- */
+.lm { display: flex; position: absolute; inset: 0; z-index: 50; background: rgba(24, 16, 40, .38); align-items: center; justify-content: center; padding: 20px; }
+html.login .lm { display: flex; }
+.lm .box { width: 100%; max-width: 430px; background: #fff; border-radius: 28px; padding: 26px 28px 22px; box-shadow: 0 40px 90px rgba(30, 10, 60, .35); position: relative; overflow: hidden; }
+.lm .box::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--grad); }
+.lm .hd { display: flex; align-items: center; justify-content: space-between; }
+.lm .hd img { height: 30px; }
+.lm .x { width: 38px; height: 38px; border-radius: 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 15px; color: #4a465e; }
+.lm h3 { font-size: 26px; font-weight: 900; margin-top: 16px; }
+.lm .s { font-size: 14.5px; color: var(--muted); margin-top: 2px; }
+.lm label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin: 16px 0 7px; }
+.lm label a { font-weight: 500; color: #9c309f; font-size: 13px; }
+.lm .in { height: 50px; border: 1.5px solid var(--line); border-radius: 14px; display: flex; align-items: center; padding: 0 14px; gap: 9px; font-size: 15px; color: var(--ink); }
+.lm .in.f { border-color: #c084fc; box-shadow: 0 0 0 4px rgba(192, 132, 252, .18); }
+.lm .in .ic { color: #9b98ad; width: 20px; text-align: center; }
+.lm .in .eye { margin-inline-start: auto; color: #9b98ad; }
+.lm .dots { letter-spacing: 3px; font-size: 17px; }
+.lm .rem { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13.5px; color: #4a465e; }
+.lm .rem i { width: 18px; height: 18px; border-radius: 5px; background: var(--grad2); color: #fff; font-style: normal; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+.lm .go { height: 52px; border-radius: 14px; margin-top: 16px; background: var(--grad2); color: #fff; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 24px rgba(224,54,112,.28); }
+.lm .bio { height: 48px; border-radius: 14px; margin-top: 10px; border: 1.5px solid var(--line); font-size: 15.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.lm .bio svg { width: 20px; height: 20px; }
+.lm .new { text-align: center; margin-top: 16px; font-size: 14px; color: var(--muted); }
+.lm .new a { color: #e03670; font-weight: 700; }
+.lm .safe { text-align: center; margin-top: 8px; font-size: 12.5px; color: #a19db3; }
+.lm .grab { display: none; width: 44px; height: 5px; border-radius: 9px; background: #e2deec; margin: -10px auto 12px; }
+@media (max-width: 600px) {
+  .lm { align-items: flex-end; padding: 0; }
+  .lm .box { max-width: none; border-radius: 28px 28px 0 0; padding: 22px 20px 30px; }
+  .lm .box::before { display: none; }
+  .lm .grab { display: block; }
+  .lm h3 { font-size: 23px; margin-top: 12px; }
+}
+nav, .hero { filter: blur(9px); }
+</style>
+</head>
+<body>
+<div class="laptop">
+  <div class="notch"></div>
+  <div class="screen">
+    <div class="site">
+      <nav>
+        <div class="brand"><img src="logo-light.svg" alt="شيّك"></div>
+        <ul><li class="on">الرئيسية</li><li>المميزات</li><li>كيف يعمل</li><li>الأسعار</li><li>تواصل معنا</li></ul>
+        <div class="acts"><span class="btn btn-out">تسجيل الدخول</span><span class="btn btn-grad">جرّب مجانًا</span></div>
+      </nav>
+
+      <div class="hero">
+        <div class="copy">
+          <span class="badge"><i></i>معتمد رسميًا من Meta</span>
+          <h1>حسابك يرد بنفسه<br>على <span>كل تعليق</span> ورسالة</h1>
+          <p>شيّك يرد على تعليقات وستوري إنستقرام تلقائيًا ويرسل الرابط في الخاص خلال ثوانٍ، ويسوي لك سحوبات عادلة، ويوريك بالأرقام وش يجيب مبيعات — بالعربي وبدون تعقيد.</p>
+          <div class="ctas">
+            <span class="btn btn-grad">ابدأ الآن مجانًا</span>
+            <span class="btn btn-out login">تسجيل الدخول</span>
+          </div>
+          <div class="feats">
+            <div><i style="background:#f3edff">💬</i><b>ردود تلقائية</b><span>تعليقات وستوري</span></div>
+            <div><i style="background:#fff1f5">🎉</i><b>سحوبات عادلة</b><span>فائز عشوائي بفيديو</span></div>
+            <div><i style="background:#fff5eb">📊</i><b>تحليلات</b><span>مبيعات كل منشور</span></div>
+          </div>
+          <div class="trust"><span>باقة مجانية</span><span>بدون كلمة مرور إنستقرام</span><span>مدى · Apple Pay</span></div>
+        </div>
+
+        <div class="visual">
+          <div class="blob"></div>
+          <div class="dash">
+            <div>
+              <div class="top"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b></div>
+              <div class="main">
+                <h4>📊 التحليلات · اليوم</h4>
+                <div class="kpis">
+                  <div class="kpi g"><b>1,284</b><span>رد تلقائي</span></div>
+                  <div class="kpi"><b>312</b><span>ضغطة رابط</span></div>
+                  <div class="kpi"><b>4,350</b><span>مبيعات ر.س</span></div>
+                </div>
+                <div class="chart"><i style="height:38%"></i><i style="height:55%"></i><i style="height:46%"></i><i style="height:72%"></i><i style="height:64%"></i><i style="height:88%"></i><i style="height:100%"></i></div>
+                <div class="camp"><span>🎁 حملة «عرض الجمعة»</span><em>شغّالة</em></div>
+              </div>
+            </div>
+            <div class="side"><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+
+          <div class="phone"><div class="scr">
+            <div class="island"></div>
+            <div class="bar"><div class="av"><svg viewBox="0 0 24 24" fill="none" stroke="#fff6ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.2 1 1.2 1 2.4M12 3c0 1.2 1 1.2 1 2.4"/></svg></div><div><b>فنجان</b><small><bdi dir="ltr">@finjan.store</bdi> · رسائل</small></div></div>
+            <div class="chat">
+              <div class="when">علّقت على منشورك · الحين</div>
+              <div class="cmt"><small>تعليق</small>بكم؟ أبي الرابط 😍</div>
+              <div class="me">أهلين نورة 👋 هذا رابط المنتج وكود خصمك <b>FINJAN10</b>
+                <div class="linkbtn">🛍️ افتح الرابط</div>
+              </div>
+              <div class="you">مشكورين، وصل بسرعة! 🤍</div>
+              <div class="me">العفو! أي سؤال حنا هنا ✨</div>
+            </div>
+            <div class="input">اكتب رسالة…</div>
+          </div></div>
+
+          <div class="float f1"><div class="ic" style="background:#ecfdf3">✅</div><div><b>انرسل الرابط تلقائيًا</b><span>خلال 3 ثوانٍ من التعليق</span></div></div>
+          <div class="float f2"><div class="ic" style="background:#fff1f5">🎉</div><div><b>الفائز في السحب: ‎@noura.sa</b><span>من بين 2,140 تعليق · عشوائي وعادل</span></div></div>
+          <div class="tile"><img src="mark.svg" alt=""></div>
+        </div>
+      </div>
+<div class="lm"><div class="box">
+  <div class="grab"></div>
+  <div class="hd"><img src="logo-light.svg" alt="شيّك"><span class="x">✕</span></div>
+  <h3>أهلًا بعودتك 👋</h3>
+  <p class="s">سجّل دخولك وكمّل من حيث وقفت.</p>
+  <label>اسم المستخدم</label>
+  <div class="in f"><span class="ic">@</span><span dir="ltr">finjan.store</span></div>
+  <label>كلمة المرور <a>نسيت كلمة المرور؟</a></label>
+  <div class="in"><span class="ic">🔒</span><span class="dots">••••••••••••</span><span class="eye">👁</span></div>
+  <div class="rem"><i>✓</i>تذكّرني على هذا الجهاز</div>
+  <div class="go">تسجيل الدخول</div>
+  <div class="bio"><svg viewBox="0 0 24 24" fill="none" stroke="#9c309f" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v3m-4-5a4 4 0 0 1 8 0v2m-9 4a9 9 0 0 0 1 3m11-7v1a9 9 0 0 1-1.5 5M5 9.5A7 7 0 0 1 17.3 6M12 17v2"/></svg>الدخول بالبصمة</div>
+  <p class="new">ما عندك حساب؟ <a>ابدأ مجانًا</a></p>
+  <p class="safe">كلمة مرور شيّك، مو كلمة مرور إنستقرام</p>
+</div></div>
+    </div>
+  </div>
+  <div class="base"></div>
+</div>
+</body>
+</html>

@@ -148,6 +148,41 @@ nav .acts { display: flex; gap: 12px; }
   .feats span { font-size: 11px; }
   .trust { order: 7; justify-content: center; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; margin-top: 16px; }
 }
+
+/* ---------- login box (opens over the page) ---------- */
+.lm { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(24, 16, 40, .38); align-items: center; justify-content: center; padding: 20px; }
+html.login .lm { display: flex; }
+.lm .box { width: 100%; max-width: 430px; background: #fff; border-radius: 28px; padding: 26px 28px 22px; box-shadow: 0 40px 90px rgba(30, 10, 60, .35); position: relative; overflow: hidden; }
+.lm .box::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--grad); }
+.lm .hd { display: flex; align-items: center; justify-content: space-between; }
+.lm .hd img { height: 30px; }
+.lm .x { width: 38px; height: 38px; border-radius: 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; font-size: 15px; color: #4a465e; }
+.lm h3 { font-size: 26px; font-weight: 900; margin-top: 16px; }
+.lm .s { font-size: 14.5px; color: var(--muted); margin-top: 2px; }
+.lm label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin: 16px 0 7px; }
+.lm label a { font-weight: 500; color: #9c309f; font-size: 13px; }
+.lm .in { height: 50px; border: 1.5px solid var(--line); border-radius: 14px; display: flex; align-items: center; padding: 0 14px; gap: 9px; font-size: 15px; color: var(--ink); }
+.lm .in.f { border-color: #c084fc; box-shadow: 0 0 0 4px rgba(192, 132, 252, .18); }
+.lm .in .ic { color: #9b98ad; width: 20px; text-align: center; }
+.lm .in .eye { margin-inline-start: auto; color: #9b98ad; }
+.lm .dots { letter-spacing: 3px; font-size: 17px; }
+.lm .rem { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13.5px; color: #4a465e; }
+.lm .rem i { width: 18px; height: 18px; border-radius: 5px; background: var(--grad2); color: #fff; font-style: normal; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+.lm .go { height: 52px; border-radius: 14px; margin-top: 16px; background: var(--grad2); color: #fff; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 24px rgba(224,54,112,.28); }
+.lm .bio { height: 48px; border-radius: 14px; margin-top: 10px; border: 1.5px solid var(--line); font-size: 15.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.lm .bio svg { width: 20px; height: 20px; }
+.lm .new { text-align: center; margin-top: 16px; font-size: 14px; color: var(--muted); }
+.lm .new a { color: #e03670; font-weight: 700; }
+.lm .safe { text-align: center; margin-top: 8px; font-size: 12.5px; color: #a19db3; }
+.lm .grab { display: none; width: 44px; height: 5px; border-radius: 9px; background: #e2deec; margin: -10px auto 12px; }
+@media (max-width: 600px) {
+  .lm { align-items: flex-end; padding: 0; }
+  .lm .box { max-width: none; border-radius: 28px 28px 0 0; padding: 22px 20px 30px; }
+  .lm .box::before { display: none; }
+  .lm .grab { display: block; }
+  .lm h3 { font-size: 23px; margin-top: 12px; }
+}
+html.login nav, html.login .hero { filter: blur(8px); }
 </style>
 </head>
 <body>
@@ -216,5 +251,22 @@ nav .acts { display: flex; gap: 12px; }
       </div>
     </div>
   
+
+<div class="lm"><div class="box">
+  <div class="grab"></div>
+  <div class="hd"><img src="logo-light.svg" alt="شيّك"><span class="x">✕</span></div>
+  <h3>أهلًا بعودتك 👋</h3>
+  <p class="s">سجّل دخولك وكمّل من حيث وقفت.</p>
+  <label>اسم المستخدم</label>
+  <div class="in f"><span class="ic">@</span><span dir="ltr">finjan.store</span></div>
+  <label>كلمة المرور <a>نسيت كلمة المرور؟</a></label>
+  <div class="in"><span class="ic">🔒</span><span class="dots">••••••••••••</span><span class="eye">👁</span></div>
+  <div class="rem"><i>✓</i>تذكّرني على هذا الجهاز</div>
+  <div class="go">تسجيل الدخول</div>
+  <div class="bio"><svg viewBox="0 0 24 24" fill="none" stroke="#9c309f" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v3m-4-5a4 4 0 0 1 8 0v2m-9 4a9 9 0 0 0 1 3m11-7v1a9 9 0 0 1-1.5 5M5 9.5A7 7 0 0 1 17.3 6M12 17v2"/></svg>الدخول بالبصمة</div>
+  <p class="new">ما عندك حساب؟ <a>ابدأ مجانًا</a></p>
+  <p class="safe">كلمة مرور شيّك، مو كلمة مرور إنستقرام</p>
+</div></div>
+<script>if (/login/.test(location.hash)) document.documentElement.classList.add("login");</script>
 </body>
 </html>
