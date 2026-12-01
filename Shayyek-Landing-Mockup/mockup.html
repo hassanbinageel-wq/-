@@ -37,17 +37,22 @@ nav .acts { display: flex; gap: 12px; }
 .btn-out { border: 1.6px solid #2b2840; color: var(--ink); }
 .btn-grad { background: var(--grad2); color: #fff; box-shadow: 0 10px 24px rgba(224,54,112,.28); }
 
-.hero { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1.08fr; gap: 30px; padding: 26px 64px 0; align-items: center; }
+.hero { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1.08fr; gap: 30px; padding: 6px 64px 0; align-items: center; }
 .copy .badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 99px; background: #f6f0fd; color: #6947c1; font-weight: 700; font-size: 15px; border: 1px solid #e8dcfb; }
 .copy .badge i { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: block; }
-.copy h1 { font-size: 64px; font-weight: 900; line-height: 1.22; margin-top: 22px; letter-spacing: -.5px; }
+.copy h1 { font-size: 58px; font-weight: 900; line-height: 1.22; margin-top: 22px; letter-spacing: -.5px; }
 .copy h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .copy p { font-size: 21px; line-height: 1.8; color: #4a465e; margin-top: 18px; max-width: 600px; }
-.copy .ctas { display: flex; align-items: center; gap: 26px; margin-top: 34px; }
+.copy .ctas { display: flex; align-items: center; gap: 26px; margin-top: 26px; }
 .copy .ctas .btn-grad { font-size: 20px; padding: 17px 38px; }
 .copy .watch { font-size: 18px; font-weight: 700; border-bottom: 2px solid var(--ink); padding-bottom: 3px; display: flex; align-items: center; gap: 10px; }
 .copy .watch b { width: 34px; height: 34px; border-radius: 50%; background: #f1eefa; display: inline-flex; align-items: center; justify-content: center; color: #6947c1; font-size: 13px; }
-.trust { display: flex; gap: 22px; margin-top: 38px; font-size: 15.5px; color: var(--muted); font-weight: 500; }
+.feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 30px; max-width: 610px; }
+.feats div { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; background: rgba(255,255,255,.85); display: grid; grid-template-columns: 38px 1fr; column-gap: 10px; align-items: center; }
+.feats i { grid-row: span 2; width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 18px; }
+.feats b { font-size: 16px; line-height: 1.3; }
+.feats span { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.trust { display: flex; gap: 22px; margin-top: 22px; font-size: 15.5px; color: var(--muted); font-weight: 500; }
 .trust span { display: flex; align-items: center; gap: 7px; }
 .trust span::before { content: "✓"; width: 22px; height: 22px; border-radius: 50%; background: #ecfdf3; color: #16a34a; font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; }
 
@@ -114,10 +119,15 @@ nav .acts { display: flex; gap: 12px; }
         <div class="copy">
           <span class="badge"><i></i>معتمد رسميًا من Meta</span>
           <h1>حسابك يرد بنفسه<br>على <span>كل تعليق</span> ورسالة</h1>
-          <p>شيّك يرد على تعليقات وستوري إنستقرام تلقائيًا، ويرسل الرابط أو الكود في الخاص خلال ثوانٍ — بالعربي، وبدون تعقيد، لزيادة مبيعاتك وتفاعلك.</p>
+          <p>شيّك يرد على تعليقات وستوري إنستقرام تلقائيًا ويرسل الرابط في الخاص خلال ثوانٍ، ويسوي لك سحوبات عادلة، ويوريك بالأرقام وش يجيب مبيعات — بالعربي وبدون تعقيد.</p>
           <div class="ctas">
             <span class="btn btn-grad">ابدأ الآن مجانًا</span>
             <span class="watch"><b>▶</b>شاهد كيف يعمل</span>
+          </div>
+          <div class="feats">
+            <div><i style="background:#f3edff">💬</i><b>ردود تلقائية</b><span>تعليقات وستوري</span></div>
+            <div><i style="background:#fff1f5">🎉</i><b>سحوبات عادلة</b><span>فائز عشوائي بفيديو</span></div>
+            <div><i style="background:#fff5eb">📊</i><b>تحليلات</b><span>مبيعات كل منشور</span></div>
           </div>
           <div class="trust"><span>باقة مجانية</span><span>بدون كلمة مرور إنستقرام</span><span>مدى · Apple Pay</span></div>
         </div>
@@ -128,11 +138,11 @@ nav .acts { display: flex; gap: 12px; }
             <div>
               <div class="top"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b></div>
               <div class="main">
-                <h4>أداء اليوم</h4>
+                <h4>📊 التحليلات · اليوم</h4>
                 <div class="kpis">
                   <div class="kpi g"><b>1,284</b><span>رد تلقائي</span></div>
                   <div class="kpi"><b>312</b><span>ضغطة رابط</span></div>
-                  <div class="kpi"><b>96%</b><span>وصلهم المحتوى</span></div>
+                  <div class="kpi"><b>4,350</b><span>مبيعات ر.س</span></div>
                 </div>
                 <div class="chart"><i style="height:38%"></i><i style="height:55%"></i><i style="height:46%"></i><i style="height:72%"></i><i style="height:64%"></i><i style="height:88%"></i><i style="height:100%"></i></div>
                 <div class="camp"><span>🎁 حملة «عرض الجمعة»</span><em>شغّالة</em></div>
@@ -157,7 +167,7 @@ nav .acts { display: flex; gap: 12px; }
           </div></div>
 
           <div class="float f1"><div class="ic" style="background:#ecfdf3">✅</div><div><b>انرسل الرابط تلقائيًا</b><span>خلال 3 ثوانٍ من التعليق</span></div></div>
-          <div class="float f2"><div class="ic" style="background:#fdf2f8">💬</div><div><b>+128 تعليق</b><span>تم الرد عليها الليلة</span></div></div>
+          <div class="float f2"><div class="ic" style="background:#fff1f5">🎉</div><div><b>الفائز في السحب: ‎@noura.sa</b><span>من بين 2,140 تعليق · عشوائي وعادل</span></div></div>
           <div class="tile"><img src="mark.svg" alt=""></div>
         </div>
       </div>
