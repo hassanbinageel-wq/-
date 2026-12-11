@@ -180,7 +180,7 @@ How it works in Shayyek:
 
 1. **Only manual replies.** The tag is added only to a message a person types and sends from the inbox. Automated replies (comment replies, story replies, menus) never use it. They stay inside the standard 24-hour window.
 2. **Only within 7 days.** Between 24 hours and 7 days after the customer's last message, the reply box shows a warning: "Customer service only — no offers or promotions". The reply is sent with `messaging_type: MESSAGE_TAG` and `tag: HUMAN_AGENT`. After 7 days, the reply box closes, and the business can answer only if the customer writes again.
-3. **Customer service only.** The warning tells staff not to send promotions with the tag, and our terms of service forbid it. Each tagged reply is recorded in an audit log with the staff member who sent it.
+3. **Customer service only.** The warning tells staff not to send promotions with the tag. Each tagged reply is recorded in an audit log with the staff member who sent it.
 4. **Off by default.** The feature is switched off across the service until Meta approves it.
 
 The customer sees an ordinary message from the business. Nothing changes for them.
