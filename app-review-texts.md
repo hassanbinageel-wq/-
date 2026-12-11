@@ -165,3 +165,36 @@ The test account is connected to the Instagram professional account @finjan.hous
 «الربط» (Connection) shows the connected account's username, picture and ID. The campaign editor lists the account's posts.
 
 Privacy policy: https://shayyek.sa/privacy · Terms: https://shayyek.sa/terms · Data deletion: https://shayyek.sa/data-deletion
+
+---
+
+## 6) Human Agent (feature)
+
+**How will your app use this feature?**
+
+Shayyek is a web app (https://shayyek.sa) that helps Saudi businesses answer their customers on their own Instagram professional account. Its «الرسائل» (Messages) page is a shared inbox. The business owner and their staff read the conversations there and answer customers by hand.
+
+Small businesses often cannot answer every customer within 24 hours. For example, a customer writes on a Thursday night that an order has not arrived, and staff only see it on Saturday. We use the Human Agent tag so that a real person can still answer that customer within 7 days of the customer's last message.
+
+How it works in Shayyek:
+
+1. **Only manual replies.** The tag is added only to a message a person types and sends from the inbox. Automated replies (comment replies, story replies, menus) never use it. They stay inside the standard 24-hour window.
+2. **Only within 7 days.** Between 24 hours and 7 days after the customer's last message, the reply box shows a warning: "Customer service only — no offers or promotions". The reply is sent with `messaging_type: MESSAGE_TAG` and `tag: HUMAN_AGENT`. After 7 days, the reply box closes, and the business can answer only if the customer writes again.
+3. **Customer service only.** The warning tells staff not to send promotions with the tag, and our terms of service forbid it. Each tagged reply is recorded in an audit log with the staff member who sent it.
+4. **Off by default.** The feature is switched off across the service until Meta approves it.
+
+The customer sees an ordinary message from the business. Nothing changes for them.
+
+**Screencast:** `review-6-human-agent.mp4`
+
+1. On a phone, a customer's Instagram account sends a message to the business account. The phone shows the date and time.
+2. More than 24 hours later, the owner opens «الرسائل» (Messages) in Shayyek. The conversation shows "Manual reply only · time left", and the reply box shows the customer-service warning.
+3. The owner types a customer-service answer, for example about the order's delivery, and presses «إرسال» (Send).
+4. On the customer's phone, the reply arrives as a normal message.
+5. A conversation older than 7 days shows that replying is closed.
+
+**Reviewer instructions (add to the general instructions above)**
+
+**6. Human Agent** (Human Agent feature)
+1. Open «الرسائل» (Messages) and the conversation marked "● رد يدوي لخدمة العميل" (manual customer-service reply). Its last message from the customer is more than 24 hours old.
+2. Type a reply and press «إرسال» (Send). Shayyek sends it with the HUMAN_AGENT tag, and it arrives on the customer's Instagram.
