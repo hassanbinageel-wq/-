@@ -179,8 +179,8 @@ Small businesses often cannot answer every customer within 24 hours. For example
 How it works in Shayyek:
 
 1. **Only manual replies.** The tag is added only to a message a person types and sends from the inbox. Automated replies (comment replies, story replies, menus) never use it. They stay inside the standard 24-hour window.
-2. **Only within 7 days.** Between 24 hours and 7 days after the customer's last message, the reply box shows a warning: "Customer service only — no offers or promotions". The reply is sent with `messaging_type: MESSAGE_TAG` and `tag: HUMAN_AGENT`. After 7 days, the reply box closes, and the business can answer only if the customer writes again.
-3. **Customer service only.** The warning tells staff not to send promotions with the tag. Each tagged reply is recorded in an audit log with the staff member who sent it.
+2. **Only within 7 days.** Between 24 hours and 7 days after the customer's last message, the conversation is marked "Manual reply only" and the reply box stays open for a person to answer. The reply is sent with `messaging_type: MESSAGE_TAG` and `tag: HUMAN_AGENT`. After 7 days, the reply box closes, and the business can answer only if the customer writes again.
+3. **Customer service follow-up.** The tag exists in Shayyek only to let staff follow up on a customer's own question or issue. Each tagged reply is recorded in an audit log with the staff member who sent it.
 4. **Off by default.** The feature is switched off across the service until Meta approves it.
 
 The customer sees an ordinary message from the business. Nothing changes for them.
@@ -188,7 +188,7 @@ The customer sees an ordinary message from the business. Nothing changes for the
 **Screencast:** `review-6-human-agent.mp4`
 
 1. On a phone, a customer's Instagram account sends a message to the business account. The phone shows the date and time.
-2. More than 24 hours later, the owner opens «الرسائل» (Messages) in Shayyek. The conversation shows "Manual reply only · time left", and the reply box shows the customer-service warning.
+2. More than 24 hours later, the owner opens «الرسائل» (Messages) in Shayyek. The conversation shows "Manual reply only · time left", and the reply box is still open.
 3. The owner types a customer-service answer, for example about the order's delivery, and presses «إرسال» (Send).
 4. On the customer's phone, the reply arrives as a normal message.
 5. A conversation older than 7 days shows that replying is closed.
