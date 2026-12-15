@@ -1,0 +1,120 @@
+<title>رفع مشاهد المراجعة</title>
+<meta name="claude:search" content="صفحة عربية لرفع مقاطع الفيديو الثمانية لمراجعة Meta لربط فيسبوك في شيّك. لكل مشهد مربع ترفع فيه ملف الفيديو وتشوف حالته وحجمه، مع خانة لملفات إضافية. تشبه نموذج رفع ملفات أو صندوق تسليم.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Readex+Pro:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#122035,#e8eef8);--muted:light-dark(#5b6a80,#9fb0c8);--line:light-dark(#dfe6f0,#22324a);--soft:light-dark(#f1f6ff,#111c30);--fb:#0866ff;--ok:light-dark(#0f7b4f,#4fd39a);--bad:light-dark(#b42318,#ff8a80);--card:light-dark(#ffffff,#0f192b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.7 "IBM Plex Sans Arabic",system-ui,sans-serif;margin:0;overflow-x:clip;direction:rtl}
+h1,h2,h3{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;line-height:1.25;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto}
+.hero{background:var(--fb);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.5rem)}
+.hero h1{font-size:clamp(30px,5vw,46px)}
+.hero p{margin:10px 0 0;opacity:.95;max-width:40em}
+.meter{display:flex;gap:12px;align-items:center;margin-top:18px;font-weight:500}
+.meter .bar{flex:1;max-width:340px;height:10px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+.slot{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.slot.has{border-color:var(--ok)}
+.top{display:flex;gap:12px;align-items:center}
+.num{width:42px;height:42px;border-radius:13px;background:var(--fb);color:#fff;display:grid;place-items:center;font:700 20px "Readex Pro",sans-serif;flex:none}
+.slot.has .num{background:var(--ok)}
+.top h3{font-size:17px}
+.top small{display:block;color:var(--muted);font-size:13.5px}
+.pick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;font-weight:500;color:var(--fb);background:var(--soft)}
+.pick:hover{border-color:var(--fb)}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick:focus-within{outline:3px solid var(--fb);outline-offset:2px}
+.status{font-size:14px;color:var(--muted);min-height:1.4em}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.files{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.files li{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:6px 10px;font-size:14px}
+.files li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+.files button{background:none;border:0;color:var(--bad);font:inherit;cursor:pointer;min-height:36px;padding:0 6px}
+.note{background:var(--soft);border-radius:14px;padding:12px 16px;margin:0 0 16px;font-size:15px}
+.off{border:1px solid var(--bad);color:var(--bad)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--fb);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-2px}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+
+<section class="band hero">
+  <div class="wrap">
+    <h1>ارفع مشاهد فيديو المراجعة</h1>
+    <p>لكل مشهد مربع. اضغطه واختر الفيديو، يرتفع لي مباشرة. الحد 32 ميقا للملف، ومقاطع mp4 و webm و mov (الآيفون والماك) كلها مقبولة.</p>
+    <div class="meter"><span id="count">0 من 8 مشاهد</span><div class="bar"><i id="fill"></i></div></div>
+  </div>
+</section>
+
+<main class="band">
+  <div class="wrap">
+    <p class="note" id="msg">جاري التجهيز…</p>
+    <div class="grid" id="slots"></div>
+  </div>
+</main>
+
+<script>
+{
+const SCENES=[[1,"الدخول إلى شيّك"],[2,"ربط صفحة فيسبوك"],[3,"أتمتة التعليقات"],[4,"التعليق من حساب ثاني"],[5,"الإحصائيات"],[6,"رسالة الترحيب"],[7,"الرد اليدوي"],[8,"فصل الصفحة"],[9,"ملفات إضافية"]];
+const MAX=32*1024*1024;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mb=b=>(b/1048576).toFixed(1)+" ميقا";
+const typeOf=f=>{const n=f.name.toLowerCase();if(n.endsWith(".webm"))return"video/webm";if(f.type==="video/mp4"||f.type==="video/webm")return f.type;return"video/mp4"};
+const box=document.getElementById("slots"),msg=document.getElementById("msg");
+let rows={};let assets=null,db=null;
+box.innerHTML=SCENES.map(([n,t])=>`<section class="slot" id="slot${n}"><div class="top"><span class="num">${n>8?"+":n}</span><div><h3>${n>8?t:"مشهد "+n}</h3><small>${n>8?"أي مقطع زيادة":t}</small></div></div>
+<label class="pick"><input type="file" id="f${n}" accept="video/*,.mov,.mp4,.webm" ${n>8?"multiple":""}>اختر الفيديو</label><div class="status" id="st${n}"></div><ul class="files" id="l${n}"></ul></section>`).join("");
+function paint(){
+  let done=0;
+  for(const [n] of SCENES){
+    const list=Object.values(rows).filter(r=>r.scene===n).sort((a,b)=>a.at-b.at);
+    document.getElementById("slot"+n).classList.toggle("has",list.length>0);
+    if(n<=8&&list.length)done++;
+    const ul=document.getElementById("l"+n);
+    ul.innerHTML=list.map(r=>`<li><span>${esc(r.name)} · ${mb(r.size)}</span><button type="button" data-id="${esc(r.key)}">حذف</button></li>`).join("");
+  }
+  document.getElementById("count").textContent=`${done} من 8 مشاهد`;
+  document.getElementById("fill").style.width=done/8*100+"%";
+}
+async function up(n,file){
+  const st=document.getElementById("st"+n);
+  if(file.size>MAX){st.className="status bad";st.textContent=`«${file.name}» حجمه ${mb(file.size)} — أكبر من 32 ميقا. قصّه لمقطعين أو صغّر جودته.`;return}
+  st.className="status";st.innerHTML=`<span class="spin"></span> جاري رفع «${esc(file.name)}» (${mb(file.size)})…`;
+  try{
+    const r=await assets.upload(file,{type:typeOf(file)});
+    const key=r.id;const row={scene:n,id:r.id,name:file.name.slice(0,120),size:r.sizeBytes,at:Date.now(),key};
+    await db.doc("uploads/"+key).set(row);
+    rows[key]=row;st.className="status ok";st.textContent=`تم رفع «${file.name}» ✓`;paint();
+  }catch(e){
+    st.className="status bad";
+    const c=e&&e.code;
+    st.textContent=c==="too_large"?"الملف أكبر من المسموح (32 ميقا).":c==="unsupported_type"?(e.message||"نوع الملف غير مقبول."):c==="quota_or_state"?"امتلأت مساحة الرفع.":c==="rate_limited"?"رفعت بسرعة — انتظر شوي وحاول.":"تعذّر الرفع — حاول مرة ثانية.";
+  }
+}
+box.addEventListener("change",async e=>{
+  const inp=e.target;if(!inp.files||!assets)return;
+  const n=Number(inp.id.slice(1));
+  for(const f of [...inp.files])await up(n,f);
+  inp.value="";
+});
+box.addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-id]");if(!b)return;
+  const row=rows[b.dataset.id];if(!row)return;
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="متأكد؟";setTimeout(()=>{b.dataset.sure="";b.textContent="حذف"},3000);return}
+  try{await assets.delete(row.id);await db.doc("uploads/"+row.key).delete();delete rows[row.key];paint()}catch(err){document.getElementById("st"+row.scene).textContent="تعذّر الحذف."}
+});
+paint();
+(async()=>{
+  const timer=setTimeout(()=>{msg.textContent="التحميل أخذ وقت… تأكد إنك فاتح الصفحة بحسابك."},10000);
+  try{
+    [assets,db]=await Promise.all([window.claude?.use?window.claude.use("assets"):null,window.claude?.use?window.claude.use("db"):null]);
+    if(!assets||!db){clearTimeout(timer);msg.className="note off";msg.textContent="الرفع متاح لصاحب الصفحة بس. افتحها من حسابك في Claude.";for(const i of box.querySelectorAll("input"))i.disabled=true;return}
+    db.collection("uploads").onSnapshot(s=>{clearTimeout(timer);rows={};for(const d of s.docs){const v=d.data();rows[d.id]={...v,key:d.id}}paint();msg.textContent="اختر فيديو لكل مشهد. تقدر ترفع أكثر من ملف لنفس المشهد، وتحذف أي ملف."},err=>{clearTimeout(timer);msg.className="note off";msg.textContent="تعذّر قراءة الملفات المرفوعة."});
+  }catch(e){clearTimeout(timer);msg.className="note off";msg.textContent="تعذّر تجهيز الرفع."}
+})();
+}
+</script>
