@@ -37,6 +37,7 @@ h1,h2,h3{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;line-height:
 .files button{background:none;border:0;color:var(--bad);font:inherit;cursor:pointer;min-height:36px;padding:0 6px}
 .note{background:var(--soft);border-radius:14px;padding:12px 16px;margin:0 0 16px;font-size:15px}
 .off{border:1px solid var(--bad);color:var(--bad)}
+.prog{display:flex;align-items:center;gap:10px}.pbar{flex:1;height:12px;border-radius:99px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}.pbar i{display:block;height:100%;width:0;background:var(--fb);transition:width .25s}.prog b{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:left}
 @keyframes spin{to{transform:rotate(360deg)}}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--fb);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-2px}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
@@ -45,7 +46,7 @@ h1,h2,h3{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;line-height:
 <section class="band hero">
   <div class="wrap">
     <h1>ارفع مشاهد فيديو المراجعة</h1>
-    <p>لكل مشهد مربع. اضغطه واختر الفيديو، يرتفع لي مباشرة. الحد 32 ميقا للملف، ومقاطع mp4 و webm و mov (الآيفون والماك) كلها مقبولة.</p>
+    <p>لكل مشهد مربع. اضغطه واختر الفيديو، يرتفع لي مباشرة ويطلع لك كم بالمية ارتفع. أي حجم، ومقاطع mp4 و webm و mov (الآيفون والماك) كلها مقبولة. خل الصفحة مفتوحة لين يخلص.</p>
     <div class="meter"><span id="count">0 من 8 مشاهد</span><div class="bar"><i id="fill"></i></div></div>
   </div>
 </section>
@@ -60,14 +61,16 @@ h1,h2,h3{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;line-height:
 <script>
 {
 const SCENES=[[1,"الدخول إلى شيّك"],[2,"ربط صفحة فيسبوك"],[3,"أتمتة التعليقات"],[4,"التعليق من حساب ثاني"],[5,"الإحصائيات"],[6,"رسالة الترحيب"],[7,"الرد اليدوي"],[8,"فصل الصفحة"],[9,"ملفات إضافية"]];
-const MAX=32*1024*1024;
+// Sent in 4 MB pieces: a real progress bar, no size limit, and a failed piece is sent again on its own.
+const CH=4*1024*1024;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mb=b=>(b/1048576).toFixed(1)+" ميقا";
 const typeOf=f=>{const n=f.name.toLowerCase();if(n.endsWith(".webm"))return"video/webm";if(f.type==="video/mp4"||f.type==="video/webm")return f.type;return"video/mp4"};
 const box=document.getElementById("slots"),msg=document.getElementById("msg");
 let rows={};let assets=null,db=null;
 box.innerHTML=SCENES.map(([n,t])=>`<section class="slot" id="slot${n}"><div class="top"><span class="num">${n>8?"+":n}</span><div><h3>${n>8?t:"مشهد "+n}</h3><small>${n>8?"أي مقطع زيادة":t}</small></div></div>
-<label class="pick"><input type="file" id="f${n}" accept="video/*,.mov,.mp4,.webm" ${n>8?"multiple":""}>اختر الفيديو</label><div class="status" id="st${n}"></div><ul class="files" id="l${n}"></ul></section>`).join("");
+<label class="pick"><input type="file" id="f${n}" accept="video/*,.mov,.mp4,.webm" ${n>8?"multiple":""}>اختر الفيديو</label><div class="prog" id="pg${n}" hidden><div class="pbar"><i id="pf${n}"></i></div><b id="pp${n}">0%</b></div><div class="status" id="st${n}"></div><ul class="files" id="l${n}"></ul></section>`).join("");
 function paint(){
   let done=0;
   for(const [n] of SCENES){
@@ -80,21 +83,48 @@ function paint(){
   document.getElementById("count").textContent=`${done} من 8 مشاهد`;
   document.getElementById("fill").style.width=done/8*100+"%";
 }
+/** End of the piece that starts at `pos`: a piece must not start with "<" (the store reads that as markup). */
+async function cut(file,pos){
+  let end=Math.min(file.size,pos+CH);
+  while(end<file.size){
+    const head=new Uint8Array(await file.slice(end,Math.min(file.size,end+64)).arrayBuffer());
+    let i=0;while(i<head.length&&(head[i]===32||head[i]===9||head[i]===10||head[i]===13))i++;
+    if(i<head.length&&head[i]!==60)break;
+    end+=i+1;
+  }
+  return end;
+}
+async function sendPiece(blob){
+  for(let a=0;;a++){
+    try{return await assets.upload(blob,{type:"video/mp4"})}
+    catch(e){
+      const c=e&&e.code;
+      if(a<4&&(c==="store_unavailable"||c==="upstream_error"||c==="rate_limited"||c==="transform_error")){await sleep(c==="rate_limited"?8000:2000*(a+1));continue}
+      throw e;
+    }
+  }
+}
 async function up(n,file){
-  const st=document.getElementById("st"+n);
-  if(file.size>MAX){st.className="status bad";st.textContent=`«${file.name}» حجمه ${mb(file.size)} — أكبر من 32 ميقا. قصّه لمقطعين أو صغّر جودته.`;return}
+  const st=document.getElementById("st"+n),pg=document.getElementById("pg"+n),pf=document.getElementById("pf"+n),pp=document.getElementById("pp"+n);
+  const show=done=>{const p=Math.round(done/file.size*100);pf.style.width=p+"%";pp.textContent=p+"%"};
+  pg.hidden=false;show(0);
   st.className="status";st.innerHTML=`<span class="spin"></span> جاري رفع «${esc(file.name)}» (${mb(file.size)})…`;
+  const parts=[];
   try{
-    const r=await assets.upload(file,{type:typeOf(file)});
-    const key=r.id;const row={scene:n,id:r.id,name:file.name.slice(0,120),size:r.sizeBytes,at:Date.now(),key};
+    let pos=0;
+    while(pos<file.size){
+      const end=await cut(file,pos);
+      const r=await sendPiece(file.slice(pos,end));
+      parts.push(r.id);pos=end;show(pos);
+    }
+    const key=parts[0];const row={scene:n,parts,name:file.name.slice(0,120),size:file.size,type:file.type||"",at:Date.now(),key};
     await db.doc("uploads/"+key).set(row);
-    rows[key]=row;st.className="status ok";st.textContent=`تم رفع «${file.name}» ✓`;paint();
+    rows[key]=row;st.className="status ok";st.textContent=`تم رفع «${file.name}» ✓`;pg.hidden=true;paint();
   }catch(e){
     st.className="status bad";
     const c=e&&e.code;
-    st.textContent=c==="too_large"?"الملف أكبر من المسموح (32 ميقا).":c==="unsupported_type"?(e.message||"نوع الملف غير مقبول."):c==="quota_or_state"?"امتلأت مساحة الرفع.":c==="rate_limited"?"رفعت بسرعة — انتظر شوي وحاول.":"تعذّر الرفع — حاول مرة ثانية.";
-    // Details for Claude: the error code and the file's type and size.
-    st.textContent+=` (السبب: ${c||"?"}${e&&e.message?" — "+String(e.message).slice(0,160):""} · النوع ${file.type||"؟"} · ${mb(file.size)})`;
+    st.textContent=(c==="quota_or_state"?"امتلأت مساحة الرفع.":c==="rate_limited"?"رفعت بسرعة — انتظر شوي وحاول.":"تعذّر الرفع — حاول مرة ثانية.")+` (السبب: ${c||"?"}${e&&e.message?" — "+String(e.message).slice(0,160):""} · وصل ${pp.textContent})`;
+    for(const id of parts)try{await assets.delete(id)}catch(_){}
   }
 }
 box.addEventListener("change",async e=>{
@@ -107,7 +137,7 @@ box.addEventListener("click",async e=>{
   const b=e.target.closest("button[data-id]");if(!b)return;
   const row=rows[b.dataset.id];if(!row)return;
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="متأكد؟";setTimeout(()=>{b.dataset.sure="";b.textContent="حذف"},3000);return}
-  try{await assets.delete(row.id);await db.doc("uploads/"+row.key).delete();delete rows[row.key];paint()}catch(err){document.getElementById("st"+row.scene).textContent="تعذّر الحذف."}
+  try{for(const id of row.parts??[row.id])await assets.delete(id);await db.doc("uploads/"+row.key).delete();delete rows[row.key];paint()}catch(err){document.getElementById("st"+row.scene).textContent="تعذّر الحذف."}
 });
 paint();
 (async()=>{
