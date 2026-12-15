@@ -93,6 +93,8 @@ async function up(n,file){
     st.className="status bad";
     const c=e&&e.code;
     st.textContent=c==="too_large"?"الملف أكبر من المسموح (32 ميقا).":c==="unsupported_type"?(e.message||"نوع الملف غير مقبول."):c==="quota_or_state"?"امتلأت مساحة الرفع.":c==="rate_limited"?"رفعت بسرعة — انتظر شوي وحاول.":"تعذّر الرفع — حاول مرة ثانية.";
+    // Details for Claude: the error code and the file's type and size.
+    st.textContent+=` (السبب: ${c||"?"}${e&&e.message?" — "+String(e.message).slice(0,160):""} · النوع ${file.type||"؟"} · ${mb(file.size)})`;
   }
 }
 box.addEventListener("change",async e=>{
