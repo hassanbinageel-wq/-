@@ -136,7 +136,10 @@ function site_foot(): void
       <h3 id="wmTitle"></h3>
       <p id="wmText"></p>
       <div class="chips" id="wmTools"></div>
-      <a class="btn btn-primary" id="wmBtn" href="#"><span><?= e($s['work_btn'] ?: 'مشاهدة العمل') ?></span><?= icon('arrow-left') ?></a>
+      <div class="modal-actions">
+        <a class="btn btn-primary" id="wmBtn" href="#"><span><?= e($s['work_btn'] ?: 'مشاهدة العمل') ?></span><?= icon('arrow-left') ?></a>
+        <button class="btn btn-ghost btn-share" id="wmShare" type="button" data-share=""><?= icon('link') ?><span>نسخ الرابط</span></button>
+      </div>
     </div>
   </div>
 </div>
@@ -210,6 +213,7 @@ function work_card(array $w, int $i = 0): void
         'embed' => video_embed($w['video_url']) ?: '',
         'url' => $link ?: work_url((int) $w['id']), 'ext' => $link !== '' && is_external($link),
         'btn' => work_btn_text($w), 'showBtn' => work_btn_visible($w),
+        'page' => abs_url(work_url((int) $w['id'])),
     ];
     ?>
     <a class="card work-card reveal" style="--i:<?= $i % 6 ?>" href="<?= e(work_url((int) $w['id'])) ?>" data-cat="<?= work_type($w) ?>" data-work="<?= e(json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">

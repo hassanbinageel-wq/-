@@ -467,3 +467,19 @@ document.addEventListener('click', function (e) {
   var last = chat.lastElementChild;
   if (last && chat.children.length > 2) last.scrollIntoView({ block: 'center' });
 })();
+
+/* Copy a page's link (works, articles, products) to send to a client */
+(function () {
+  var toast;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy-link]'); if (!b) return;
+    var link = b.dataset.copyLink;
+    var say = function () {
+      if (!toast) { toast = document.createElement('div'); toast.className = 'toast-mini'; document.body.appendChild(toast); }
+      toast.textContent = 'تم نسخ الرابط ✓ — أرسله لمين تبي'; toast.classList.add('show');
+      clearTimeout(toast._t); toast._t = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(link).then(say, function () { prompt('انسخ الرابط:', link); });
+    else { var ta = document.createElement('textarea'); ta.value = link; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); say(); } catch (x) { prompt('انسخ الرابط:', link); } ta.remove(); }
+  });
+})();

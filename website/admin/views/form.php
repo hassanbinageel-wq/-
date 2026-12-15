@@ -17,7 +17,7 @@ $viewUrl = ['works' => 'work/', 'posts' => 'post/', 'books' => 'product/'][$page
   <div class="page-head">
     <a class="back" href="<?= admin_url('?p=' . $page) ?>"><?= icon('arrow-right') ?> <?= e($def['title']) ?></a>
     <div class="page-actions">
-      <?php if ($row && $viewUrl && !empty($row['published'])): ?><a class="btn btn-ghost" href="<?= url($viewUrl . $row['id']) ?>" target="_blank"><?= icon('eye') ?>معاينة</a><?php endif; ?>
+      <?php if ($row && $viewUrl && !empty($row['published'])): ?><a class="btn btn-ghost" href="<?= url($viewUrl . $row['id']) ?>" target="_blank"><?= icon('eye') ?>معاينة</a><button class="btn btn-ghost" type="button" data-copy-link="<?= e(abs_url(url($viewUrl . $row['id']))) ?>"><?= icon('link') ?>نسخ الرابط</button><?php endif; ?>
       <button class="btn btn-ghost" type="submit" name="_stay" value="1">حفظ ومتابعة التعديل</button>
       <button class="btn btn-primary" type="submit"><?= icon('check') ?>حفظ</button>
     </div>

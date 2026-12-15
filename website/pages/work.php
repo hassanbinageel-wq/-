@@ -12,7 +12,7 @@ if (!$w) {
 }
 $gallery = gallery_list($w['gallery']);
 $embed = video_embed($w['video_url']);
-$more = items('works', ['where' => 'id != ?', 'params' => [$w['id']], 'limit' => 3]);
+$more = items('works', ['where' => 'id != ?', 'params' => [$w['id']], 'limit' => 6]);
 
 site_head($w['title'], $w['summary'], $w['image']);
 ?>
@@ -26,6 +26,7 @@ site_head($w['title'], $w['summary'], $w['image']);
       <div class="detail-meta" data-anim style="--d:3">
         <?php if ($tools = csv_list($w['tools'])): ?><div class="chips"><?php foreach ($tools as $t): ?><span><?= e($t) ?></span><?php endforeach; ?></div><?php endif; ?>
         <?php if ($w['link'] && work_btn_visible($w)): ?><a class="btn btn-sm btn-primary" href="<?= e($w['link']) ?>" target="_blank" rel="noopener"><?= e(work_btn_text($w)) ?> <?= icon('external') ?></a><?php endif; ?>
+        <button class="btn btn-sm btn-ghost btn-share" type="button" data-share="<?= e(abs_url(work_url((int) $w['id']))) ?>" data-title="<?= e($w['title']) ?>"><?= icon('link') ?><span>نسخ الرابط</span></button>
       </div>
     </header>
   </div>
@@ -52,8 +53,9 @@ site_head($w['title'], $w['summary'], $w['image']);
 <?php if ($more): ?>
 <section class="section section-alt">
   <div class="container">
-    <div class="section-head reveal"><h2>أعمال أخرى</h2></div>
-    <div class="grid grid-3"><?php foreach ($more as $i => $m) work_card($m, $i); ?></div>
+    <div class="section-head reveal"><span class="eyebrow">استكشف أكثر</span><h2>أعمال أخرى</h2></div>
+    <div class="grid grid-3 works-grid"><?php foreach ($more as $i => $m) work_card($m, $i); ?></div>
+    <div class="center more-wrap reveal"><a class="btn btn-outline btn-more" href="<?= page_url('works') ?>">كل الأعمال<?= icon('arrow-left') ?></a></div>
   </div>
 </section>
 <?php endif; ?>

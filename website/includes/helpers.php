@@ -77,6 +77,16 @@ function page_url(string $slug): string
     return url($slug);
 }
 
+/** Full address with https://domain — for links you send to people. */
+function abs_url(string $path): string
+{
+    if (preg_match('~^https?://~i', $path)) {
+        return $path;
+    }
+    $host = preg_replace('/[^a-z0-9.\-:]/i', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
+    return ($host !== '' ? (is_https() ? 'https://' : 'http://') . $host : '') . $path;
+}
+
 function work_url(int $id): string
 {
     return url('work/' . $id);

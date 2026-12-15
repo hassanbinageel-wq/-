@@ -203,6 +203,18 @@
     });
   };
   document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-share]');
+    if (!b || !b.dataset.share) return;
+    var link = b.dataset.share, label = b.querySelector('span'), old = label ? label.textContent : '';
+    var done = function () {
+      b.classList.add('copied'); if (label) label.textContent = 'تم نسخ الرابط ✓';
+      setTimeout(function () { b.classList.remove('copied'); if (label) label.textContent = old; }, 1800);
+    };
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      navigator.share({ title: b.dataset.title || document.title, url: link }).catch(function () {});
+    } else copyText(link).then(done);
+  });
+  document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-copy]');
     if (!b) return;
     copyText(b.dataset.copy).then(function () {
@@ -331,6 +343,7 @@
       $('#wmText').textContent = d.text || '';
       var tools = $('#wmTools'); tools.innerHTML = '';
       (d.tools || []).forEach(function (t) { var sp = document.createElement('span'); sp.textContent = t; tools.appendChild(sp); });
+      var sh = $('#wmShare'); if (sh) { sh.dataset.share = d.page || ''; sh.dataset.title = d.title || ''; sh.hidden = !d.page; }
       var btn = $('#wmBtn'); btn.href = d.url;
       btn.hidden = d.showBtn === false;
       if (d.btn) $('span', btn).textContent = d.btn;

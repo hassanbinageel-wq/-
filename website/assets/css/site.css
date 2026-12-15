@@ -962,3 +962,9 @@ body:not(.page-home) #stats + .section { padding-top: 12px; }
 .more-wrap { margin-top: 34px; }
 .btn-more { padding: .8em 2.2em; font-size: 1rem; }
 @media (max-width: 640px) { .more-wrap { margin-top: 22px; } .btn-more { width: 100%; max-width: 320px; } }
+
+/* Work popup / page: copy link */
+.modal-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn-share.copied { border-color: #16a34a; color: #16a34a; }
+.detail-meta .btn-share { gap: 6px; }
+@media (max-width: 640px) { .modal-actions .btn { flex: 1; justify-content: center; } }

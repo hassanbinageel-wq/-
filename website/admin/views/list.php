@@ -71,7 +71,7 @@ $canSort = isset($def['fields']['sort_order']) && !isset($def['order']) && count
           <?php endforeach; ?>
           <td class="col-actions">
             <div class="row-actions">
-              <?php if ($viewUrl && !empty($r['published'])): ?><a class="icon-btn sm" href="<?= url($viewUrl . $r['id']) ?>" target="_blank" title="عرض في الموقع"><?= icon('eye') ?></a><?php endif; ?>
+              <?php if ($viewUrl && !empty($r['published'])): ?><a class="icon-btn sm" href="<?= url($viewUrl . $r['id']) ?>" target="_blank" title="عرض في الموقع"><?= icon('eye') ?></a><button class="icon-btn sm" type="button" data-copy-link="<?= e(abs_url(url($viewUrl . $r['id']))) ?>" title="نسخ الرابط"><?= icon('link') ?></button><?php endif; ?>
               <a class="icon-btn sm" href="<?= admin_url('?p=' . $page . '&a=edit&id=' . $r['id']) ?>" title="تعديل"><?= icon('pencil') ?></a>
               <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="_do" value="duplicate"><input type="hidden" name="id" value="<?= $r['id'] ?>"><button class="icon-btn sm" title="نسخ"><?= icon('copy') ?></button></form>
               <form method="post" class="inline" data-confirm="متأكد تبغى تحذف هذا العنصر؟ ما يمكن التراجع."><?= csrf_field() ?><input type="hidden" name="_do" value="delete"><input type="hidden" name="id" value="<?= $r['id'] ?>"><button class="icon-btn sm danger" title="حذف"><?= icon('trash') ?></button></form>
