@@ -1,0 +1,187 @@
+<title>سكربت فيديو مراجعة فيسبوك</title>
+<meta name="claude:search" content="صفحة عربية تشرح خطوة بخطوة كيف تسجّل فيديو مراجعة Meta لربط صفحات فيسبوك في شيّك. فيها التجهيز قبل التسجيل، وثمانية مشاهد بالترتيب مع ما يجب أن يظهر في كل مشهد والصلاحية التي يثبتها، وقائمة تحقق تقدر تأشّر عليها. تشبه دليل تصوير أو قائمة مهام.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Readex+Pro:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#122035,#e8eef8);--muted:light-dark(#5b6a80,#9fb0c8);--line:light-dark(#dfe6f0,#22324a);--soft:light-dark(#f1f6ff,#111c30);--fb:#0866ff;--fbd:light-dark(#0645b8,#6aa3ff);--ok:light-dark(#0f7b4f,#4fd39a);--warn:light-dark(#9a5a00,#ffbe5c);--card:light-dark(#ffffff,#0f192b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.75 "IBM Plex Sans Arabic",system-ui,sans-serif;margin:0;overflow-x:clip;direction:rtl}
+h1,h2,h3{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;line-height:1.25;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+.hero{background:var(--fb);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:center}
+.hero h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+.hero p{font-size:18px;opacity:.95;max-width:34em;margin:14px 0 0}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.facts span{background:rgba(255,255,255,.16);border-radius:999px;padding:6px 14px;font-weight:500;font-size:15px}
+.art svg{width:100%;height:auto;display:block}
+.scroll{display:flex;gap:8px;overflow-x:auto;padding-block:12px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.scroll a{flex:none;text-decoration:none;color:var(--ink);background:var(--soft);border-radius:999px;padding:8px 14px;font-weight:500;font-size:14.5px;min-height:40px;display:flex;align-items:center}
+.scroll a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--fb);outline-offset:2px}
+.progress{display:flex;align-items:center;gap:12px;margin-bottom:18px;font-weight:500}
+.bar{flex:1;height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--fb);transition:width .3s}
+h2{font-size:clamp(24px,3.2vw,32px);margin-bottom:14px}
+.lead{color:var(--muted);margin:0 0 18px;max-width:44em}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.box h3{font-size:18px;margin-bottom:6px}
+.scene{background:var(--card);border:1px solid var(--line);border-radius:22px;margin-bottom:18px;overflow:hidden}
+.scene header{display:flex;gap:14px;align-items:center;padding:16px 20px;background:var(--soft);flex-wrap:wrap}
+.num{width:46px;height:46px;border-radius:14px;background:var(--fb);color:#fff;display:grid;place-items:center;font:700 22px "Readex Pro",sans-serif;flex:none}
+.scene header h3{font-size:21px;flex:1}
+.tag{font-size:13.5px;font-weight:500;border-radius:999px;padding:4px 12px;background:var(--card);border:1px solid var(--line)}
+.tag.key{background:var(--fb);color:#fff;border-color:var(--fb)}
+.body{padding:16px 20px 20px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.steps li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line)}
+ol.steps li:last-child{border-bottom:0}
+ol.steps input{width:22px;height:22px;margin-top:4px;accent-color:var(--fb);flex:none}
+ol.steps label{cursor:pointer}
+ol.steps li.done label{color:var(--muted);text-decoration:line-through}
+.side h4{margin:0 0 6px;font:700 15px "Readex Pro",sans-serif}
+.side p,.side ul{margin:0 0 12px;font-size:15px;color:var(--muted)}
+.side ul{padding-inline-start:18px}
+.side .perm{color:var(--fbd);font-weight:500;direction:ltr;text-align:right;font-family:ui-monospace,monospace;font-size:13.5px}
+code,kbd{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:1px 7px}
+.note{border-inline-start:4px solid var(--warn);background:var(--soft);padding:12px 16px;border-radius:12px;margin:12px 0}
+.note b{color:var(--warn)}
+.ok{border-inline-start-color:var(--ok)}.ok b{color:var(--ok)}
+.files{display:flex;flex-wrap:wrap;gap:8px}
+.files code{font-size:15px}
+footer{color:var(--muted);font-size:14px}
+button.reset{background:none;border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 14px;font:inherit;min-height:44px;cursor:pointer}
+@media(max-width:760px){.hero .wrap,.body{grid-template-columns:minmax(0,1fr)}.art{max-width:420px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<section class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>كيف تسجّل فيديو مراجعة فيسبوك</h1>
+      <p>ثمانية مشاهد قصيرة تثبت لـ Meta أن شيّك يستخدم صلاحيات الصفحات وماسنجر لخدمة صاحب الصفحة فقط. تسجّل وترسل الملفات، وأنا أركّبها وأضيف الكتابة بالإنجليزي.</p>
+      <div class="facts"><span>8 مشاهد</span><span>كمبيوتر + جوال</span><span>بدون صوت</span><span>تقريبًا 5–7 دقائق خام</span></div>
+    </div>
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 420 260">
+        <rect x="18" y="20" width="300" height="190" rx="14" fill="#0b3fa8"/>
+        <rect x="30" y="32" width="276" height="166" rx="8" fill="#f4f8ff"/>
+        <rect x="30" y="32" width="276" height="24" rx="8" fill="#dfe9fb"/>
+        <rect x="44" y="40" width="120" height="8" rx="4" fill="#9db7e8"/>
+        <rect x="44" y="70" width="118" height="110" rx="12" fill="#fff" stroke="#cfdcf3"/>
+        <circle cx="103" cy="104" r="20" fill="#0866ff"/>
+        <path fill="#fff" d="M106 125v-17h5l1-6h-6v-4c0-2 1-3 3-3h3v-5c-1 0-3-1-5-1-5 0-8 3-8 8v5h-5v6h5v17z"/>
+        <rect x="62" y="140" width="82" height="10" rx="5" fill="#0866ff"/>
+        <rect x="74" y="158" width="58" height="8" rx="4" fill="#bcd0f2"/>
+        <rect x="176" y="70" width="116" height="16" rx="8" fill="#e6eefc"/>
+        <rect x="176" y="94" width="96" height="16" rx="8" fill="#e6eefc"/>
+        <rect x="176" y="118" width="108" height="16" rx="8" fill="#e6eefc"/>
+        <rect x="176" y="148" width="70" height="26" rx="13" fill="#0866ff"/>
+        <path d="M0 214h336l-14 14H14z" fill="#062f80"/>
+        <rect x="300" y="62" width="104" height="186" rx="18" fill="#0a1f4d"/>
+        <rect x="308" y="74" width="88" height="162" rx="12" fill="#fff"/>
+        <rect x="318" y="88" width="60" height="22" rx="11" fill="#eef2f8"/>
+        <rect x="328" y="118" width="60" height="30" rx="12" fill="#0084ff"/>
+        <rect x="318" y="156" width="46" height="20" rx="10" fill="#eef2f8"/>
+        <rect x="334" y="184" width="54" height="26" rx="12" fill="#0084ff"/>
+        <circle cx="352" cy="226" r="5" fill="#cfd8e6"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<nav class="scroll" aria-label="الأقسام">
+  <a href="#prep">قبل التسجيل</a><a href="#tools">أدوات التسجيل</a><a href="#s1">1 الدخول</a><a href="#s2">2 الربط</a><a href="#s3">3 الأتمتة</a><a href="#s4">4 التعليق</a><a href="#s5">5 الإحصائيات</a><a href="#s6">6 الترحيب</a><a href="#s7">7 الرد اليدوي</a><a href="#s8">8 الفصل</a><a href="#send">الإرسال</a>
+</nav>
+
+<main>
+<section class="band" id="prep">
+  <div class="wrap">
+    <div class="progress"><span id="pct">0 من 0 خطوة</span><div class="bar"><i id="barfill"></i></div><button class="reset" id="reset" type="button">مسح العلامات</button></div>
+    <h2>قبل التسجيل</h2>
+    <p class="lead">جهّز هذي الأشياء أول، عشان ما توقف في نص التسجيل.</p>
+    <div class="grid2">
+      <div class="box"><h3>الأجهزة</h3><ol class="steps" data-g="prep">
+        <li><input type="checkbox" id="p1"><label for="p1"><b>الكمبيوتر:</b> شيّك مفتوح بحسابك أنت (المالك)، وصفحتك مربوطة.</label></li>
+        <li><input type="checkbox" id="p2"><label for="p2"><b>الجوال:</b> عليه <b>حساب فيسبوك ثاني</b> (مو حساب الصفحة)، يعلّق ويراسل.</label></li>
+        <li><input type="checkbox" id="p3"><label for="p3">الحساب الثاني <b>ما راسل الصفحة من قبل</b> (عشان رسالة الترحيب). لو راسلها، جهّز حساب ثالث للمشهد 6.</label></li>
+      </ol></div>
+      <div class="box"><h3>في شيّك</h3><ol class="steps" data-g="prep">
+        <li><input type="checkbox" id="p4"><label for="p4">أوقف أو احذف أتمتات فيسبوك القديمة، عشان ما تتداخل.</label></li>
+        <li><input type="checkbox" id="p5"><label for="p5">طفّ <b>القائمة التلقائية حق ماسنجر</b> مؤقتًا (الرسائل ← القائمة التلقائية ← ماسنجر).</label></li>
+        <li><input type="checkbox" id="p6"><label for="p6">اختر <b>منشور واحد</b> في صفحتك فيه صورة واضحة، والتعليق بيكون عليه.</label></li>
+        <li><input type="checkbox" id="p7"><label for="p7">سكّر الإشعارات والتبويبات اللي فيها معلومات خاصة.</label></li>
+      </ol></div>
+    </div>
+    <div class="note"><b>مهم:</b> النصوص اللي تكتبها في الأتمتة تكون <b>إنجليزي</b> زي ما هي في السكربت، عشان المراجع يفهمها. وما تحتاج تتكلم في الفيديو.</div>
+  </div>
+</section>
+
+<section class="band" id="tools" style="padding-top:0">
+  <div class="wrap">
+    <h2>أدوات التسجيل</h2>
+    <div class="grid2">
+      <div class="box"><h3>Windows</h3><p>اضغط <kbd>Win + Alt + R</kbd> يبدأ ويوقف التسجيل (Xbox Game Bar). أو استخدم OBS.</p></div>
+      <div class="box"><h3>Mac</h3><p>اضغط <kbd>Cmd + Shift + 5</kbd> ← «تسجيل الشاشة كاملة» أو جزء منها.</p></div>
+      <div class="box"><h3>الجوال</h3><p>أضف «تسجيل الشاشة» لمركز التحكم، وسجّل من هناك. لا تقرّب الشاشة ولا تدوّرها.</p></div>
+      <div class="box"><h3>قواعد بسيطة</h3><p>كل مشهد في ملف لحاله. خل كل شاشة مهمة ثابتة 2–3 ثواني. خل شريط العنوان <code>shayyek.sa</code> ظاهر في الكمبيوتر.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap" id="scenes"></div>
+</section>
+
+<section class="band" id="send" style="padding-top:0">
+  <div class="wrap">
+    <h2>بعد التسجيل</h2>
+    <div class="note ok"><b>أرسل لي الملفات</b> بأرقام المشاهد، وأنا أقصّ الانتظار، وأركّبها بالترتيب، وأضيف كتابة إنجليزية لكل خطوة تبيّن أي صلاحية تُستخدم، وأرجّع لك الفيديو جاهز للرفع في مراجعة Meta.</div>
+    <div class="files"><code>scene-1.mp4</code><code>scene-2.mp4</code><code>scene-3.mp4</code><code>scene-4.mp4</code><code>scene-5.mp4</code><code>scene-6.mp4</code><code>scene-7.mp4</code><code>scene-8.mp4</code></div>
+    <p class="lead" style="margin-top:16px">بعد مشهد 8 (الفصل) اربط صفحتك من جديد من «الربط» عشان ترجع الأتمتة تشتغل، وشغّل القائمة التلقائية حق ماسنجر لو كانت شغّالة قبل.</p>
+    <footer>علامات الصح تنحفظ في هذا المتصفح بس.</footer>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const S=[
+ {n:1,t:"الدخول إلى شيّك",dev:"كمبيوتر",sec:"10–15 ثانية",steps:["افتح <code>https://shayyek.sa</code> وخل شريط العنوان ظاهر.","سجّل دخولك. <b>لا تطلع كلمة المرور</b>: اكتبها قبل ما تبدأ التسجيل، أو غطّها.","توقف على الرئيسية ثانيتين."],show:["عنوان الموقع shayyek.sa","إن الدخول بحساب صاحب النشاط"],perm:[],tip:"المراجع يبي يعرف إن هذا موقعك الحقيقي، فخل العنوان واضح."},
+ {n:2,t:"ربط صفحة فيسبوك",dev:"كمبيوتر",sec:"40–60 ثانية",key:1,steps:["افتح «الربط» من القائمة الجانبية.","في مربع فيسبوك اضغط «فصل» وأكّد، عشان يبدأ الربط من الصفر.","اضغط «ربط صفحة فيسبوك».","نافذة فيسبوك: «متابعة باسم…» ← تطلع الصفحات ← اختر صفحتك.","شاشة الصلاحيات: <b>خلها ظاهرة 2–3 ثواني</b> قبل ما تضغط، ثم «حفظ / متابعة».","ارجع لشيّك: يطلع اسم الصفحة و«متصل» و«استقبال التعليقات والرسائل مفعّل». خلها ثانيتين."],show:["قائمة الصفحات اللي تديرها","شاشة الصلاحيات كاملة","الصفحة متصلة في شيّك"],perm:["pages_show_list","pages_manage_metadata"],tip:"أهم مشهد في الفيديو. لا تستعجل في شاشة الصلاحيات."},
+ {n:3,t:"إنشاء أتمتة على التعليقات",dev:"كمبيوتر",sec:"60–90 ثانية",steps:["«الأتمتة» ← «أتمتة جديدة» ← اختر «فيسبوك».","الاسم: <code>test</code> ← التالي.","نوع الحدث: «تعليقات الصفحة» ← التالي.","نطاق التشغيل: «منشورات محددة». تطلع صور منشوراتك، <b>خلها ظاهرة ثانيتين</b>، واختر المنشور اللي جهّزته.","الكلمات: <code>test</code> ← التالي.","الرسالة الخاصة: <code>Thanks! Here are the details</code> والرابط: <code>https://shayyek.sa</code>","الرد العام: <code>We sent you a message</code>","المعاينة ← «فعّل الأتمتة»."],show:["صور منشورات الصفحة","الرسالة الخاصة والرد العام","تفعيل الأتمتة"],perm:["pages_read_engagement"],tip:"المعاينة على اليسار تتحدّث وأنت تكتب، خلها تبان في التصوير."},
+ {n:4,t:"التعليق من حساب ثاني",dev:"جوال",sec:"30–45 ثانية",key:1,steps:["بالحساب الثاني افتح نفس المنشور في فيسبوك.","علّق: <code>test</code>","انتظر 5–10 ثواني وحدّث التعليقات: يطلع رد الصفحة «We sent you a message» تحت التعليق.","افتح ماسنجر في نفس الجوال: وصلت الرسالة «Thanks! Here are the details» ومعها الرابط."],show:["الرد العام من الصفحة تحت التعليق","الرسالة الخاصة في ماسنجر"],perm:["pages_read_user_content","pages_manage_engagement","pages_messaging"],tip:"لو تأخر الرد، كمّل التسجيل وانتظر — أنا أقصّ الانتظار."},
+ {n:5,t:"الإحصائيات",dev:"كمبيوتر",sec:"15–20 ثانية",steps:["«الأتمتة» ← بطاقة <code>test</code> ← «الإحصائيات».","يطلع: وصلتهم الرسالة، والردود تحت التعليقات، وقسم «حسب كل منشور».","«آخر الردود» يبين الرد بوقته."],show:["إن الرد انرسل ومحسوب"],perm:[],tip:"يبين للمراجع إن صاحب الصفحة يتابع وش صار، بدون ما نحفظ نص التعليقات."},
+ {n:6,t:"رسالة الترحيب في ماسنجر",dev:"كمبيوتر + جوال",sec:"40–60 ثانية",steps:["كمبيوتر: «أتمتة جديدة» ← فيسبوك ← النوع «رسالة ترحيب».","النص: <code>Welcome! How can we help you?</code> ← «فعّل الأتمتة».","جوال: بالحساب اللي ما راسل الصفحة قبل، افتح ماسنجر وأرسل للصفحة: <code>Hello</code>","توصل رسالة الترحيب."],show:["الشخص يراسل أول، وبعدها يوصله الرد"],perm:["pages_messaging"],tip:"الترحيب يوصل مرة وحدة لكل شخص. لو ما وصل، الحساب غالبًا راسل الصفحة قبل."},
+ {n:7,t:"صندوق الرسائل والرد اليدوي",dev:"كمبيوتر + جوال",sec:"30–45 ثانية",steps:["كمبيوتر: «الرسائل» ← اضغط شعار ماسنجر فوق.","افتح المحادثة مع الحساب الثاني.","اكتب: <code>Hi! Your order is ready</code> ← «إرسال».","جوال: الرد وصل في ماسنجر."],show:["محادثات ماسنجر داخل شيّك","رد صاحب الصفحة بنفسه خلال 24 ساعة"],perm:["pages_messaging"],tip:"خل علامة «يمكن الرد · باقي …» تبان، تبيّن إننا نحترم مهلة 24 ساعة."},
+ {n:8,t:"فصل الصفحة",dev:"كمبيوتر",sec:"10–15 ثانية",steps:["«الربط» ← مربع فيسبوك ← «فصل» ← أكّد.","يتغيّر المربع لـ «غير مربوط»."],show:["صاحب الصفحة يقدر يوقف الربط بأي وقت"],perm:[],tip:"بعد التسجيل اربط صفحتك من جديد."}
+];
+const box=document.getElementById("scenes");
+box.innerHTML=`<h2>المشاهد بالترتيب</h2><p class="lead">كل مشهد: وش تسوي، وش لازم يبان، وأي صلاحية يثبتها. المشاهد المعلّمة «أساسي» هي اللي تركّز عليها Meta.</p>`+S.map(s=>`
+<article class="scene" id="s${s.n}">
+ <header><span class="num">${s.n}</span><h3>${s.t}</h3>${s.key?'<span class="tag key">أساسي</span>':''}<span class="tag">${s.dev}</span><span class="tag">${s.sec}</span></header>
+ <div class="body">
+  <ol class="steps" data-g="s${s.n}">${s.steps.map((x,i)=>`<li><input type="checkbox" id="s${s.n}-${i}"><label for="s${s.n}-${i}">${x}</label></li>`).join("")}</ol>
+  <div class="side">
+   <h4>لازم يبان في الفيديو</h4><ul>${s.show.map(x=>`<li>${x}</li>`).join("")}</ul>
+   ${s.perm.length?`<h4>الصلاحية اللي يثبتها</h4><p class="perm">${s.perm.join(" · ")}</p>`:""}
+   <h4>نصيحة</h4><p>${s.tip}</p>
+   <h4>اسم الملف</h4><p><code>scene-${s.n}.mp4</code></p>
+  </div>
+ </div>
+</article>`).join("");
+const KEY="fb-review-script";
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const boxes=[...document.querySelectorAll('ol.steps input[type=checkbox]')];
+const pct=document.getElementById("pct"),fill=document.getElementById("barfill");
+function paint(){let d=0;for(const b of boxes){b.closest("li").classList.toggle("done",b.checked);if(b.checked)d++}pct.textContent=`${d} من ${boxes.length} خطوة`;fill.style.width=(boxes.length?d/boxes.length*100:0)+"%"}
+for(const b of boxes){b.checked=!!saved[b.id];b.addEventListener("change",()=>{saved[b.id]=b.checked;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}paint()})}
+document.getElementById("reset").addEventListener("click",()=>{saved={};try{localStorage.removeItem(KEY)}catch(e){}for(const b of boxes)b.checked=false;paint()});
+paint();
+}
+</script>
