@@ -12,7 +12,6 @@ import { formatDateTime } from '@/lib/shared/dates'
 export type EditorRefs = {
   categories: { id: number; name: string }[]
   tagGroups: { id: number; name: string; tags: { id: number; name: string }[] }[]
-  sizeGuides: { id: number; name: string }[]
   imageUrls: Record<number, string>
   products: Record<number, { name: string; sku: string; image: string | null; type: string; variants: { id: number; label: string; sku: string }[] }>
   movements: { id: number; sku: string; change: number; stock_after: number; reason: string; user_name: string | null; note: string | null; created_at: string; order_id: number | null }[]
@@ -20,7 +19,7 @@ export type EditorRefs = {
 }
 
 type Variant = NonNullable<ProductInput['variants']>[number]
-type Img = { mediaId: number; url: string; alt?: string | null; optionValue?: string | null; role?: 'rail' | 'rail_photo' | 'back' | null }
+type Img = { mediaId: number; url: string; alt?: string | null; optionValue?: string | null }
 
 const blank = (type: ProductInput['type']): ProductInput => ({
   type,
@@ -46,7 +45,6 @@ const blank = (type: ProductInput['type']): ProductInput => ({
   images: [],
   material: '',
   careInstructions: '',
-  sizeGuideId: null,
   setContents: [],
   piecesCount: null,
   prepDaysMin: null,
@@ -137,7 +135,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
         const body: ProductInput = {
           ...p,
           status: status || p.status,
-          images: images.map((i) => ({ mediaId: i.mediaId, alt: i.alt || p.name, optionValue: i.optionValue || null, role: i.role || null })),
+          images: images.map((i) => ({ mediaId: i.mediaId, alt: i.alt || p.name, optionValue: i.optionValue || null })),
           setContents: (p.setContents || []).filter(Boolean),
           personalization: p.personalization?.enabled ? p.personalization : null,
         }
@@ -439,18 +437,8 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
 
           <Card title="تفاصيل المنتج" hint="اترك أي حقل فارغاً إذا لم ينطبق — لن يظهر للعميل.">
             <div className="a-form a-form--2">
-              <Field label="النوتات العطرية / المكونات" hint="للعطور اكتبها هكذا لتظهر في جدول: الافتتاحية: … — القلب: … — القاعدة: …">
+              <Field label="النوتات العطرية / المكونات" className="a-span-2" hint="للعطور اكتبها هكذا لتظهر في جدول: الافتتاحية: … — القلب: … — القاعدة: …">
                 <input className="a-input" value={p.material || ''} onChange={(e) => set('material', e.target.value)} />
-              </Field>
-              <Field label="دليل الاختيار">
-                <select className="a-select" value={p.sizeGuideId ?? ''} onChange={(e) => set('sizeGuideId', e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">بدون</option>
-                  {refs.sizeGuides.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
               </Field>
               <Field label="طريقة الاستخدام والحفظ" className="a-span-2">
                 <textarea className="a-textarea" rows={2} value={p.careInstructions || ''} onChange={(e) => set('careInstructions', e.target.value)} />

@@ -5,7 +5,7 @@ import { Plus, Pencil, Trash2, ExternalLink } from 'lucide-react'
 import { api, useAction, PageHead, SortableList, Modal, Field, Switch, confirmAction } from './ui'
 
 type Tag = { id: number; name: string; slug: string; description: string; visible: boolean; count: number }
-type Group = { id: number; name: string; slug: string; kind: 'age' | 'occasion' | 'custom'; showInFilters: boolean; tags: Tag[] }
+type Group = { id: number; name: string; slug: string; kind: 'occasion' | 'custom'; showInFilters: boolean; tags: Tag[] }
 
 export function TagsManager({ groups }: { groups: Group[] }) {
   const { run } = useAction()

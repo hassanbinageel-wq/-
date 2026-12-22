@@ -5,6 +5,7 @@ import { themeCss, fontPreloads } from '@/lib/server/theme-css'
 import { StoreProvider } from '@/components/store/StoreProvider'
 import { Header } from '@/components/store/Header'
 import { MobileNav } from '@/components/store/MobileNav'
+import { VisitBeacon } from '@/components/store/VisitBeacon'
 import { Footer } from '@/components/store/Footer'
 import { CartDrawer } from '@/components/store/CartDrawer'
 import { QuickView } from '@/components/store/ProductMain'
@@ -65,6 +66,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <MobileNav />
         <CartDrawer />
         <QuickView />
+        {!ctx.isAdmin && !ctx.preview && <VisitBeacon />}
         {ctx.preview && (
           <div className="preview-bar no-print">
             <span>معاينة المسودة — لم تُنشر بعد</span>

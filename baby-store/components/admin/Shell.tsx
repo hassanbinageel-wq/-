@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  LayoutDashboard, ShoppingBag, Users, Package, FolderTree, Tags, Ruler, Boxes, FileSpreadsheet, BarChart3, TicketPercent, Landmark,
+  LayoutDashboard, ShoppingBag, Users, Package, FolderTree, Tags, Boxes, FileSpreadsheet, BarChart3, TicketPercent, Landmark,
   Truck, Gift, Palette, FileText, MessageCircle, Settings, ShieldCheck, History, DatabaseBackup, UserCog, Menu, Bell, BellRing, Volume2, VolumeX, LogOut, ExternalLink,
 } from 'lucide-react'
 import { api, useAdmin } from './ui'
@@ -36,7 +36,6 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
         { href: '/admin/products', label: 'المنتجات والباقات', icon: Package, perm: 'products' },
         { href: '/admin/categories', label: 'الأقسام', icon: FolderTree, perm: 'products' },
         { href: '/admin/tags', label: 'الروائح والمناسبات', icon: Tags, perm: 'products' },
-        { href: '/admin/size-guides', label: 'أدلة الاختيار', icon: Ruler, perm: 'products' },
         { href: '/admin/inventory', label: 'المخزون وسجل الحركة', icon: Boxes, perm: 'products' },
         { href: '/admin/import', label: 'استيراد وتصدير CSV', icon: FileSpreadsheet, perm: 'products' },
       ],

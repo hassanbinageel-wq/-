@@ -79,7 +79,7 @@ a.a-stat:hover { border-color: var(--a-primary); }
 .a-icon-btn:hover { background: var(--a-bg); }
 .a-icon-btn .dot { position: absolute; top: 3px; inset-inline-end: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: var(--a-danger); color: #fff; font-size: 0.7rem; line-height: 18px; text-align: center; font-weight: 700; }
 
-.a-field { display: grid; gap: 0.3rem; }
+.a-field { display: grid; gap: 0.3rem; align-content: start; }
 .a-field > label, .a-label { font-weight: 700; font-size: 0.88rem; }
 .a-field .hint { color: var(--a-muted); font-size: 0.8rem; }
 .a-field .err { color: var(--a-danger); font-size: 0.82rem; }
@@ -203,3 +203,14 @@ a.a-stat:hover { border-color: var(--a-primary); }
 .usage-bar { height: 8px; border-radius: 99px; background: var(--a-border); overflow: hidden; margin: 8px 0; }
 .usage-bar > span { display: block; height: 100%; border-radius: 99px; background: var(--a-primary); }
 .usage-bar > span[data-warn] { background: var(--a-warn); }
+
+/* عناوين أقسام الرئيسية، وتحديد الصفوف للحذف */
+.a-section-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; margin: 0 0 0.6rem; font-size: 1.05rem; }
+.a-section-t .small { font-weight: 400; }
+.a-pick { width: 20px; height: 20px; accent-color: var(--a-primary); vertical-align: middle; cursor: pointer; }
+.a-btn--del { color: var(--a-danger); }
+.a-btn--del:hover:not(:disabled) { border-color: var(--a-danger); }
+.a-selbar { position: sticky; top: 66px; z-index: 20; display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.9rem; margin-bottom: 0.7rem; background: var(--a-surface); border: 1px solid var(--a-primary); border-radius: var(--a-radius); }
+@media (max-width: 720px) {
+  .a-table--cards td.a-pick-cell { float: inline-start; display: block; padding: 0.4rem 0; margin-inline-end: 0.7rem; border: 0; }
+}

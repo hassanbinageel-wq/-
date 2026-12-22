@@ -61,7 +61,6 @@ const productSchema = z.object({
   images: z.array(z.object({ mediaId: z.number().int(), alt: optText(200), optionValue: optText(40) })).max(30).optional(),
   material: optText(500),
   careInstructions: optText(2000),
-  sizeGuideId: z.number().int().nullable().optional(),
   setContents: z.array(z.string().max(120)).max(30).optional(),
   piecesCount: z.number().int().min(1).max(500).nullable().optional(),
   prepDaysMin: z.number().int().min(0).max(120).nullable().optional(),
@@ -386,7 +385,7 @@ export const CATALOG_ROUTES: Route[] = [
     path: 'tag-groups',
     perm: 'products',
     handler: async ({ req, user, ip }) => {
-      const b = await readJson(req, z.object({ name: z.string().min(1).max(60), kind: z.enum(['age', 'occasion', 'custom']), showInFilters: z.boolean() }))
+      const b = await readJson(req, z.object({ name: z.string().min(1).max(60), kind: z.enum(['occasion', 'custom']), showInFilters: z.boolean() }))
       const id = Number(
         (await db().prepare('INSERT INTO tag_groups(name,slug,kind,show_in_filters,sort) VALUES(?,?,?,?,(SELECT COALESCE(MAX(sort),0)+1 FROM tag_groups))').run(b.name, await uniqueSlug(b.name, null, 'tag_groups'), b.kind, b.showInFilters ? 1 : 0))
           .lastInsertRowid,
@@ -400,7 +399,7 @@ export const CATALOG_ROUTES: Route[] = [
     path: 'tag-groups/:id',
     perm: 'products',
     handler: async ({ req, params }) => {
-      const b = await readJson(req, z.object({ name: z.string().min(1).max(60), kind: z.enum(['age', 'occasion', 'custom']), showInFilters: z.boolean() }))
+      const b = await readJson(req, z.object({ name: z.string().min(1).max(60), kind: z.enum(['occasion', 'custom']), showInFilters: z.boolean() }))
       await db().prepare('UPDATE tag_groups SET name=?, kind=?, show_in_filters=? WHERE id=?').run(b.name, b.kind, b.showInFilters ? 1 : 0, num(params.id))
       await invalidateCatalog()
       return json({ ok: true })
@@ -465,50 +464,4 @@ export const CATALOG_ROUTES: Route[] = [
       return json({ ok: true })
     },
   },
-  // ===== أدلة المقاسات =====
-  {
-    method: 'POST',
-    path: 'size-guides',
-    perm: 'products',
-    handler: async ({ req }) => {
-      const b = await readJson(req, sizeGuideSchema)
-      const id = Number(
-        (await db().prepare('INSERT INTO size_guides(name,intro,columns,rows,notes,image_id) VALUES(?,?,?,?,?,?)').run(b.name, b.intro || null, JSON.stringify(b.columns), JSON.stringify(b.rows), b.notes || null, b.imageId || null))
-          .lastInsertRowid,
-      )
-      return json({ ok: true, id })
-    },
-  },
-  {
-    method: 'PUT',
-    path: 'size-guides/:id',
-    perm: 'products',
-    handler: async ({ req, params }) => {
-      const b = await readJson(req, sizeGuideSchema)
-      await db()
-        .prepare("UPDATE size_guides SET name=?, intro=?, columns=?, rows=?, notes=?, image_id=?, is_demo=0, updated_at=datetime('now') WHERE id=?")
-        .run(b.name, b.intro || null, JSON.stringify(b.columns), JSON.stringify(b.rows), b.notes || null, b.imageId || null, num(params.id))
-      return json({ ok: true })
-    },
-  },
-  {
-    method: 'DELETE',
-    path: 'size-guides/:id',
-    perm: 'products',
-    handler: async ({ params }) => {
-      await db().prepare('UPDATE products SET size_guide_id=NULL WHERE size_guide_id=?').run(num(params.id))
-      await db().prepare('DELETE FROM size_guides WHERE id=?').run(num(params.id))
-      return json({ ok: true })
-    },
-  },
 ]
-
-const sizeGuideSchema = z.object({
-  name: z.string().min(1).max(100),
-  intro: optText(500),
-  columns: z.array(z.string().max(40)).max(10),
-  rows: z.array(z.array(z.string().max(60)).max(10)).max(40),
-  notes: optText(1000),
-  imageId: z.number().int().nullable().optional(),
-})
-

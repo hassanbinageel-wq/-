@@ -28,7 +28,6 @@ export async function editorRefs(p: ProductInput | null): Promise<EditorRefs> {
   return {
     categories: await d.prepare('SELECT id, name FROM categories ORDER BY sort, id').all() as { id: number; name: string }[],
     tagGroups: groups.map((g) => ({ ...g, tags: tags.filter((t) => t.group_id === g.id) })),
-    sizeGuides: await d.prepare('SELECT id, name FROM size_guides ORDER BY id').all() as { id: number; name: string }[],
     imageUrls,
     products,
     movements: p?.id

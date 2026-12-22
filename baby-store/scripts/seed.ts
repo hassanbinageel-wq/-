@@ -30,23 +30,6 @@ async function main() {
     return
   }
 
-  // دليل اختيار نموذجي
-  const guide = Number(
-    (await d
-      .prepare('INSERT INTO size_guides(name,intro,columns,rows,notes,is_demo) VALUES(?,?,?,?,?,1)')
-      .run(
-        'دليل تركيزات العطور (نموذج)',
-        'التركيز يحدد نسبة الزيت العطري، ويؤثر في الثبات وقوة الانتشار.',
-        JSON.stringify(['التركيز', 'نسبة الزيت العطري', 'مناسب لـ']),
-        JSON.stringify([
-          ['بارفان', '20 - 30%', 'السهرات والأجواء الباردة'],
-          ['أو دو بارفان', '15 - 20%', 'الاستخدام اليومي والمناسبات'],
-          ['أو دو تواليت', '5 - 15%', 'النهار والأجواء الحارة'],
-        ]),
-        'نسب عامة للتوضيح. الثبات يختلف من عطر لآخر ومن بشرة لأخرى.',
-      )).lastInsertRowid,
-  )
-
   if (!(await d.prepare('SELECT COUNT(*) n FROM gift_wraps').get() as { n: number }).n) {
     const w1 = await demoPhoto('wrap-box', 'wrap', 1)
     const w2 = await demoPhoto('wrap-open', 'wrap', 1)
@@ -75,7 +58,6 @@ async function main() {
   const t = (...slugs: string[]) => slugs.map((x) => tags[x]).filter(Boolean)
   const perfume = (sizes: [string, number, number | null][]) => ({
     type: 'variable' as const,
-    sizeGuideId: guide,
     options: [vol(sizes.map((x) => x[0]))],
     variants: sizes.map(([v, stock, price]) => ({ options: [v], stock, price, active: true })),
   })

@@ -9,6 +9,11 @@ export function tzOffsetMinutes(tz: string, at: Date): number {
   return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] || 0))
 }
 
+/** تاريخ اليوم (YYYY-MM-DD) في منطقة زمنية */
+export function localDay(tz: string, at: Date): string {
+  return new Date(at.getTime() + tzOffsetMinutes(tz, at) * 60000).toISOString().slice(0, 10)
+}
+
 /** بداية أو نهاية يوم بتوقيت المتجر محولة إلى صيغة قاعدة البيانات (UTC) */
 export async function localDayBoundary(day: string, end: boolean): Promise<string> {
   const tz = (await getSetting('store')).timezone || 'UTC'
@@ -142,7 +147,7 @@ export async function listAdminProducts(f: AdminProductFilters) {
         c.name AS category_name, ${stockExpr} AS stock_total,
         (SELECT COUNT(*) FROM variants v WHERE v.product_id=p.id) AS variants_count,
         (SELECT (CASE WHEN m.path LIKE 'static/%' THEN '/' || substr(m.path, 8) ELSE '/media/' || m.path END) || '-' || (m.sizes::jsonb->>0) || '.' || m.ext
-          FROM product_images pi JOIN media m ON m.id=pi.media_id WHERE pi.product_id=p.id AND pi.role IS DISTINCT FROM 'rail' ORDER BY pi.sort LIMIT 1) AS thumb
+          FROM product_images pi JOIN media m ON m.id=pi.media_id WHERE pi.product_id=p.id ORDER BY pi.sort LIMIT 1) AS thumb
        FROM products p LEFT JOIN categories c ON c.id=p.category_id ${where} ORDER BY p.id DESC LIMIT ? OFFSET ?`,
       )
       .all(...args, perPage, (page - 1) * perPage) as {

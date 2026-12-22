@@ -129,11 +129,12 @@ export async function deductLines(orderId: number, reason: 'order_reserve' | 'or
 }
 
 /** إعادة كل الكميات المخصومة لطلب (انتهاء الحجز أو الإلغاء). آمن من التكرار لأنه يعتمد على عمود deducted */
-export async function releaseLines(orderId: number, reason: 'order_release' | 'order_cancel', actor: Actor, note?: string) {
+export async function releaseLines(orderId: number, reason: 'order_release' | 'order_cancel' | 'order_delete', actor: Actor, note?: string) {
   const lines = (await stockLines(orderId)).filter((l) => l.deducted > 0)
   for (const l of lines) {
-    await addBack(l.product_id, l.variant_id, l.deducted)
     await db().prepare('UPDATE order_stock_lines SET deducted=0 WHERE id=?').run(l.id)
+    if (!(await currentStock(l.product_id, l.variant_id))) continue // المنتج حُذف: لا رصيد يُعاد إليه
+    await addBack(l.product_id, l.variant_id, l.deducted)
     const cur = await currentStock(l.product_id, l.variant_id)
     await logMovement({ productId: l.product_id, variantId: l.variant_id, sku: l.sku || '', name: l.name || '', change: l.deducted, stockAfter: cur?.stock ?? 0, reason, orderId, actor, note })
   }

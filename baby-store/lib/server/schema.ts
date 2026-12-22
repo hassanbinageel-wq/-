@@ -647,4 +647,26 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE orders ADD COLUMN account_id BIGINT REFERENCES customer_accounts(id) ON DELETE SET NULL;
   CREATE INDEX idx_orders_account ON orders(account_id);
   `,
+  /* 5 */ `
+  -- لم تعد أدلة الاختيار ولا أدوار الصور القديمة مستخدمة
+  DELETE FROM product_images WHERE role IN ('rail','back');
+  ALTER TABLE product_images DROP COLUMN role;
+  ALTER TABLE products DROP COLUMN IF EXISTS size_guide_id;
+  DROP TABLE IF EXISTS size_guides;
+
+  -- عدّاد الزيارات: صف لكل زائر في اليوم (بتوقيت المتجر) بمعرّف عشوائي
+  CREATE TABLE visits (
+    day TEXT NOT NULL,
+    visitor TEXT NOT NULL,
+    views BIGINT NOT NULL DEFAULT 1,
+    last_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (day, visitor)
+  );
+  CREATE INDEX idx_visits_last ON visits(last_at);
+  UPDATE pages SET content=replace(content, '- المفضلة والسلة تُحفظ في متصفحك على جهازك.',
+    '- المفضلة والسلة تُحفظ في متصفحك على جهازك.' || chr(10) || '- نعدّ زيارات الموقع بمعرّف عشوائي لا يرتبط باسمك أو رقمك.') WHERE slug='privacy';
+
+  -- تجديد المفتاح السري للخادم (يُنشأ غيره تلقائياً عند أول استخدام)
+  DELETE FROM meta WHERE key='app_secret';
+  `,
 ]

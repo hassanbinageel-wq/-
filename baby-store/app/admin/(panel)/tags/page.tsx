@@ -12,7 +12,7 @@ export default async function TagsPage() {
       .all() as { id: number; group_id: number; name: string; slug: string; description: string | null; visible: number; count: number }[]
   return (
     <TagsManager
-      groups={groups.map((g) => ({ id: g.id, name: g.name, slug: g.slug, kind: g.kind as 'age' | 'occasion' | 'custom', showInFilters: !!g.show_in_filters, tags: tags.filter((t) => t.group_id === g.id).map((t) => ({ id: t.id, name: t.name, slug: t.slug, description: t.description || '', visible: !!t.visible, count: t.count })) }))}
+      groups={groups.map((g) => ({ id: g.id, name: g.name, slug: g.slug, kind: g.kind === 'occasion' ? 'occasion' : 'custom', showInFilters: !!g.show_in_filters, tags: tags.filter((t) => t.group_id === g.id).map((t) => ({ id: t.id, name: t.name, slug: t.slug, description: t.description || '', visible: !!t.visible, count: t.count })) }))}
     />
   )
 }

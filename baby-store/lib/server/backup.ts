@@ -14,19 +14,23 @@ const gunzip = promisify(zlib.gunzip)
 /** ترتيب الجداول حسب الاعتماديات (الأب قبل الابن) */
 export const BACKUP_TABLES = [
   'settings', 'counters', 'media', 'admin_users', 'audit_log', 'notifications', 'appearance_versions', 'pages', 'faqs',
-  'categories', 'tag_groups', 'tags', 'size_guides', 'products', 'product_images', 'variants', 'product_tags', 'product_relations',
+  'categories', 'tag_groups', 'tags', 'products', 'product_images', 'variants', 'product_tags', 'product_relations',
   'bundle_items', 'stock_movements', 'gift_wraps', 'shipping_zones', 'transfer_methods', 'coupons', 'customers', 'customer_accounts', 'orders',
   'order_items', 'order_stock_lines', 'order_attachments', 'payments', 'refunds', 'order_returns', 'order_notes', 'order_events',
 ] as const
 
 const NAME_RE = /^backup-[\w.-]+\.json\.gz$/
 
-type BackupFile = { app: 'baby-store'; format: 2; schema: number; createdAt: string; tables: Record<string, Record<string, unknown>[]> }
+const APP = 'zuhr'
+/** اسم المتجر السابق في النسخ المأخوذة قبل تغيير الهوية */
+const APPS = [APP, 'baby-store']
+
+type BackupFile = { app: string; format: 2; schema: number; createdAt: string; tables: Record<string, Record<string, unknown>[]> }
 
 export async function exportData(): Promise<Buffer> {
   const tables: BackupFile['tables'] = {}
   for (const t of BACKUP_TABLES) tables[t] = await db().prepare(`SELECT * FROM ${t} ORDER BY 1`).all()
-  const file: BackupFile = { app: 'baby-store', format: 2, schema: schemaVersion(), createdAt: new Date().toISOString(), tables }
+  const file: BackupFile = { app: APP, format: 2, schema: schemaVersion(), createdAt: new Date().toISOString(), tables }
   return gzip(Buffer.from(JSON.stringify(file)), { level: 9 })
 }
 
@@ -66,7 +70,7 @@ async function parseBackup(buf: Buffer): Promise<BackupFile> {
   } catch {
     throw new Error('الملف ليس نسخة احتياطية صالحة')
   }
-  if (json?.app !== 'baby-store' || json.format !== 2 || !json.tables) throw new Error('الملف ليس نسخة احتياطية من هذا المتجر')
+  if (!APPS.includes(json?.app) || json.format !== 2 || !json.tables) throw new Error('الملف ليس نسخة احتياطية من هذا المتجر')
   if (json.schema > schemaVersion()) throw new Error('النسخة من إصدار أحدث من التطبيق الحالي')
   return json
 }

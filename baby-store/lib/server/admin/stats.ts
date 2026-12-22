@@ -1,5 +1,5 @@
 import { db } from '../db'
-import { localDayBoundary, tzOffsetMinutes } from './queries'
+import { localDay, localDayBoundary } from './queries'
 import { getSetting } from '../settings'
 import { DEFAULT_PAGES } from '../default-content'
 
@@ -7,8 +7,7 @@ export type Range = { key: string; from: string; to: string; fromSql: string; to
 
 export async function resolveRange(sp: Record<string, string | undefined>): Promise<Range> {
   const tz = (await getSetting('store')).timezone || 'UTC'
-  const now = new Date()
-  const today = new Date(now.getTime() + tzOffsetMinutes(tz, now) * 60000).toISOString().slice(0, 10)
+  const today = localDay(tz, new Date())
   const shift = (days: number) => new Date(new Date(`${today}T00:00:00Z`).getTime() - days * 864e5).toISOString().slice(0, 10)
   const key = sp.range || '30d'
   let from = shift(29)
@@ -70,10 +69,7 @@ export async function dailySeries(r: Range) {
       .prepare("SELECT created_at, total, status FROM orders WHERE status<>'cancelled' AND created_at BETWEEN ? AND ?")
       .all(r.fromSql, r.toSql) as { created_at: string; total: number }[]
   const pays = await db().prepare('SELECT created_at, amount FROM payments WHERE created_at BETWEEN ? AND ?').all(r.fromSql, r.toSql) as { created_at: string; amount: number }[]
-  const day = (s: string) => {
-    const dt = new Date(s.replace(' ', 'T') + 'Z')
-    return new Date(dt.getTime() + tzOffsetMinutes(tz, dt) * 60000).toISOString().slice(0, 10)
-  }
+  const day = (s: string) => localDay(tz, new Date(s.replace(' ', 'T') + 'Z'))
   const map = new Map<string, { orders: number; value: number; collected: number }>()
   for (let t = new Date(`${r.from}T00:00:00Z`).getTime(); t <= new Date(`${r.to}T00:00:00Z`).getTime(); t += 864e5) {
     map.set(new Date(t).toISOString().slice(0, 10), { orders: 0, value: 0, collected: 0 })

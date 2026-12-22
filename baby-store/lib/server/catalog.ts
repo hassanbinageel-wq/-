@@ -38,7 +38,6 @@ export type ProductRow = {
   options: string
   material: string | null
   care_instructions: string | null
-  size_guide_id: number | null
   set_contents: string
   pieces_count: number | null
   prep_days_min: number | null
@@ -116,16 +115,16 @@ export async function getBundleItems(bundleId: number): Promise<BundleItemRow[]>
   return await db().prepare('SELECT * FROM bundle_items WHERE bundle_id=? ORDER BY sort, id').all(bundleId) as BundleItemRow[]
 }
 
-type ImgRow = { product_id: number; media_id: number; alt: string | null; option_value: string | null; role: string | null }
+type ImgRow = { product_id: number; media_id: number; alt: string | null; option_value: string | null }
 
-/** صور المنتجات للبطاقات والمعرض (الصور ذات الدور rail من إصدار سابق لا تظهر) */
+/** صور المنتجات للبطاقات والمعرض */
 async function productImages(productIds: number[]): Promise<Map<number, ImageRef[]>> {
   const map = new Map<number, ImageRef[]>()
   if (!productIds.length) return map
   const rows = await db()
     .prepare(
-      `SELECT pi.product_id, pi.media_id, pi.alt, pi.option_value, pi.role, m.* FROM product_images pi JOIN media m ON m.id=pi.media_id
-       WHERE pi.product_id IN (${productIds.map(() => '?').join(',')}) AND pi.role IS DISTINCT FROM 'rail' ORDER BY pi.product_id, pi.sort, pi.id`,
+      `SELECT pi.product_id, pi.media_id, pi.alt, pi.option_value, m.* FROM product_images pi JOIN media m ON m.id=pi.media_id
+       WHERE pi.product_id IN (${productIds.map(() => '?').join(',')}) ORDER BY pi.product_id, pi.sort, pi.id`,
     )
     .all(...productIds) as (ImgRow & MediaRow)[]
   for (const r of rows) {
@@ -412,11 +411,6 @@ export async function buildDetail(row: ProductRow): Promise<ProductDetail> {
     bundleValue = value > price ? value : null
   }
 
-  const sg = row.size_guide_id
-    ? (await d.prepare('SELECT * FROM size_guides WHERE id=?').get(row.size_guide_id) as
-        | { id: number; name: string; intro: string | null; columns: string; rows: string; notes: string | null; image_id: number | null }
-        | undefined)
-    : undefined
   const cat = row.category_id
     ? (await d.prepare('SELECT id, name, slug FROM categories WHERE id=?').get(row.category_id) as { id: number; name: string; slug: string } | undefined)
     : undefined
@@ -452,17 +446,6 @@ export async function buildDetail(row: ProductRow): Promise<ProductDetail> {
     lowThreshold: (await getSetting('inventory')).showLowStockToCustomers ? row.low_stock_threshold ?? (await getSetting('inventory')).lowStockThreshold : null,
     material: row.material || '',
     careInstructions: row.care_instructions || '',
-    sizeGuide: sg
-      ? {
-          id: sg.id,
-          name: sg.name,
-          intro: sg.intro || '',
-          columns: parseJson<string[]>(sg.columns, []),
-          rows: parseJson<string[][]>(sg.rows, []),
-          notes: sg.notes || '',
-          image: imageRef(await getMedia(sg.image_id), sg.name),
-        }
-      : null,
     setContents: parseJson<string[]>(row.set_contents, []).filter(Boolean),
     piecesCount: row.pieces_count,
     prepDaysMin: row.prep_days_min,

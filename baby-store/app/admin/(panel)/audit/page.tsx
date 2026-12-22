@@ -15,6 +15,7 @@ const ACTIONS: Record<string, string> = {
   products_export: 'تصدير منتجات', orders_export: 'تصدير طلبات', settings_update: 'تعديل إعدادات', appearance_publish: 'نشر المظهر', appearance_discard: 'تجاهل مسودة المظهر',
   appearance_restore: 'استعادة نسخة مظهر', user_create: 'إنشاء مستخدم', user_update: 'تعديل مستخدم', user_password_reset: 'إعادة تعيين كلمة مرور', password_change: 'تغيير كلمة المرور',
   backup_create: 'نسخة احتياطية', backup_restore: 'استعادة نسخة احتياطية', backup_download: 'تنزيل نسخة احتياطية', demo_delete: 'حذف البيانات التجريبية',
+  order_delete: 'حذف طلب', customer_delete: 'حذف عميل', delete_password_set: 'تعيين كلمة سر الحذف',
 }
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {

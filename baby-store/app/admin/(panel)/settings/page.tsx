@@ -1,6 +1,7 @@
 import { requirePage } from '@/lib/server/auth'
 import { getAllSettings } from '@/lib/server/settings'
 import { db } from '@/lib/server/db'
+import { hasDeletePassword } from '@/lib/server/deletion'
 import { SettingsForm } from '@/components/admin/SettingsForm'
 
 export const metadata = { title: 'الإعدادات' }
@@ -14,5 +15,5 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     coupons: (await db().prepare('SELECT COUNT(*) n FROM coupons WHERE is_demo=1').get() as { n: number }).n,
     wraps: (await db().prepare('SELECT COUNT(*) n FROM gift_wraps WHERE is_demo=1').get() as { n: number }).n,
   }
-  return <SettingsForm initial={s} tab={(await searchParams).tab || 'store'} demo={demo} />
+  return <SettingsForm initial={s} tab={(await searchParams).tab || 'store'} demo={demo} hasDeletePassword={await hasDeletePassword()} />
 }

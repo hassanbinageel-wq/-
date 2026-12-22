@@ -5,7 +5,42 @@ import { api, useAction, PageHead, Field, Switch, NumInput, Tabs } from './ui'
 import { formatMoney, convertMoney } from '@/lib/shared/money'
 import type { AllSettings } from '@/lib/shared/types'
 
-export function SettingsForm({ initial, tab: tab0, demo }: { initial: AllSettings; tab: string; demo: { products: number; zones: number; coupons: number; wraps: number } }) {
+function DeletePasswordForm({ isSet }: { isSet: boolean }) {
+  const [f, setF] = useState({ next: '', again: '', account: '' })
+  const { run, busy } = useAction()
+  const mismatch = !!f.again && f.again !== f.next
+  return (
+    <form
+      className="a-card a-form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        run(() => api('POST', 'delete-password', { next: f.next, account: f.account }).then(() => setF({ next: '', again: '', account: '' })), 'تم حفظ كلمة سر الحذف')
+      }}
+    >
+      <div className="a-row">
+        <h2 style={{ margin: 0 }}>كلمة سر حذف الطلبات والعملاء</h2>
+        <span className={`a-badge ${isSet ? 'a-badge--ok' : 'a-badge--warn'}`}>{isSet ? 'معيّنة' : 'غير معيّنة'}</span>
+      </div>
+      <p style={{ margin: 0 }}>تُطلب في كل مرة تحذف فيها طلباً أو عميلاً. الحذف متاح لمالك المتجر فقط، ويُسجل في «سجل الإجراءات».</p>
+      <div className="a-form a-form--2">
+        <Field label={isSet ? 'كلمة سر جديدة للحذف' : 'كلمة سر الحذف'} hint="6 أحرف أو أرقام على الأقل، ومختلفة عن كلمة مرور حسابك">
+          <input className="a-input" dir="ltr" type="password" autoComplete="new-password" value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} />
+        </Field>
+        <Field label="تأكيدها" error={mismatch ? 'غير متطابقة' : undefined}>
+          <input className="a-input" dir="ltr" type="password" autoComplete="new-password" value={f.again} onChange={(e) => setF({ ...f, again: e.target.value })} />
+        </Field>
+        <Field label="كلمة مرور حسابك" hint="للتأكد أنك المالك. وإذا نسيت كلمة سر الحذف تعيّن غيرها من هنا">
+          <input className="a-input" dir="ltr" type="password" autoComplete="current-password" value={f.account} onChange={(e) => setF({ ...f, account: e.target.value })} />
+        </Field>
+      </div>
+      <button type="submit" className="a-btn" style={{ justifySelf: 'start' }} disabled={busy || f.next.length < 6 || f.next !== f.again || !f.account}>
+        حفظ
+      </button>
+    </form>
+  )
+}
+
+export function SettingsForm({ initial, tab: tab0, demo, hasDeletePassword }: { hasDeletePassword: boolean; initial: AllSettings; tab: string; demo: { products: number; zones: number; coupons: number; wraps: number } }) {
   const [tab, setTab] = useState(tab0)
   const [s, setS] = useState(initial)
   const { run, busy } = useAction()
@@ -26,6 +61,7 @@ export function SettingsForm({ initial, tab: tab0, demo }: { initial: AllSetting
           { key: 'orders', label: 'الطلبات والحجز' },
           { key: 'inventory', label: 'المخزون' },
           { key: 'maintenance', label: 'وضع الصيانة' },
+          { key: 'delete', label: 'كلمة سر الحذف' },
           { key: 'demo', label: 'البيانات التجريبية' },
         ]}
         active={tab}
@@ -217,6 +253,7 @@ export function SettingsForm({ initial, tab: tab0, demo }: { initial: AllSetting
           </button>
         </div>
       )}
+      {tab === 'delete' && <DeletePasswordForm isSet={hasDeletePassword} />}
       {tab === 'demo' && (
         <div className="a-card a-form">
           <h2 style={{ margin: 0 }}>حذف البيانات التجريبية</h2>

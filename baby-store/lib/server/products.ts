@@ -5,7 +5,7 @@ import { getSetting } from './settings'
 import { ApiError } from './errors'
 import { deleteMediaFiles, type MediaRow } from './media'
 import { slugify } from '../shared/arabic'
-import type { ImageRole, Personalization, ProductOption } from '../shared/types'
+import type { Personalization, ProductOption } from '../shared/types'
 
 export type ProductInput = {
   id?: number | null
@@ -29,10 +29,9 @@ export type ProductInput = {
   maxPerOrder?: number | null
   options?: ProductOption[]
   variants?: { id?: number | null; sku?: string | null; options: (string | null)[]; price?: number | null; salePrice?: number | null; stock: number; active: boolean }[]
-  images?: { mediaId: number; alt?: string | null; optionValue?: string | null; role?: ImageRole }[]
+  images?: { mediaId: number; alt?: string | null; optionValue?: string | null }[]
   material?: string | null
   careInstructions?: string | null
-  sizeGuideId?: number | null
   setContents?: string[]
   piecesCount?: number | null
   prepDaysMin?: number | null
@@ -157,7 +156,6 @@ export async function saveProduct(input: ProductInput, actor: Actor): Promise<nu
       options: JSON.stringify(input.type === 'variable' ? options : []),
       material: t(input.material, 500),
       care_instructions: t(input.careInstructions, 2000),
-      size_guide_id: input.sizeGuideId || null,
       set_contents: JSON.stringify((input.setContents || []).map((s) => s.trim().slice(0, 120)).filter(Boolean).slice(0, 30)),
       pieces_count: input.piecesCount ?? null,
       prep_days_min: input.prepDaysMin ?? null,
@@ -256,11 +254,10 @@ export async function saveProduct(input: ProductInput, actor: Actor): Promise<nu
     // الصور
     if (input.images) {
       await d.prepare('DELETE FROM product_images WHERE product_id=?').run(id)
-      const ins = d.prepare('INSERT INTO product_images(product_id,media_id,alt,option_value,sort,role) VALUES(?,?,?,?,?,?)')
+      const ins = d.prepare('INSERT INTO product_images(product_id,media_id,alt,option_value,sort) VALUES(?,?,?,?,?)')
       for (const [i, im] of input.images.slice(0, 30).entries()) {
         const m = await d.prepare("SELECT id FROM media WHERE id=? AND kind='public'").get(im.mediaId)
-        const role = im.role === 'rail' || im.role === 'rail_photo' || im.role === 'back' ? im.role : null
-        if (m) await ins.run(id, im.mediaId, t(im.alt, 200), t(im.optionValue, 40), i, role)
+        if (m) await ins.run(id, im.mediaId, t(im.alt, 200), t(im.optionValue, 40), i)
       }
     }
 
@@ -316,8 +313,8 @@ export async function productToInput(id: number): Promise<ProductInput | null> {
   const p = await getProductRow(id)
   if (!p) return null
   const variants = await d.prepare('SELECT * FROM variants WHERE product_id=? ORDER BY sort, id').all(id) as VariantRow[]
-  const images = await d.prepare('SELECT media_id, alt, option_value, role FROM product_images WHERE product_id=? ORDER BY sort, id').all(id) as {
-    media_id: number; alt: string | null; option_value: string | null; role: string | null
+  const images = await d.prepare('SELECT media_id, alt, option_value FROM product_images WHERE product_id=? ORDER BY sort, id').all(id) as {
+    media_id: number; alt: string | null; option_value: string | null
   }[]
   const tags = (await d.prepare('SELECT tag_id FROM product_tags WHERE product_id=?').all(id) as { tag_id: number }[]).map((r) => r.tag_id)
   const rel = await d.prepare('SELECT related_id, kind FROM product_relations WHERE product_id=? ORDER BY sort').all(id) as { related_id: number; kind: string }[]
@@ -346,10 +343,9 @@ export async function productToInput(id: number): Promise<ProductInput | null> {
     maxPerOrder: p.max_per_order,
     options: parseJson<ProductOption[]>(p.options, []),
     variants: variants.map((v) => ({ id: v.id, sku: v.sku, options: [v.option1, v.option2, v.option3], price: v.price, salePrice: v.sale_price, stock: v.stock, active: !!v.active })),
-    images: images.map((i) => ({ mediaId: i.media_id, alt: i.alt, optionValue: i.option_value, role: (i.role as ImageRole) || null })),
+    images: images.map((i) => ({ mediaId: i.media_id, alt: i.alt, optionValue: i.option_value })),
     material: p.material,
     careInstructions: p.care_instructions,
-    sizeGuideId: p.size_guide_id,
     setContents: parseJson<string[]>(p.set_contents, []),
     piecesCount: p.pieces_count,
     prepDaysMin: p.prep_days_min,
@@ -425,7 +421,7 @@ export async function bulkUpdateProducts(
   await invalidateCatalog()
 }
 
-/** حذف جميع البيانات التجريبية (منتجات، صور، مناطق، كوبونات، أدلة مقاسات) */
+/** حذف جميع البيانات التجريبية (منتجات، صور، مناطق، كوبونات) */
 export async function deleteDemoData(): Promise<{ products: number }> {
   const d = db()
   let count = 0
@@ -443,8 +439,6 @@ export async function deleteDemoData(): Promise<{ products: number }> {
     await d.prepare('DELETE FROM shipping_zones WHERE is_demo=1').run()
     await d.prepare('DELETE FROM coupons WHERE is_demo=1').run()
     await d.prepare('DELETE FROM gift_wraps WHERE is_demo=1').run()
-    await d.prepare('UPDATE products SET size_guide_id=NULL WHERE size_guide_id IN (SELECT id FROM size_guides WHERE is_demo=1)').run()
-    await d.prepare('DELETE FROM size_guides WHERE is_demo=1').run()
     await d.prepare('UPDATE categories SET image_id=NULL WHERE image_id IN (SELECT id FROM media WHERE is_demo=1)').run()
     await d.prepare('UPDATE tags SET image_id=NULL WHERE image_id IN (SELECT id FROM media WHERE is_demo=1)').run()
     await d.prepare('UPDATE gift_wraps SET image_id=NULL WHERE image_id IN (SELECT id FROM media WHERE is_demo=1)').run()

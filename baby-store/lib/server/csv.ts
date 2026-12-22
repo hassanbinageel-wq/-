@@ -259,7 +259,7 @@ export async function commitImport(text: string, actor: Actor): Promise<{ create
         const names = [h?.option1_name || g.variants[0]?.option1_name, h?.option2_name || g.variants[0]?.option2_name, h?.option3_name || g.variants[0]?.option3_name]
         const options: ProductOption[] = (input.options || []).map((o) => ({ ...o, values: [...o.values] }))
         names.forEach((n, i) => {
-          if (n && !options[i]) options[i] = { name: n, kind: /لون|درجة|color|shade/i.test(n) ? 'color' : /حجم|سعة|مقاس|size|volume/i.test(n) ? 'size' : 'other', values: [] }
+          if (n && !options[i]) options[i] = { name: n, kind: /لون|درجة|color|shade/i.test(n) ? 'color' : /حجم|سعة|size|volume/i.test(n) ? 'size' : 'other', values: [] }
         })
         const variants = [...(input.variants || [])]
         for (const v of g.variants) {

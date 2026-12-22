@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { AlertTriangle, CheckCircle2, Circle, Clock, CreditCard, PackageCheck, Truck, ShoppingBag, TrendingUp, Wallet, Hourglass } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Circle, Clock, CreditCard, PackageCheck, Truck, ShoppingBag, TrendingUp, Wallet, Hourglass, Users, Eye, Radio, CalendarDays } from 'lucide-react'
 import { requirePage, can } from '@/lib/server/auth'
 import { getSetting } from '@/lib/server/settings'
 import { liveCounts, moneyStats, resolveRange, setupChecklist, topProducts } from '@/lib/server/admin/stats'
+import { visitStats } from '@/lib/server/visits'
 import { listOrders, lowStockItems } from '@/lib/server/admin/queries'
 import { formatMoney } from '@/lib/shared/money'
-import { formatDateTime } from '@/lib/shared/dates'
+import { formatDate, formatDateTime } from '@/lib/shared/dates'
 import { RangePicker } from '@/components/admin/UrlFilters'
 import { OrderStatusBadge, PaymentStatusBadge } from '@/components/admin/ui'
 
@@ -22,6 +23,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const showMoney = can(user, ['owner', 'payments'])
   const showOrders = can(user, ['orders', 'payments'])
   const money = showMoney ? await moneyStats(range) : null
+  const visits = can(user, 'owner') ? await visitStats(range) : null
   const top = showOrders || can(user, 'products') ? await topProducts(range, 6) : []
   const low = can(user, 'products') ? await lowStockItems(10) : []
   const recent = showOrders ? (await listOrders({ perPage: 8 })).rows : []
@@ -55,6 +57,35 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             ))}
           </ul>
         </div>
+      )}
+
+      {visits && (
+        <section aria-labelledby="visits-t" style={{ marginBottom: '1rem' }}>
+          <h2 id="visits-t" className="a-section-t">
+            زيارات الموقع
+            <span className="small muted">
+              {visits.since ? <>منذ {formatDate(`${visits.since} 12:00:00`, 'UTC')}: <b className="num">{visits.total}</b> زائر — زياراتك أنت لا تُحسب</> : 'يبدأ العد مع أول زائر — زياراتك أنت لا تُحسب'}
+            </span>
+          </h2>
+          <div className="a-stats">
+            <div className="a-stat">
+              <span><CalendarDays size={16} /> زوار اليوم</span>
+              <b className="num">{visits.today}</b>
+            </div>
+            <div className="a-stat">
+              <span><Users size={16} /> الزوار ({range.label})</span>
+              <b className="num">{visits.visitors}</b>
+            </div>
+            <div className="a-stat">
+              <span><Eye size={16} /> الصفحات المشاهدة ({range.label})</span>
+              <b className="num">{visits.views}</b>
+            </div>
+            <div className={`a-stat ${visits.online ? 'a-stat--ok' : ''}`}>
+              <span><Radio size={16} /> يتصفحون الآن</span>
+              <b className="num">{visits.online}</b>
+            </div>
+          </div>
+        </section>
       )}
 
       {showOrders && (

@@ -4,6 +4,7 @@ import { ApiError } from '../errors'
 import { db, nowSql, parseJson } from '../db'
 import { audit } from '../auth'
 import { adminResetAccountPassword } from '../customer-auth'
+import { checkDeletePassword, deleteCustomers, deleteOrders } from '../deletion'
 import {
   addEvent,
   cancelOrder,
@@ -28,6 +29,8 @@ import { num, type Route } from './router'
 
 const actor = (u: { id: number; name: string }) => ({ id: u.id, name: u.name })
 
+const deleteBody = { ids: z.array(z.number().int().positive()).min(1).max(200), password: z.string().max(200) }
+
 async function order(id: string) {
   const o = await getOrder(num(id))
   if (!o) throw new ApiError(404, 'الطلب غير موجود')
@@ -35,6 +38,31 @@ async function order(id: string) {
 }
 
 export const ORDER_ROUTES: Route[] = [
+  {
+    method: 'POST',
+    path: 'orders/delete',
+    perm: 'owner',
+    handler: async ({ req, user, ip }) => {
+      const b = await readJson(req, z.object(deleteBody))
+      await checkDeletePassword(user.id, b.password)
+      const done = await deleteOrders(b.ids, actor(user))
+      for (const o of done) await audit(user, 'order_delete', 'order', o.id, { number: o.number, total: o.total / 100 }, ip)
+      return json({ ok: true, count: done.length })
+    },
+  },
+  {
+    method: 'POST',
+    path: 'customers/delete',
+    perm: 'owner',
+    handler: async ({ req, user, ip }) => {
+      const b = await readJson(req, z.object({ ...deleteBody, withOrders: z.boolean() }))
+      await checkDeletePassword(user.id, b.password)
+      const r = await deleteCustomers(b.ids, b.withOrders, actor(user))
+      for (const o of r.orders) await audit(user, 'order_delete', 'order', o.id, { number: o.number, total: o.total / 100 }, ip)
+      for (const id of r.ids) await audit(user, 'customer_delete', 'customer', id, { withOrders: b.withOrders }, ip)
+      return json({ ok: true, count: r.ids.length })
+    },
+  },
   {
     method: 'POST',
     path: 'orders/:id/status',

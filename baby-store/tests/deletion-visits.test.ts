@@ -1,0 +1,126 @@
+// اختبارات حذف الطلبات والعملاء بكلمة سر، وعدّاد الزيارات
+import { test, before } from 'node:test'
+import assert from 'node:assert/strict'
+
+process.env.PGLITE_DIR = 'memory://'
+
+type M = {
+  db: typeof import('../lib/server/db')
+  products: typeof import('../lib/server/products')
+  orders: typeof import('../lib/server/orders')
+  accounts: typeof import('../lib/server/customer-auth')
+  security: typeof import('../lib/server/security')
+  del: typeof import('../lib/server/deletion')
+  visits: typeof import('../lib/server/visits')
+  settings: typeof import('../lib/server/settings')
+}
+let m: M
+const actor = { id: 1, name: 'المالك' }
+let productId = 0
+let n = 0
+const num = async (sql: string, ...a: unknown[]) => Number((await m.db.db().prepare(sql).get<{ n: number }>(...a))!.n)
+const stock = () => num('SELECT stock n FROM products WHERE id=?', productId)
+const msg = (re: RegExp) => (e: { message?: string }) => re.test(e.message || '')
+
+before(async () => {
+  m = {
+    db: await import('../lib/server/db'),
+    products: await import('../lib/server/products'),
+    orders: await import('../lib/server/orders'),
+    accounts: await import('../lib/server/customer-auth'),
+    security: await import('../lib/server/security'),
+    del: await import('../lib/server/deletion'),
+    visits: await import('../lib/server/visits'),
+    settings: await import('../lib/server/settings'),
+  }
+  await (await import('../lib/server/appearance')).ensureAppearance()
+  await m.db.db().prepare("INSERT INTO admin_users(id,username,name,password_hash,permissions) VALUES(1,'owner','المالك',?,'[\"owner\"]')").run(m.security.hashPassword('Account12345'))
+  productId = await m.products.saveProduct({ type: 'simple', name: 'عطر', status: 'published', price: 10000, trackStock: true, stock: 20 }, actor)
+  await m.db.db().prepare("INSERT INTO shipping_zones(name,country,cities,fee,free_shipping_eligible) VALUES('صنعاء','اليمن','[\"صنعاء\"]',1500,1)").run()
+})
+
+async function order(phone: string, qty = 2) {
+  const base = {
+    idempotencyKey: `del-key-${Date.now()}-${++n}-abcdef`,
+    lines: [{ key: `k${n}`, productId, variantId: null, qty, bundle: [], personalization: null }],
+    fulfillment: 'delivery' as const,
+    customer: { name: 'سارة أحمد', phoneCode: '967', phone, country: 'اليمن', city: 'صنعاء', area: 'حدة', address: 'شارع حدة بجوار المسجد' },
+    expectedTotal: 0,
+  }
+  base.expectedTotal = (await m.orders.quoteForOrder(base, null)).total
+  return (await m.orders.createOrder(base, { ipHash: 'x' })).id
+}
+
+test('كلمة سر الحذف: لا حذف قبل تعيينها، وتعيينها بكلمة مرور الحساب، وتُقفل بعد محاولات خاطئة', async () => {
+  assert.equal(await m.del.hasDeletePassword(), false)
+  await assert.rejects(() => m.del.checkDeletePassword(1, 'x'), msg(/عيّن كلمة سر/))
+  await assert.rejects(() => m.del.setDeletePassword(1, 'Account12345', '123'), msg(/6 أحرف/))
+  await assert.rejects(() => m.del.setDeletePassword(1, 'wrong', 'del-1234'), msg(/حسابك غير صحيحة/))
+  await assert.rejects(() => m.del.setDeletePassword(1, 'Account12345', 'Account12345'), msg(/مختلفة/))
+  await m.del.setDeletePassword(1, 'Account12345', 'del-1234')
+  assert.equal(await m.del.hasDeletePassword(), true)
+  assert.equal(await num("SELECT COUNT(*) n FROM meta WHERE value LIKE '%del-1234%'"), 0)
+  for (let i = 0; i < 8; i++) await m.del.checkDeletePassword(1, 'del-1234')
+  for (let i = 0; i < 5; i++) await assert.rejects(() => m.del.checkDeletePassword(1, 'no'), msg(/غير صحيحة/))
+  await assert.rejects(() => m.del.checkDeletePassword(1, 'del-1234'), msg(/محاولات/))
+})
+
+test('حذف طلب: يزول مع سنداته وإشعاراته، وتعود كميته مرة واحدة فقط إن لم يُشحن', async () => {
+  const d = m.db.db()
+  const start = await stock()
+  const a = await order('775600001')
+  const shipped = await order('775600001')
+  await d.prepare("UPDATE orders SET status='shipped' WHERE id=?").run(shipped)
+  assert.equal(await stock(), start - 4)
+  const media = Number((await d.prepare("INSERT INTO media(kind,path,ext,mime) VALUES('private','x','webp','image/webp')").run()).lastInsertRowid)
+  await d.prepare('INSERT INTO order_attachments(order_id,media_id) VALUES(?,?)').run(a, media)
+  await d.prepare("INSERT INTO notifications(type,title,link) VALUES('order','طلب',?)").run(`/admin/orders/${a}`)
+
+  assert.equal((await m.del.deleteOrders([a, a, 9999], actor)).length, 1)
+  assert.equal(await stock(), start - 2)
+  assert.equal(await num('SELECT COUNT(*) n FROM orders WHERE id=?', a), 0)
+  assert.equal(await num('SELECT COUNT(*) n FROM order_items WHERE order_id=?', a), 0)
+  assert.equal(await num('SELECT COUNT(*) n FROM media WHERE id=?', media), 0)
+  assert.equal(await num('SELECT COUNT(*) n FROM notifications WHERE link=?', `/admin/orders/${a}`), 0)
+  assert.equal(await num('SELECT COUNT(*) n FROM stock_movements WHERE order_id=?', a), 0)
+
+  await m.del.deleteOrders([shipped], actor)
+  assert.equal(await stock(), start - 2)
+  assert.equal(await num('SELECT COUNT(*) n FROM customers WHERE last_order_at IS NULL'), 1)
+})
+
+test('حذف عميل: طلباته تبقى افتراضياً، وتُحذف معه عند الاختيار، ويُحذف حسابه', async () => {
+  const cid = (id: number) => num('SELECT customer_id n FROM orders WHERE id=?', id)
+  const keep = await order('775600002')
+  await m.accounts.registerAccount({ name: 'سارة', phoneCode: '967', phone: '775600002', password: 'secret1' }, '1.1.1.1')
+  await m.del.deleteCustomers([await cid(keep)], false, actor)
+  assert.equal(await num('SELECT COUNT(*) n FROM orders WHERE id=? AND customer_id IS NULL', keep), 1)
+  assert.equal(await num("SELECT COUNT(*) n FROM customer_accounts WHERE phone='967775600002'"), 0)
+
+  const before = await stock()
+  const gone = await order('775600003')
+  const r = await m.del.deleteCustomers([await cid(gone)], true, actor)
+  assert.equal(r.orders.length, 1)
+  assert.equal(await num('SELECT COUNT(*) n FROM orders WHERE id=?', gone), 0)
+  assert.equal(await stock(), before)
+})
+
+test('حذف طلب لمنتج محذوف لا يتعطل', async () => {
+  const id = await order('775600004')
+  await m.db.db().prepare('UPDATE order_stock_lines SET product_id=99999 WHERE order_id=?').run(id)
+  assert.equal((await m.del.deleteOrders([id], actor)).length, 1)
+})
+
+test('عدّاد الزيارات: الزائر يُحسب مرة في اليوم، والروبوتات لا تُحسب', async () => {
+  const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'
+  const v = (visitor: string | null, u = ua, ip = '1.1.1.1') => m.visits.recordVisit({ visitor, ip, ua: u })
+  await v('a'.repeat(24)); await v('a'.repeat(24)); await v('b'.repeat(24)); await v(null); await v(null)
+  assert.equal(await v('c'.repeat(24), 'Googlebot/2.1'), false)
+  assert.equal(await v(null, ''), false)
+  await m.db.db().prepare("INSERT INTO visits(day,visitor,views,last_at) VALUES('2020-01-01',?,7,'2020-01-01 10:00:00')").run('a'.repeat(24))
+  const { localDay } = await import('../lib/server/admin/queries')
+  const day = localDay((await m.settings.getSetting('store')).timezone, new Date())
+  assert.deepEqual({ ...(await m.visits.visitStats({ from: day, to: day })) }, { today: 3, visitors: 3, views: 5, online: 3, total: 3, since: '2020-01-01' })
+  await m.visits.cleanupVisits()
+  assert.equal((await m.visits.visitStats({ from: '2020-01-01', to: '2020-01-02' })).visitors, 0)
+})

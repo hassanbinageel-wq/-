@@ -204,9 +204,6 @@ export type Personalization = {
 
 export type ImageRef = { id: number; url: string; srcset: string; w: number | null; h: number | null; alt: string; optionValue: string | null }
 
-/** أدوار صور من إصدار سابق: محفوظة لتوافق البيانات، والصور ذات الدور rail لا تظهر في المتجر */
-export type ImageRole = 'rail' | 'rail_photo' | 'back' | null
-
 export type ProductCard = {
   id: number
   slug: string
@@ -262,7 +259,6 @@ export type ProductDetail = ProductCard & {
   lowThreshold: number | null
   material: string
   careInstructions: string
-  sizeGuide: { id: number; name: string; intro: string; columns: string[]; rows: string[][]; notes: string; image: ImageRef | null } | null
   setContents: string[]
   piecesCount: number | null
   prepDaysMin: number | null

@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { requirePage } from '@/lib/server/auth'
+import { can, requirePage } from '@/lib/server/auth'
 import { listCustomers } from '@/lib/server/admin/queries'
+import { DeleteZone, PickAll, PickRow } from '@/components/admin/DeleteTools'
+import { hasDeletePassword } from '@/lib/server/deletion'
 import { getSetting } from '@/lib/server/settings'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDate } from '@/lib/shared/dates'
@@ -12,10 +14,12 @@ import { SearchInput, PagerLinks, Toolbar } from '@/components/admin/UrlFilters'
 export const metadata = { title: 'العملاء' }
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  await requirePage('orders')
+  const user = await requirePage('orders')
   const sp = await searchParams
   const r = await listCustomers(sp.q || '', Number(sp.page) || 1)
   const store = await getSetting('store')
+  const owner = can(user, 'owner')
+  const ready = owner && (await hasDeletePassword())
   return (
     <>
       <PageHead title="العملاء" subtitle={<span className="num">{r.total} عميل — يُنشأ العميل تلقائياً عند أول طلب برقم واتساب</span>} />
@@ -25,42 +29,46 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         </Toolbar>
       </Suspense>
       {r.rows.length ? (
-        <div className="a-table-wrap">
-          <table className="a-table a-table--cards">
-            <thead>
-              <tr>
-                <th>العميل</th>
-                <th>الهاتف</th>
-                <th>المدينة</th>
-                <th>الطلبات</th>
-                <th>قيمة الطلبات</th>
-                <th>آخر طلب</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.rows.map((c) => (
-                <tr key={c.id}>
-                  <td data-label="العميل">
-                    <Link className="rowlink" href={`/admin/customers/${c.id}`}>
-                      {c.name}
-                    </Link>
-                  </td>
-                  <td data-label="الهاتف"><bdi className="num">{formatIntl(c.phone)}</bdi></td>
-                  <td data-label="المدينة">{c.city || '—'}</td>
-                  <td data-label="الطلبات" className="num">{c.orders_count}</td>
-                  <td data-label="قيمة الطلبات" className="num">{formatMoney(c.orders_total, store.currency)}</td>
-                  <td data-label="آخر طلب" className="small muted">{formatDate(c.last_order_at, store.timezone)}</td>
-                  <td data-cell="aux">
-                    <a className="a-btn a-btn--wa a-btn--sm" href={waLink(c.phone)} target="_blank" rel="noopener noreferrer">
-                      واتساب
-                    </a>
-                  </td>
+        <DeleteZone kind="customers" ready={ready} ids={r.rows.map((x) => x.id)}>
+          <div className="a-table-wrap">
+            <table className="a-table a-table--cards">
+              <thead>
+                <tr>
+                  {owner && <th><PickAll /></th>}
+                  <th>العميل</th>
+                  <th>الهاتف</th>
+                  <th>المدينة</th>
+                  <th>الطلبات</th>
+                  <th>قيمة الطلبات</th>
+                  <th>آخر طلب</th>
+                  <th></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {r.rows.map((c) => (
+                  <tr key={c.id}>
+                    {owner && <td className="a-pick-cell"><PickRow id={c.id} label={c.name} /></td>}
+                    <td data-label="العميل">
+                      <Link className="rowlink" href={`/admin/customers/${c.id}`}>
+                        {c.name}
+                      </Link>
+                    </td>
+                    <td data-label="الهاتف"><bdi className="num">{formatIntl(c.phone)}</bdi></td>
+                    <td data-label="المدينة">{c.city || '—'}</td>
+                    <td data-label="الطلبات" className="num">{c.orders_count}</td>
+                    <td data-label="قيمة الطلبات" className="num">{formatMoney(c.orders_total, store.currency)}</td>
+                    <td data-label="آخر طلب" className="small muted">{formatDate(c.last_order_at, store.timezone)}</td>
+                    <td data-cell="aux">
+                      <a className="a-btn a-btn--wa a-btn--sm" href={waLink(c.phone)} target="_blank" rel="noopener noreferrer">
+                        واتساب
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </DeleteZone>
       ) : (
         <div className="a-card a-empty">لا يوجد عملاء مطابقون</div>
       )}

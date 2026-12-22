@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { requirePage } from '@/lib/server/auth'
+import { can, requirePage } from '@/lib/server/auth'
 import { db } from '@/lib/server/db'
+import { hasDeletePassword } from '@/lib/server/deletion'
+import { DeleteOne } from '@/components/admin/DeleteTools'
 import { getSetting } from '@/lib/server/settings'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDateTime } from '@/lib/shared/dates'
@@ -13,7 +15,7 @@ import type { OrderRow } from '@/lib/server/orders'
 export const metadata = { title: 'بيانات العميل' }
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePage('orders')
+  const user = await requirePage('orders')
   const id = Number((await params).id)
   const c = await db().prepare('SELECT * FROM customers WHERE id=?').get(id) as
     | { id: number; name: string; phone: string; country: string | null; city: string | null; area: string | null; address: string | null; notes: string | null; created_at: string }
@@ -30,6 +32,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         <a className="a-btn a-btn--wa" href={waLink(c.phone)} target="_blank" rel="noopener noreferrer">
           تواصل عبر واتساب
         </a>
+        {can(user, 'owner') && <DeleteOne kind="customers" ready={await hasDeletePassword()} id={c.id} name={c.name} />}
       </PageHead>
       <div className="a-grid a-grid--side">
         <div className="a-card">

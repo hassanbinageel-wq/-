@@ -86,6 +86,7 @@ export const DEFAULT_PAGES: { slug: string; title: string; content: string; sort
 - لا تظهر بياناتك الشخصية في روابط عامة، وصفحة متابعة الطلب تعرضها بشكل مخفي جزئياً.
 - سندات التحويل لا تُتاح للعامة، ويطلع عليها فقط المخولون من فريق المتجر.
 - المفضلة والسلة تُحفظ في متصفحك على جهازك.
+- نعدّ زيارات الموقع بمعرّف عشوائي لا يرتبط باسمك أو رقمك.
 
 ## التواصل
 لأي استفسار حول بياناتك تواصل معنا عبر واتساب.`,
@@ -141,7 +142,7 @@ export const DEFAULT_CATEGORIES: { name: string; slug: string; description: stri
 ]
 
 /** مجموعات التصنيف للتسوق حسب الرائحة والمناسبة */
-export const DEFAULT_TAG_GROUPS: { name: string; slug: string; kind: 'age' | 'occasion' | 'custom'; tags: [string, string][] }[] = [
+export const DEFAULT_TAG_GROUPS: { name: string; slug: string; kind: 'occasion' | 'custom'; tags: [string, string][] }[] = [
   { name: 'العائلة العطرية', slug: 'notes', kind: 'custom', tags: [['زهري', 'note-floral'], ['خشبي', 'note-woody'], ['شرقي وعنبري', 'note-amber'], ['حمضي منعش', 'note-citrus'], ['مسكي', 'note-musk'], ['فاكهي', 'note-fruity']] },
   { name: 'المناسبة', slug: 'occasion', kind: 'occasion', tags: [['استخدام يومي', 'occ-daily'], ['سهرات ومناسبات', 'occ-evening'], ['هدية', 'occ-gift'], ['العيد', 'occ-eid']] },
   { name: 'مناسب لـ', slug: 'for', kind: 'custom', tags: [['نسائي', 'for-women'], ['رجالي', 'for-men'], ['للجنسين', 'for-all']] },

@@ -3,7 +3,7 @@
 import { CurrencySwitch } from './CurrencySwitch'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Heart, Share2, Ruler, ShoppingBag, AlertCircle, Check, Zap } from 'lucide-react'
+import { Heart, Share2, ShoppingBag, AlertCircle, Check, Zap } from 'lucide-react'
 import type { BundleComponentPublic, ProductDetail, ProductOption, VariantPublic } from '@/lib/shared/types'
 import { lineKey, useStore } from './StoreProvider'
 import { Price } from './ProductCard'
@@ -96,7 +96,6 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
   const [persOn, setPersOn] = useState(!!p.personalization?.required)
   const [persText, setPersText] = useState('')
   const [errors, setErrors] = useState<string[]>([])
-  const [guide, setGuide] = useState(false)
   const [added, setAdded] = useState(false)
   const btnRef = useRef<HTMLButtonElement>(null)
   const [stickyVisible, setStickyVisible] = useState(false)
@@ -262,11 +261,6 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
       </div>
 
       {p.type === 'variable' && <OptionPicker options={p.options} variants={p.variants} sel={sel} onPick={pick} idPrefix={`p${p.id}`} />}
-      {p.sizeGuide && (
-        <button type="button" className="link small" style={{ marginTop: 8, display: 'inline-flex', gap: 4, alignItems: 'center' }} onClick={() => setGuide(true)}>
-          <Ruler size={16} /> دليل الاختيار
-        </button>
-      )}
 
       {p.type === 'bundle' && (
         <div className="opt">
@@ -386,37 +380,6 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
             <ShoppingBag size={18} /> {outOfStock ? L.outOfStock : L.addToCart}
           </button>
         </div>
-      )}
-
-      {guide && p.sizeGuide && (
-        <Modal onClose={() => setGuide(false)} small label={p.sizeGuide.name}>
-          <h2 style={{ fontSize: '1.2rem' }}>{p.sizeGuide.name}</h2>
-          {p.sizeGuide.intro && <p className="muted">{p.sizeGuide.intro}</p>}
-          {p.sizeGuide.columns.length > 0 && (
-            <div className="table-wrap">
-              <table className="size-table">
-                <thead>
-                  <tr>
-                    {p.sizeGuide.columns.map((c) => (
-                      <th key={c}>{c}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {p.sizeGuide.rows.map((r, i) => (
-                    <tr key={i}>
-                      {r.map((c, j) => (
-                        <td key={j}>{c}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {p.sizeGuide.image && <img src={p.sizeGuide.image.url} alt={p.sizeGuide.name} style={{ marginTop: 12, borderRadius: 12 }} />}
-          {p.sizeGuide.notes && <p className="small muted" style={{ marginTop: 12 }}>{p.sizeGuide.notes}</p>}
-        </Modal>
       )}
     </div>
   )

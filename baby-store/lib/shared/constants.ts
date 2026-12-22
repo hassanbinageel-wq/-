@@ -57,6 +57,7 @@ export const MOVEMENT_REASON_LABELS: Record<string, string> = {
   order_reserve: 'حجز لطلب',
   order_release: 'تحرير حجز منتهي',
   order_cancel: 'إلغاء طلب',
+  order_delete: 'حذف طلب',
   order_rereserve: 'إعادة حجز لطلب',
   return_restock: 'مرتجع أُعيد للمخزون',
   edit: 'تعديل من صفحة المنتج',

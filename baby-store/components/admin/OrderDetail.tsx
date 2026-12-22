@@ -9,6 +9,7 @@ import { api, useAction, useAdmin, Field, MoneyInput, Modal, OrderStatusBadge, P
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAYMENT_STATUSES, PAYMENT_STATUS_LABELS, STOCK_STATE_LABELS, FULFILLMENT_LABELS } from '@/lib/shared/constants'
 import { formatDateTime, relativeHours, toDate } from '@/lib/shared/dates'
 import { formatIntl, waLink } from '@/lib/shared/phone'
+import { DeleteOne } from './DeleteTools'
 import type { OrderRow } from '@/lib/server/orders'
 
 type Item = {
@@ -34,6 +35,8 @@ type Props = {
   trackingLink: string
   timezone: string
   perms: { orders: boolean; payments: boolean }
+  /** للمالك فقط */
+  del: { ready: boolean } | null
 }
 
 export function OrderDetail(p: Props) {
@@ -101,6 +104,7 @@ export function OrderDetail(p: Props) {
           <button type="button" className="a-btn a-btn--wa" onClick={() => setModal('message')}>
             <MessageCircle size={16} /> رسالة واتساب
           </button>
+          {p.del && <DeleteOne kind="orders" ready={p.del.ready} id={o.id} name={o.number} />}
         </div>
       </div>
 

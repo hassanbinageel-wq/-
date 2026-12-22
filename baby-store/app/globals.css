@@ -535,9 +535,6 @@ p { margin: 0 0 1em; }
 .sticky-buy.is-visible { transform: none; }
 .sticky-buy .btn { flex: 1; min-height: 46px; }
 @media (min-width: 960px) { .sticky-buy { display: none; } }
-.size-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.size-table th, .size-table td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--c-border); text-align: start; }
-.size-table th { background: var(--c-soft); }
 .table-wrap { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--c-border); }
 
 /* النوافذ */

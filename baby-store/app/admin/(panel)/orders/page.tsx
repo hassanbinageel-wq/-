@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { Download, Gift } from 'lucide-react'
-import { requirePage } from '@/lib/server/auth'
+import { can, requirePage } from '@/lib/server/auth'
 import { listOrders } from '@/lib/server/admin/queries'
+import { DeleteZone, PickAll, PickRow } from '@/components/admin/DeleteTools'
+import { hasDeletePassword } from '@/lib/server/deletion'
 import { getSetting } from '@/lib/server/settings'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDateTime } from '@/lib/shared/dates'
@@ -13,10 +15,12 @@ import { SearchInput, SelectFilter, DateFilter, DatePresets, PagerLinks, Toolbar
 export const metadata = { title: 'الطلبات' }
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  await requirePage(['orders', 'payments'])
+  const user = await requirePage(['orders', 'payments'])
   const sp = await searchParams
   const r = await listOrders({ q: sp.q, status: sp.status, payment: sp.payment, from: sp.from, to: sp.to, flag: sp.flag, page: Number(sp.page) || 1 })
   const store = await getSetting('store')
+  const owner = can(user, 'owner')
+  const ready = owner && (await hasDeletePassword())
   const qs = new URLSearchParams(Object.entries(sp).filter(([k]) => k !== 'page')).toString()
   return (
     <>
@@ -42,45 +46,49 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       </Suspense>
       {sp.flag === 'released' && <div className="a-notice a-notice--warn" style={{ marginBottom: 12 }}>طلبات معلقة انتهت مهلة حجزها وتحررت كمياتها — تحقق من التوفر وأعد الحجز قبل التأكيد.</div>}
       {r.rows.length ? (
-        <div className="a-table-wrap">
-          <table className="a-table a-table--cards">
-            <thead>
-              <tr>
-                <th>الطلب</th>
-                <th>العميل</th>
-                <th>الإجمالي</th>
-                <th>المستلم</th>
-                <th>حالة الطلب</th>
-                <th>حالة الدفع</th>
-                <th>التاريخ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.rows.map((o) => (
-                <tr key={o.id}>
-                  <td data-label="الطلب">
-                    <Link className="rowlink" href={`/admin/orders/${o.id}`}>
-                      <bdi>{o.number}</bdi>
-                    </Link>
-                    <div className="small muted">
-                      {o.items_count} منتج {o.is_gift ? <Gift size={13} style={{ display: 'inline' }} /> : null}
-                      {o.stock_state === 'released' && o.status === 'pending' && <span className="a-badge a-badge--danger" style={{ marginInlineStart: 4 }}>انتهى الحجز</span>}
-                    </div>
-                  </td>
-                  <td data-label="العميل">
-                    {o.customer_name}
-                    <div className="small muted" dir="ltr" style={{ textAlign: 'right' }}>+{o.customer_phone}</div>
-                  </td>
-                  <td className="num" data-label="الإجمالي">{formatMoney(o.total, store.currency)}</td>
-                  <td className="num" data-label="المستلم">{o.received ? formatMoney(o.received, store.currency) : '—'}</td>
-                  <td data-label="حالة الطلب"><OrderStatusBadge status={o.status} /></td>
-                  <td data-label="حالة الدفع"><PaymentStatusBadge status={o.payment_status} /></td>
-                  <td className="small muted" data-label="التاريخ">{formatDateTime(o.created_at, store.timezone)}</td>
+        <DeleteZone kind="orders" ready={ready} ids={r.rows.map((x) => x.id)}>
+          <div className="a-table-wrap">
+            <table className="a-table a-table--cards">
+              <thead>
+                <tr>
+                  {owner && <th><PickAll /></th>}
+                  <th>الطلب</th>
+                  <th>العميل</th>
+                  <th>الإجمالي</th>
+                  <th>المستلم</th>
+                  <th>حالة الطلب</th>
+                  <th>حالة الدفع</th>
+                  <th>التاريخ</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {r.rows.map((o) => (
+                  <tr key={o.id}>
+                    {owner && <td className="a-pick-cell"><PickRow id={o.id} label={o.number} /></td>}
+                    <td data-label="الطلب">
+                      <Link className="rowlink" href={`/admin/orders/${o.id}`}>
+                        <bdi>{o.number}</bdi>
+                      </Link>
+                      <div className="small muted">
+                        {o.items_count} منتج {o.is_gift ? <Gift size={13} style={{ display: 'inline' }} /> : null}
+                        {o.stock_state === 'released' && o.status === 'pending' && <span className="a-badge a-badge--danger" style={{ marginInlineStart: 4 }}>انتهى الحجز</span>}
+                      </div>
+                    </td>
+                    <td data-label="العميل">
+                      {o.customer_name}
+                      <div className="small muted" dir="ltr" style={{ textAlign: 'right' }}>+{o.customer_phone}</div>
+                    </td>
+                    <td className="num" data-label="الإجمالي">{formatMoney(o.total, store.currency)}</td>
+                    <td className="num" data-label="المستلم">{o.received ? formatMoney(o.received, store.currency) : '—'}</td>
+                    <td data-label="حالة الطلب"><OrderStatusBadge status={o.status} /></td>
+                    <td data-label="حالة الدفع"><PaymentStatusBadge status={o.payment_status} /></td>
+                    <td className="small muted" data-label="التاريخ">{formatDateTime(o.created_at, store.timezone)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </DeleteZone>
       ) : (
         <div className="a-card a-empty">لا توجد طلبات مطابقة</div>
       )}

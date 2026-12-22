@@ -1,3 +1,4 @@
+import { setDeletePassword } from '../deletion'
 import { z } from 'zod'
 import { json, readJson } from '../api'
 import { ApiError } from '../errors'
@@ -294,6 +295,17 @@ export const SETTINGS_ROUTES: Route[] = [
       await db().prepare("UPDATE admin_users SET password_hash=?, updated_at=datetime('now') WHERE id=?").run(hashPassword(b.next), user.id)
       await revokeUserSessions(user.id, req.cookies.get(SESSION_COOKIE)?.value)
       await audit(user, 'password_change', 'user', user.id, null, ip)
+      return json({ ok: true })
+    },
+  },
+  {
+    method: 'POST',
+    path: 'delete-password',
+    perm: 'owner',
+    handler: async ({ req, user, ip }) => {
+      const b = await readJson(req, z.object({ account: s(200), next: s(200) }))
+      await setDeletePassword(user.id, b.account, b.next)
+      await audit(user, 'delete_password_set', 'settings', null, null, ip)
       return json({ ok: true })
     },
   },

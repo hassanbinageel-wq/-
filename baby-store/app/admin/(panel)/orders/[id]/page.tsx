@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { requirePage, can } from '@/lib/server/auth'
 import { db, parseJson } from '@/lib/server/db'
 import { getOrder, getOrderItems, paymentSummary, trackingUrl } from '@/lib/server/orders'
+import { hasDeletePassword } from '@/lib/server/deletion'
 import { getSetting } from '@/lib/server/settings'
 import { OrderDetail } from '@/components/admin/OrderDetail'
 
@@ -50,6 +51,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       trackingLink={trackingUrl(o)}
       timezone={store.timezone}
       perms={{ orders: can(user, 'orders'), payments: can(user, 'payments') }}
+      del={can(user, 'owner') ? { ready: await hasDeletePassword() } : null}
     />
   )
 }

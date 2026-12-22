@@ -431,7 +431,7 @@ export function SortableList<T>({ items, getId, onReorder, render, grid }: { ite
 }
 
 /** مدير صور متعددة مع الرفع والسحب للترتيب */
-type ManagedImage = { mediaId: number; url: string; alt?: string | null; optionValue?: string | null; role?: 'rail' | 'rail_photo' | 'back' | null }
+type ManagedImage = { mediaId: number; url: string; alt?: string | null; optionValue?: string | null }
 
 export function ImagesManager({ images, onChange, optionValues }: {
   images: ManagedImage[]
