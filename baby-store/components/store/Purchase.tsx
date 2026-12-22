@@ -244,7 +244,7 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
       {p.type === 'variable' && <OptionPicker options={p.options} variants={p.variants} sel={sel} onPick={pick} idPrefix={`p${p.id}`} />}
       {p.sizeGuide && (
         <button type="button" className="link small" style={{ marginTop: 8, display: 'inline-flex', gap: 4, alignItems: 'center' }} onClick={() => setGuide(true)}>
-          <Ruler size={16} /> دليل المقاسات
+          <Ruler size={16} /> دليل الاختيار
         </button>
       )}
 

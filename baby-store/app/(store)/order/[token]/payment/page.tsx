@@ -12,7 +12,6 @@ import { formatMoney, plainAmount } from '@/lib/shared/money'
 import { orderCurrency, orderBaseCurrency } from '@/lib/server/currency'
 import { formatDateTime, toDate } from '@/lib/shared/dates'
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from '@/lib/shared/constants'
-import { Star, Cloud } from '@/components/store/Deco'
 
 export const metadata: Metadata = { title: 'تعليمات التحويل', robots: { index: false, follow: false } }
 
@@ -41,8 +40,6 @@ export default async function PaymentPage({ params }: { params: Promise<{ token:
         <li className="is-current">التحويل</li>
       </ol>
       <div className="pay-hero" style={{ marginBottom: '1rem' }}>
-        <Cloud className="deco deco--float" size={90} style={{ top: 10, insetInlineStart: 20, opacity: 0.8 }} />
-        <Star className="deco deco--twinkle" size={16} style={{ top: 20, insetInlineEnd: 40 }} />
         <CheckCircle2 size={44} style={{ margin: '0 auto 6px', color: 'var(--c-success)' }} />
         <h1>شكراً {firstName}، تم حفظ طلبك</h1>
         <p style={{ margin: '0 0 0.6rem' }}>

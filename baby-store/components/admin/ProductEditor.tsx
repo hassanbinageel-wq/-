@@ -41,7 +41,7 @@ const blank = (type: ProductInput['type']): ProductInput => ({
   manualAvailability: 'in_stock',
   lowStockThreshold: null,
   maxPerOrder: null,
-  options: type === 'variable' ? [{ name: 'المقاس', kind: 'size', values: [] }] : [],
+  options: type === 'variable' ? [{ name: 'الحجم', kind: 'size', values: [] }] : [],
   variants: [],
   images: [],
   material: '',
@@ -152,7 +152,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
       'تم حفظ المنتج',
     )
 
-  const pers = p.personalization || { enabled: false, label: 'اسم المولود', placeholder: '', maxLength: 15, fee: 0, extraDays: 0, required: false, help: '' }
+  const pers = p.personalization || { enabled: false, label: 'الاسم المطلوب', placeholder: '', maxLength: 15, fee: 0, extraDays: 0, required: false, help: '' }
 
   return (
     <>
@@ -197,7 +197,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                   {(
                     [
                       ['simple', 'منتج بسيط'],
-                      ['variable', 'منتج بخيارات (مقاسات/ألوان/أعمار)'],
+                      ['variable', 'منتج بخيارات (أحجام/درجات ألوان)'],
                       ['bundle', 'باقة من عدة منتجات'],
                     ] as const
                   ).map(([t, l]) => (
@@ -239,7 +239,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
               <Field label="الوصف المختصر" hint="يظهر تحت اسم المنتج">
                 <textarea className="a-textarea" rows={2} maxLength={500} value={p.shortDescription || ''} onChange={(e) => set('shortDescription', e.target.value)} />
               </Field>
-              <Field label="الوصف التفصيلي" hint="يدعم: ## عنوان، - قائمة، **عريض**. لا تذكر خامات أو شهادات غير موثقة.">
+              <Field label="الوصف التفصيلي" hint="يدعم: ## عنوان، - قائمة، **عريض**. لا تذكر مكونات أو شهادات غير موثقة.">
                 <textarea className="a-textarea" rows={6} value={p.description || ''} onChange={(e) => set('description', e.target.value)} />
               </Field>
             </div>
@@ -272,15 +272,15 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
           </Card>
 
           {p.type === 'variable' && (
-            <Card title="الخيارات (المقاسات، الألوان، الأعمار)" hint="حتى 3 خيارات. لكل تركيبة رقم ومخزون وسعر مستقل عند الحاجة.">
+            <Card title="الخيارات (الأحجام، الدرجات، الألوان)" hint="حتى 3 خيارات. لكل تركيبة رقم ومخزون وسعر مستقل عند الحاجة.">
               <div className="a-form">
                 {options.map((o, i) => (
-                  <div key={i} className="a-card" style={{ background: '#fcfbfd' }}>
+                  <div key={i} className="a-card" style={{ background: '#fdfaf8' }}>
                     <div className="a-row">
                       <input className="a-input" style={{ maxWidth: 180 }} value={o.name} onChange={(e) => setOption(i, { name: e.target.value })} placeholder="اسم الخيار" aria-label="اسم الخيار" />
                       <select className="a-select" style={{ width: 'auto' }} value={o.kind} onChange={(e) => setOption(i, { kind: e.target.value as ProductOption['kind'] })} aria-label="نوع الخيار">
-                        <option value="size">مقاس / عمر (يظهر في فلتر المقاس)</option>
-                        <option value="color">لون (يظهر في فلتر اللون)</option>
+                        <option value="size">حجم (يظهر في فلتر الحجم)</option>
+                        <option value="color">لون أو درجة (يظهر في فلتر اللون)</option>
                         <option value="other">آخر</option>
                       </select>
                       <button type="button" className="a-icon-btn" aria-label="حذف الخيار" onClick={() => set('options', options.filter((_, k) => k !== i))}>
@@ -310,7 +310,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                             addValue(i)
                           }
                         }}
-                        placeholder={o.kind === 'color' ? 'مثل: وردي' : o.kind === 'size' ? 'مثل: 0-3 أشهر' : 'قيمة'}
+                        placeholder={o.kind === 'color' ? 'مثل: وردي' : o.kind === 'size' ? 'مثل: 50 مل' : 'قيمة'}
                       />
                       {o.kind === 'color' && <input type="color" value={newColor[i] || '#f4c6d0'} onChange={(e) => setNewColor({ ...newColor, [i]: e.target.value })} aria-label="لون العينة" />}
                       <button type="button" className="a-btn a-btn--soft a-btn--sm" onClick={() => addValue(i)}>
@@ -404,7 +404,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                           onChange={(e) => set('bundleItems', (p.bundleItems || []).map((x, k) => (k === i ? { ...x, variantId: e.target.value ? Number(e.target.value) : null } : x)))}
                           aria-label="الخيار"
                         >
-                          <option value="">يختار العميل المقاس/اللون</option>
+                          <option value="">يختار العميل الحجم/اللون</option>
                           {info.variants.map((v) => (
                             <option key={v.id} value={v.id}>
                               ثابت: {v.label}
@@ -439,10 +439,10 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
 
           <Card title="تفاصيل المنتج" hint="اترك أي حقل فارغاً إذا لم ينطبق — لن يظهر للعميل.">
             <div className="a-form a-form--2">
-              <Field label="الخامة">
+              <Field label="النوتات العطرية / المكونات">
                 <input className="a-input" value={p.material || ''} onChange={(e) => set('material', e.target.value)} />
               </Field>
-              <Field label="دليل المقاسات">
+              <Field label="دليل الاختيار">
                 <select className="a-select" value={p.sizeGuideId ?? ''} onChange={(e) => set('sizeGuideId', e.target.value ? Number(e.target.value) : null)}>
                   <option value="">بدون</option>
                   {refs.sizeGuides.map((g) => (
@@ -452,7 +452,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                   ))}
                 </select>
               </Field>
-              <Field label="تعليمات العناية والغسيل" className="a-span-2">
+              <Field label="طريقة الاستخدام والحفظ" className="a-span-2">
                 <textarea className="a-textarea" rows={2} value={p.careInstructions || ''} onChange={(e) => set('careInstructions', e.target.value)} />
               </Field>
               <Field label="عدد القطع">
@@ -466,7 +466,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                   <NumInput value={p.prepDaysMax} allowEmpty onChange={(v) => set('prepDaysMax', v)} />
                 </Field>
               </div>
-              <Field label="محتويات الطقم" className="a-span-2" hint="أضف كل قطعة في سطر">
+              <Field label="محتويات المجموعة" className="a-span-2" hint="أضف كل قطعة في سطر">
                 <div className="a-form" style={{ gap: 6 }}>
                   {(p.setContents || []).map((c, i) => (
                     <div key={i} className="a-row" style={{ flexWrap: 'nowrap' }}>
@@ -480,7 +480,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                     <input
                       className="a-input"
                       value={contentLine}
-                      placeholder="مثل: قبعة"
+                      placeholder="مثل: عينة عطر 5 مل"
                       onChange={(e) => setContentLine(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && contentLine.trim()) {
@@ -502,7 +502,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
           <Card title="التغليف والتخصيص">
             <div className="a-form">
               <Switch checked={p.giftWrapEligible !== false} onChange={(v) => set('giftWrapEligible', v)} label="يمكن تغليف هذا المنتج كهدية" />
-              <Switch checked={pers.enabled} onChange={(v) => set('personalization', { ...pers, enabled: v })} label="يدعم التخصيص (مثل كتابة اسم المولود)" />
+              <Switch checked={pers.enabled} onChange={(v) => set('personalization', { ...pers, enabled: v })} label="يدعم التخصيص (مثل كتابة اسم على العلبة)" />
               {pers.enabled && (
                 <div className="a-form a-form--3">
                   <Field label="عنوان الحقل">
@@ -591,7 +591,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
             </div>
           </Card>
 
-          <Card title="التصنيفات (العمر والمناسبة)">
+          <Card title="التصنيفات (الرائحة والمناسبة)">
             {refs.tagGroups.map((g) => (
               <div key={g.id} style={{ marginBottom: 10 }}>
                 <b className="small">{g.name}</b>

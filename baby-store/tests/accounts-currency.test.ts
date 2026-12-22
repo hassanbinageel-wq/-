@@ -1,4 +1,4 @@
-// اختبارات عملات العرض وحسابات العملاء وأدوار صور الشماعة
+// اختبارات عملات العرض وحسابات العملاء
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -13,8 +13,6 @@ type M = {
   currency: typeof import('../lib/server/currency')
   money: typeof import('../lib/shared/money')
   accounts: typeof import('../lib/server/customer-auth')
-  catalog: typeof import('../lib/server/catalog')
-  media: typeof import('../lib/server/media')
 }
 let m: M
 const actor = { id: 1, name: 'مختبر' }
@@ -32,11 +30,9 @@ before(async () => {
     currency: await import('../lib/server/currency'),
     money: await import('../lib/shared/money'),
     accounts: await import('../lib/server/customer-auth'),
-    catalog: await import('../lib/server/catalog'),
-    media: await import('../lib/server/media'),
   }
   await m.appearance.ensureAppearance()
-  productId = await m.products.saveProduct({ type: 'simple', name: 'بدلة قطنية', status: 'published', price: 12550, trackStock: false, manualAvailability: 'in_stock' }, actor)
+  productId = await m.products.saveProduct({ type: 'simple', name: 'عطر ورد', status: 'published', price: 12550, trackStock: false, manualAvailability: 'in_stock' }, actor)
   await m.db.db().prepare("INSERT INTO shipping_zones(name,country,cities,fee,free_shipping_eligible) VALUES('صنعاء','اليمن','[\"صنعاء\"]',?,1)").run(1500)
 })
 
@@ -123,33 +119,4 @@ test('حساب العميل: التسجيل والدخول وحفظ العنوا
   await m.accounts.adminResetAccountPassword(reg.account.id, 'newpass9')
   assert.equal(await m.accounts.accountFromToken(login.token), null)
   await m.accounts.loginAccount('967', '775700001', 'newpass9', '1.1.1.4')
-})
-
-test('صورة الشماعة الحقيقية تُعرض بدون رسم شماعة إضافية', async () => {
-  const sharp = (await import('sharp')).default
-  const png = await sharp({ create: { width: 40, height: 50, channels: 4, background: { r: 200, g: 180, b: 160, alpha: 1 } } }).png().toBuffer()
-  const img1 = await m.media.saveImage(png, { purpose: 'product' })
-  const img2 = await m.media.saveImage(png, { purpose: 'product' })
-  const id = await m.products.saveProduct(
-    { type: 'simple', name: 'فستان', status: 'published', price: 9000, trackStock: false, manualAvailability: 'in_stock', images: [{ mediaId: img1 }, { mediaId: img2, role: 'rail_photo' }] },
-    actor,
-  )
-  const card = await m.products.saveProduct(
-    { type: 'simple', name: 'قبعة', status: 'published', price: 3000, trackStock: false, manualAvailability: 'in_stock', images: [{ mediaId: img1 }] },
-    actor,
-  )
-  // صورة PNG بخلفية شفافة كصورة رئيسية عادية تُعامل كقطعة مفرغة (بدون إطار أبيض)
-  const clear = await sharp({ create: { width: 40, height: 50, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-    .composite([{ input: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="30"><ellipse cx="10" cy="15" rx="10" ry="15" fill="#c82828"/></svg>'), left: 10, top: 10 }])
-    .png()
-    .toBuffer()
-  const img3 = await m.media.saveImage(clear, { purpose: 'product' })
-  const cut = await m.products.saveProduct(
-    { type: 'simple', name: 'قميص', status: 'published', price: 3000, trackStock: false, manualAvailability: 'in_stock', images: [{ mediaId: img3 }] },
-    actor,
-  )
-  const items = await m.catalog.railItems([id, card, cut], 10)
-  assert.equal(items.find((x) => x.id === id)?.hanger, 'photo')
-  assert.equal(items.find((x) => x.id === card)?.hanger, 'card')
-  assert.equal(items.find((x) => x.id === cut)?.hanger, 'cutout')
 })

@@ -1,5 +1,6 @@
 'use client'
 
+import { Bloom } from '@/components/store/Deco'
 import Link from 'next/link'
 import { useState } from 'react'
 import { LogIn, Lock } from 'lucide-react'
@@ -41,7 +42,7 @@ export function LoginForm({ noUsers }: { noUsers: boolean }) {
         }}
       >
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '2.4rem' }}>☁️</div>
+          <Bloom size={52} strokeWidth={4} style={{ margin: '0 auto 0.6rem', display: 'block', color: '#541528' }} />
           <h1 style={{ fontSize: '1.3rem' }}>لوحة تحكم المتجر</h1>
           <p className="muted small">سجّل الدخول بحساب الموظف</p>
         </div>

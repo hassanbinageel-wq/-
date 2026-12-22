@@ -11,7 +11,7 @@ export function CategoriesManager({ initial, groups }: { initial: Cat[]; groups:
   const [edit, setEdit] = useState<Cat | null>(null)
   const { run } = useAction()
   const filters = [
-    { key: 'size', label: 'المقاس' },
+    { key: 'size', label: 'الحجم' },
     { key: 'color', label: 'اللون' },
     { key: 'price', label: 'السعر' },
     { key: 'stock', label: 'التوفر والعروض' },

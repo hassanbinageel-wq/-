@@ -1,64 +1,62 @@
+import { HOME_SECTION_TYPES } from './constants'
 import type { Appearance, HomeSection, ThemeColors } from './types'
 
+/**
+ * توزيع ألوان الهوية: نحو 60% عنابي (خلفية الصفحة والرأس والتذييل)، 30% أبيض (البطاقات والنماذج)،
+ * و10% شامبانيا فاتح (الأزرار على العنابي والتفاصيل). العنابي هادئ وغير مشبع ليكون مريحاً للعين.
+ */
 export const THEME_PRESETS: { key: string; name: string; colors: ThemeColors }[] = [
   {
-    key: 'powder',
-    name: 'وردي بودري',
+    key: 'burgundy',
+    name: 'عنابي زهر',
     colors: {
-      bg: '#FFF9F4', surface: '#FFFFFF', soft: '#FCEEF0', text: '#3A2E3F', muted: '#6B5E6E',
-      primary: '#A84B70', onPrimary: '#FFFFFF', accent: '#7DB3D6',
-      pink: '#F8DCE2', blue: '#DCEDF8', green: '#DDF0E4', yellow: '#FFF1CC', border: '#EEDFD8', sale: '#B23A48',
+      bg: '#541528', onBg: '#FFF8F3', onBgMuted: '#E2C6C3', surface: '#FFFFFF', soft: '#FAF3EE', text: '#35121C', muted: '#75565D',
+      primary: '#541528', onPrimary: '#FFFFFF', accent: '#EBD2BD',
+      pink: '#F6E3E1', blue: '#EFE9E6', green: '#E4EFE3', yellow: '#F8ECD8', border: '#EADCD5', sale: '#A3243F',
     },
   },
   {
-    key: 'sky',
-    name: 'أزرق سماوي',
+    key: 'burgundy-light',
+    name: 'أبيض بلمسة عنابية',
     colors: {
-      bg: '#F7FBFE', surface: '#FFFFFF', soft: '#E6F2FB', text: '#24384A', muted: '#55687A',
-      primary: '#2F6E9E', onPrimary: '#FFFFFF', accent: '#F2B8C6',
-      pink: '#FBE3E8', blue: '#D9EBF7', green: '#DFF1E7', yellow: '#FFF3CF', border: '#DCE8F1', sale: '#B33A4C',
+      bg: '#FFFBF8', onBg: '#35121C', onBgMuted: '#75565D', surface: '#FFFFFF', soft: '#F8EFEA', text: '#35121C', muted: '#75565D',
+      primary: '#541528', onPrimary: '#FFFFFF', accent: '#C99A7C',
+      pink: '#F6E3E1', blue: '#EFE9E6', green: '#E4EFE3', yellow: '#F8ECD8', border: '#EADCD5', sale: '#A3243F',
     },
   },
   {
-    key: 'mint',
-    name: 'أخضر نعناعي',
+    key: 'rosewood',
+    name: 'خشب الورد',
     colors: {
-      bg: '#F8FBF7', surface: '#FFFFFF', soft: '#E5F3EA', text: '#263A30', muted: '#56685D',
-      primary: '#2F7556', onPrimary: '#FFFFFF', accent: '#F3C6A5',
-      pink: '#FBE4E4', blue: '#DDEDF6', green: '#D8EEDF', yellow: '#FFF2CC', border: '#DDEBE1', sale: '#B23A48',
+      bg: '#6A3340', onBg: '#FFF8F5', onBgMuted: '#ECD3D2', surface: '#FFFFFF', soft: '#FBF2F0', text: '#3A1C24', muted: '#76585F',
+      primary: '#6A3340', onPrimary: '#FFFFFF', accent: '#F1D8CD',
+      pink: '#F8E4E3', blue: '#EFEAEA', green: '#E4EFE3', yellow: '#F8ECD8', border: '#ECDDDA', sale: '#A3243F',
     },
   },
   {
-    key: 'cream',
-    name: 'كريمي دافئ',
+    key: 'plum',
+    name: 'خوخي ليلي',
     colors: {
-      bg: '#FBF7F1', surface: '#FFFFFF', soft: '#F3EADF', text: '#3B342C', muted: '#665C52',
-      primary: '#7A5C43', onPrimary: '#FFFFFF', accent: '#C9B79C',
-      pink: '#F5E1DC', blue: '#DFE9EF', green: '#E3EDDF', yellow: '#FBF0D5', border: '#E8DDD0', sale: '#A63D40',
-    },
-  },
-  {
-    key: 'lilac',
-    name: 'ليلكي ناعم',
-    colors: {
-      bg: '#FBF9FD', surface: '#FFFFFF', soft: '#EFE9F8', text: '#352D45', muted: '#635A72',
-      primary: '#6B4E9B', onPrimary: '#FFFFFF', accent: '#F2C1D1',
-      pink: '#F9E2EA', blue: '#DFEAF7', green: '#E1F0E6', yellow: '#FFF2D2', border: '#E6DFF0', sale: '#B03A55',
+      bg: '#3B1B37', onBg: '#FCF7FB', onBgMuted: '#D9C2D5', surface: '#FFFFFF', soft: '#F8F2F7', text: '#2E162B', muted: '#6C566A',
+      primary: '#5A2A54', onPrimary: '#FFFFFF', accent: '#E8D0DD',
+      pink: '#F5E3EC', blue: '#EAE8F2', green: '#E4EFE3', yellow: '#F8EFDC', border: '#E8DCE6', sale: '#A3243F',
     },
   },
 ]
 
 export const COLOR_LABELS: Record<keyof ThemeColors, string> = {
-  bg: 'خلفية الصفحة',
+  bg: 'خلفية الصفحة (اللون الأساسي)',
+  onBg: 'النص على الخلفية',
+  onBgMuted: 'النص الثانوي على الخلفية',
   surface: 'خلفية البطاقات',
-  soft: 'خلفية ناعمة للأقسام',
-  text: 'لون النص',
-  muted: 'النص الثانوي',
-  primary: 'لون الأزرار الرئيسي',
+  soft: 'خلفية ناعمة داخل البطاقات',
+  text: 'النص داخل البطاقات',
+  muted: 'النص الثانوي داخل البطاقات',
+  primary: 'الأزرار داخل البطاقات',
   onPrimary: 'نص الأزرار',
-  accent: 'لون الزينة',
+  accent: 'اللون الفاتح (الأزرار على الخلفية والتفاصيل)',
   pink: 'وردي فاتح',
-  blue: 'سماوي فاتح',
+  blue: 'محايد فاتح',
   green: 'أخضر فاتح',
   yellow: 'أصفر فاتح',
   border: 'الحدود',
@@ -75,8 +73,8 @@ export const FONTS: { key: string; label: string; family: string }[] = [
 ]
 
 export const DEFAULT_LABELS: Record<string, string> = {
-  homeIntroTitle: 'ملابس وهدايا المواليد',
-  homeIntroText: 'نعومة البدايات · اطلبوا من المتجر وادفعوا بالتحويل',
+  homeIntroTitle: '',
+  homeIntroText: '',
   addToCart: 'أضف إلى السلة',
   outOfStock: 'غير متوفر حالياً',
   selectOptions: 'اختر الخيارات أولاً',
@@ -84,7 +82,7 @@ export const DEFAULT_LABELS: Record<string, string> = {
   continueShopping: 'متابعة التسوق',
   viewAll: 'عرض الكل',
   askWhatsapp: 'اسأل عن المنتج عبر واتساب',
-  emptyCart: 'سلتك فارغة… لنملأها بأشياء صغيرة لطيفة',
+  emptyCart: 'سلتك فارغة… ابدأ بعطر تحبه',
   emptyFavorites: 'لم تضف أي منتج إلى المفضلة بعد',
   searchPlaceholder: 'ابحث باسم المنتج أو رقمه…',
   sendWhatsappOrder: 'إرسال الطلب والسند عبر واتساب',
@@ -96,7 +94,7 @@ export const DEFAULT_LABELS: Record<string, string> = {
 }
 
 export const LABEL_NAMES: Record<string, string> = {
-  homeIntroTitle: 'عنوان الصفحة الرئيسية (أول ما يراه الزائر)',
+  homeIntroTitle: 'عنوان إضافي أعلى الرئيسية (اختياري)',
   homeIntroText: 'السطر تحت عنوان الصفحة الرئيسية',
   addToCart: 'زر الإضافة للسلة',
   outOfStock: 'نص عدم التوفر',
@@ -140,27 +138,26 @@ export function newSection(type: HomeSection['type'], partial: Partial<HomeSecti
 
 export function defaultAppearance(): Appearance {
   return {
-    brand: { name: 'غيمة', tagline: 'كل ما يحتاجه مولودك بلمسة ناعمة', logoId: null, faviconId: null },
+    brand: { name: 'زهر', tagline: 'عطور ومستحضرات تجميل مختارة بعناية', logoId: null, faviconId: null },
     theme: {
-      preset: 'powder',
+      preset: 'burgundy',
       colors: { ...THEME_PRESETS[0].colors },
-      radius: 18,
-      fontBody: 'custom',
-      fontHeading: 'custom',
+      radius: 14,
+      fontBody: 'ibm-plex',
+      fontHeading: 'ibm-plex',
       customFontId: null,
-      customFontName: 'DIN Next LT Arabic',
+      customFontName: '',
       baseSize: 16,
       decorations: true,
-      hangerImageId: null,
     },
     announcement: {
       enabled: true,
       items: [
         { label: 'الدفع بالتحويل وإرسال السند عبر واتساب بخطوات بسيطة', href: '/pages/how-to-order' },
-        { label: 'تغليف هدايا ورسالة إهداء عند الطلب', href: '/products?type=bundle' },
+        { label: 'أطقم هدايا مع تغليف ورسالة إهداء', href: '/products?type=bundle' },
       ],
-      bg: '#3A2E3F',
-      fg: '#FFFFFF',
+      bg: '#EBD2BD',
+      fg: '#541528',
       startsAt: null,
       endsAt: null,
     },
@@ -168,35 +165,38 @@ export function defaultAppearance(): Appearance {
       menu: [
         { label: 'الرئيسية', href: '/' },
         { label: 'جميع المنتجات', href: '/products' },
-        { label: 'باقات الهدايا', href: '/products?type=bundle' },
+        { label: 'العطور النسائية', href: '/category/women-perfumes' },
+        { label: 'العطور الرجالية', href: '/category/men-perfumes' },
+        { label: 'المكياج', href: '/category/makeup' },
+        { label: 'العناية', href: '/category/skincare' },
+        { label: 'أطقم الهدايا', href: '/products?type=bundle' },
         { label: 'العروض', href: '/products?sale=1' },
         { label: 'تتبع طلبك', href: '/track' },
       ],
     },
     home: {
       sections: [
-        newSection('rail', { id: 'rail', title: 'على الشماعة', subtitle: 'قطع ناعمة لأجمل البدايات', limit: 10, buttonText: 'تسوق كل المنتجات', buttonLink: '/products' }),
         newSection('hero', {
           id: 'hero',
           banners: [
             {
-              id: 'b1', enabled: true, title: 'أهلاً بالصغير القادم', text: 'ملابس وأطقم وهدايا ناعمة لأجمل البدايات',
+              id: 'b1', enabled: true, title: 'عطرٌ يشبهك', text: 'عطور ومستحضرات تجميل مختارة بعناية، تصلك أينما كنت',
               buttonText: 'تسوق الآن', link: '/products', imageDesktopId: null, imageMobileId: null, align: 'start', tone: 'dark',
               startsAt: null, endsAt: null,
             },
             {
-              id: 'b2', enabled: true, title: 'باقات هدايا جاهزة', text: 'اختر الباقة وأضف رسالة إهداء وتغليفاً أنيقاً',
-              buttonText: 'شاهد الباقات', link: '/products?type=bundle', imageDesktopId: null, imageMobileId: null, align: 'start', tone: 'dark',
+              id: 'b2', enabled: true, title: 'هدية لا تُنسى', text: 'أطقم جاهزة مع تغليف أنيق ورسالة إهداء بكلماتك',
+              buttonText: 'شاهد الأطقم', link: '/products?type=bundle', imageDesktopId: null, imageMobileId: null, align: 'start', tone: 'dark',
               startsAt: null, endsAt: null,
             },
           ],
         }),
-        newSection('categories', { id: 'cats', title: 'تسوق حسب القسم', subtitle: 'كل ما يحتاجه المولود في مكان واحد', layout: 'grid' }),
-        newSection('tag_group', { id: 'age', title: 'تسوق حسب العمر', layout: 'carousel' }),
+        newSection('categories', { id: 'cats', title: 'تسوّق حسب القسم', subtitle: 'عطور ومكياج وعناية في مكان واحد', layout: 'grid' }),
+        newSection('tag_group', { id: 'notes', title: 'اختر حسب الرائحة', subtitle: 'ابدأ من النوتة الأقرب إليك', layout: 'carousel' }),
         newSection('new', { id: 'new', title: 'وصل حديثاً', subtitle: 'أحدث ما أضفناه للمتجر', buttonText: 'عرض الكل', buttonLink: '/products?sort=newest' }),
-        newSection('bundles', { id: 'bundles', title: 'باقات الهدايا', subtitle: 'هدايا مكتملة بسعر خاص', buttonText: 'كل الباقات', buttonLink: '/products?type=bundle' }),
-        newSection('tag_group', { id: 'occasion', title: 'هدايا لكل مناسبة', layout: 'carousel' }),
-        newSection('offers', { id: 'offers', title: 'عروض لطيفة', buttonText: 'كل العروض', buttonLink: '/products?sale=1' }),
+        newSection('bundles', { id: 'bundles', title: 'أطقم الهدايا', subtitle: 'هدايا مكتملة بسعر خاص', buttonText: 'كل الأطقم', buttonLink: '/products?type=bundle' }),
+        newSection('tag_group', { id: 'occasion', title: 'لكل مناسبة', layout: 'carousel' }),
+        newSection('offers', { id: 'offers', title: 'العروض', buttonText: 'كل العروض', buttonLink: '/products?sale=1' }),
         newSection('featured', { id: 'featured', title: 'اخترنا لك', subtitle: 'منتجات نحبها ونرشحها' }),
         newSection('features', {
           id: 'features',
@@ -213,13 +213,13 @@ export function defaultAppearance(): Appearance {
     productCard: { aspect: '4/5', fit: 'cover', hoverSecondImage: true, quickView: true, columnsMobile: 2, columnsDesktop: 4 },
     labels: { ...DEFAULT_LABELS },
     footer: {
-      about: 'متجر متخصص في ملابس المواليد وأطقمهم وإكسسواراتهم وهداياهم، نختار كل قطعة بعناية لتليق بأجمل البدايات.',
+      about: 'زهر متجر للعطور ومستحضرات التجميل، نختار كل منتج بعناية ونوصله إليك.',
       columns: [
         {
           title: 'تسوق',
           links: [
             { label: 'جميع المنتجات', href: '/products' },
-            { label: 'باقات الهدايا', href: '/products?type=bundle' },
+            { label: 'أطقم الهدايا', href: '/products?type=bundle' },
             { label: 'العروض', href: '/products?sale=1' },
             { label: 'المفضلة', href: '/favorites' },
           ],
@@ -253,12 +253,15 @@ export function defaultAppearance(): Appearance {
 export function normalizeAppearance(input: unknown): Appearance {
   const d = defaultAppearance()
   const a = (input && typeof input === 'object' ? input : {}) as Partial<Appearance>
+  const saved = a.theme?.colors as Partial<ThemeColors> | undefined
+  // نسخ محفوظة قبل إضافة ألوان النص على الخلفية: كانت الخلفية تستخدم لون النص العادي
+  const legacy = saved?.text && !saved.onBg ? { onBg: saved.text, onBgMuted: saved.muted || saved.text } : {}
   return {
     brand: { ...d.brand, ...(a.brand || {}) },
-    theme: { ...d.theme, ...(a.theme || {}), colors: { ...d.theme.colors, ...(a.theme?.colors || {}) } },
+    theme: { ...d.theme, ...(a.theme || {}), colors: { ...d.theme.colors, ...legacy, ...(saved || {}) } },
     announcement: { ...d.announcement, ...(a.announcement || {}) },
     header: { ...d.header, ...(a.header || {}) },
-    home: { sections: (a.home?.sections || d.home.sections).map((s) => ({ ...newSection(s.type), ...s })) },
+    home: { sections: (a.home?.sections || d.home.sections).filter((s) => s.type in HOME_SECTION_TYPES).map((s) => ({ ...newSection(s.type), ...s })) },
     productCard: { ...d.productCard, ...(a.productCard || {}) },
     labels: { ...d.labels, ...(a.labels || {}) },
     footer: {
@@ -288,6 +291,9 @@ export function contrastRatio(a: string, b: string): number {
   const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1]
   return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100
 }
+
+/** هل الخلفية داكنة؟ (تحدد لون الشعار والأزرار فوقها) */
+export const isDark = (hex: string) => luminance(hex) < 0.25
 
 export function isScheduledActive(startsAt: string | null | undefined, endsAt: string | null | undefined, now = new Date()): boolean {
   if (startsAt && new Date(startsAt) > now) return false

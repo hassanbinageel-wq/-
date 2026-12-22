@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { listProducts, type ListFilters } from '@/lib/server/catalog'
 import { visibleCategories } from '@/lib/server/storefront'
 import { ActiveFilters, FilterSidebar, LoadMore, Toolbar } from './Filters'
-import { EmptyIllustration, Star } from './Deco'
+import { EmptyIllustration, Bloom } from './Deco'
 
 type SP = Record<string, string | string[] | undefined>
 
@@ -47,7 +47,7 @@ export async function Listing({
           ))}
         </nav>
         <h1 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Star size={22} style={{ color: 'var(--c-accent)' }} /> {title}
+          <Bloom size={26} style={{ color: 'var(--c-accent)' }} /> {title}
         </h1>
         {description && <p>{description}</p>}
       </div>

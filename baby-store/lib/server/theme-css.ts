@@ -1,5 +1,5 @@
 import type { Appearance } from '../shared/types'
-import { FONTS } from '../shared/theme'
+import { FONTS, contrastRatio, isDark } from '../shared/theme'
 import { getMedia } from './media'
 
 const ARABIC_RANGE =
@@ -17,7 +17,7 @@ const BUNDLED: Record<string, { family: string; file: string }> = {
 function bundledFace(key: string): string {
   const f = BUNDLED[key]
   if (!f) return ''
-  return [400, 700]
+  return (key === 'ibm-plex' ? [400, 500, 700] : [400, 700])
     .flatMap((w) => [
       `@font-face{font-family:'${f.family}';font-style:normal;font-weight:${w};font-display:swap;src:url(/fonts/${f.file}-arabic-${w}-normal.woff2) format('woff2');unicode-range:${ARABIC_RANGE}}`,
       `@font-face{font-family:'${f.family}';font-style:normal;font-weight:${w};font-display:swap;src:url(/fonts/${f.file}-latin-${w}-normal.woff2) format('woff2');unicode-range:${LATIN_RANGE}}`,
@@ -29,15 +29,15 @@ const safeName = (s: string) => (s || '').replace(/[^\p{L}\p{N} _-]/gu, '').slic
 const HEX = /^#[0-9a-fA-F]{3,8}$/
 
 function familyOf(key: string, a: Appearance): string {
-  if (key === 'custom') return `'StoreCustomFont', '${safeName(a.theme.customFontName)}', 'Tajawal'`
+  if (key === 'custom') return `'StoreCustomFont', '${safeName(a.theme.customFontName)}', 'IBM Plex Sans Arabic'`
   if (key === 'system') return 'system-ui'
-  return `'${FONTS.find((f) => f.key === key)?.family || 'Tajawal'}'`
+  return `'${FONTS.find((f) => f.key === key)?.family || 'IBM Plex Sans Arabic'}'`
 }
 
 /** CSS للهوية: الخطوط والألوان (تُضمن داخل <style> في رأس الصفحة) */
 export async function themeCss(a: Appearance): Promise<string> {
   const parts: string[] = []
-  const used = new Set([a.theme.fontBody, a.theme.fontHeading, 'tajawal'])
+  const used = new Set([a.theme.fontBody, a.theme.fontHeading, 'ibm-plex'])
   for (const k of used) if (BUNDLED[k]) parts.push(bundledFace(k))
   if (used.has('custom')) {
     const m = await getMedia(a.theme.customFontId)
@@ -48,15 +48,23 @@ export async function themeCss(a: Appearance): Promise<string> {
   }
   const raw = a.theme.colors
   const c = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, HEX.test(v) ? v : '#888888'])) as typeof raw
-  const headingCustom = a.theme.fontHeading === 'custom'
+  const medium = a.theme.fontHeading === 'custom' || a.theme.fontHeading === 'ibm-plex'
+  // على خلفية داكنة يصبح اللون الفاتح لون الأزرار والروابط، وداخل البطاقات البيضاء يبقى اللون الأساسي
+  const dark = isDark(c.bg)
+  const onAccent = contrastRatio(c.bg, c.accent) >= 4.5 ? c.bg : c.text
+  const ground = dark
+    ? { primary: c.accent, onPrimary: onAccent, sale: c.accent }
+    : { primary: c.primary, onPrimary: c.onPrimary, sale: c.sale }
   parts.push(`:root{
-  --c-bg:${c.bg};--c-surface:${c.surface};--c-soft:${c.soft};--c-text:${c.text};--c-muted:${c.muted};
-  --c-primary:${c.primary};--c-on-primary:${c.onPrimary};--c-accent:${c.accent};
-  --c-pink:${c.pink};--c-blue:${c.blue};--c-green:${c.green};--c-yellow:${c.yellow};--c-border:${c.border};--c-sale:${c.sale};
+  --c-bg:${c.bg};--c-surface:${c.surface};--c-accent:${c.accent};--c-on-accent:${onAccent};
+  --c-pink:${c.pink};--c-blue:${c.blue};--c-green:${c.green};--c-yellow:${c.yellow};
+  --s-soft:${c.soft};--s-text:${c.text};--s-muted:${c.muted};--s-primary:${c.primary};--s-on-primary:${c.onPrimary};--s-border:${c.border};--s-sale:${c.sale};
+  --g-soft:color-mix(in srgb,${c.bg} 88%,${c.onBg});--g-text:${c.onBg};--g-muted:${c.onBgMuted};--g-primary:${ground.primary};--g-on-primary:${ground.onPrimary};--g-border:color-mix(in srgb,${c.accent} 32%,${c.bg});--g-sale:${ground.sale};
+  --c-deep:${dark ? `color-mix(in srgb,${c.bg} 82%,#000)` : c.soft};
   --radius:${Math.max(0, Math.min(32, a.theme.radius))}px;
   --font-body:${familyOf(a.theme.fontBody, a)}, system-ui, sans-serif;
   --font-heading:${familyOf(a.theme.fontHeading, a)}, system-ui, sans-serif;
-  --heading-weight:${headingCustom ? 500 : 700};
+  --heading-weight:${medium ? 500 : 700};
   --base-size:${Math.max(14, Math.min(19, a.theme.baseSize))}px;
   --card-aspect:${a.productCard.aspect};--card-fit:${a.productCard.fit};
   --cols-m:${a.productCard.columnsMobile};--cols-d:${a.productCard.columnsDesktop};
@@ -66,18 +74,18 @@ export async function themeCss(a: Appearance): Promise<string> {
 
 /** خطوط لوحة التحكم (ثابتة) */
 export function adminFontCss(): string {
-  return bundledFace('tajawal')
+  return bundledFace('ibm-plex')
 }
 
 /** ملفات الخط العربي الأساسية للتحميل المسبق: تقلّل تبدّل الخط بعد ظهور الصفحة (وما يسببه من تحرك العناصر) */
 export function fontPreloads(a: Appearance): string[] {
   const out = new Set<string>()
   for (const k of [a.theme.fontBody, a.theme.fontHeading]) {
-    // خط مخصص أو غير مضمّن: Tajawal هو البديل في سلسلة الخطوط
-    const f = BUNDLED[k] || (k === 'system' ? null : BUNDLED.tajawal)
+    // خط مخصص أو غير مضمّن: IBM Plex هو البديل في سلسلة الخطوط
+    const f = BUNDLED[k] || (k === 'system' ? null : BUNDLED['ibm-plex'])
     if (!f) continue
     out.add(`/fonts/${f.file}-arabic-400-normal.woff2`)
-    out.add(`/fonts/${f.file}-arabic-700-normal.woff2`)
+    out.add(`/fonts/${f.file}-arabic-${f.file.startsWith('ibm') ? 500 : 700}-normal.woff2`)
   }
   return [...out]
 }

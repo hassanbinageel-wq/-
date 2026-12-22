@@ -92,6 +92,9 @@ export type ThemeColors = {
   soft: string
   text: string
   muted: string
+  /** نص فوق خلفية الصفحة مباشرة (خارج البطاقات) */
+  onBg: string
+  onBgMuted: string
   primary: string
   onPrimary: string
   accent: string
@@ -156,8 +159,6 @@ export type Appearance = {
     customFontName: string
     baseSize: number
     decorations: boolean
-    /** صورة شماعة مرفوعة (PNG شفاف) تُستخدم في قسم «على الشماعة» بدل الشماعة المرسومة */
-    hangerImageId: number | null
   }
   announcement: {
     enabled: boolean
@@ -203,27 +204,8 @@ export type Personalization = {
 
 export type ImageRef = { id: number; url: string; srcset: string; w: number | null; h: number | null; alt: string; optionValue: string | null }
 
-/**
- * دور الصورة: عادية، أو صورة الشماعة المفرغة (خلفية شفافة بدون شماعة، نرسم لها شماعة خشبية ولا تظهر في المعرض)،
- * أو صورة حقيقية للقطعة معلقة على شماعتها (تُعرض كما هي)، أو صورة الخلف (تظهر في معرض المنتج فقط)
- */
+/** أدوار صور من إصدار سابق: محفوظة لتوافق البيانات، والصور ذات الدور rail لا تظهر في المتجر */
 export type ImageRole = 'rail' | 'rail_photo' | 'back' | null
-
-/** عنصر في قسم «على الشماعة» */
-export type RailItem = {
-  id: number
-  slug: string
-  name: string
-  subtitle: string
-  price: number
-  compareAt: number | null
-  priceFrom: boolean
-  available: boolean
-  front: ImageRef
-  /** cutout: صورة مفرغة نرسم لها شماعة بكتفين، photo: صورة فيها الشماعة الحقيقية، card: صورة عادية تُعلق بمشبكين */
-  hanger: 'cutout' | 'photo' | 'card'
-  isDemo: boolean
-}
 
 export type ProductCard = {
   id: number

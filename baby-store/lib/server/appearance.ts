@@ -8,12 +8,20 @@ type Row = { id: number; status: string; data: string; note: string | null; crea
 type CacheShape = { __appearancePublished?: Appearance }
 const g = globalThis as unknown as CacheShape
 
+/** المظهر الافتراضي مع ربط أقسام «تسوق حسب» بمجموعات التصنيف الموجودة (بالرابط المختصر) */
+export async function defaultAppearanceForStore(): Promise<Appearance> {
+  const a = defaultAppearance()
+  const groups = await db().prepare('SELECT id, slug FROM tag_groups').all<{ id: number; slug: string }>()
+  for (const s of a.home.sections) if (s.type === 'tag_group') s.tagGroupId = groups.find((x) => x.slug === s.id)?.id ?? null
+  return a
+}
+
 export async function ensureAppearance() {
   const d = db()
   const pub = await d.prepare("SELECT id FROM appearance_versions WHERE status='published' LIMIT 1").get()
   if (!pub) {
     await d.prepare("INSERT INTO appearance_versions(status,data,note,published_at) VALUES('published',?,?,datetime('now'))").run(
-      JSON.stringify(defaultAppearance()),
+      JSON.stringify(await defaultAppearanceForStore()),
       'الإعداد الافتراضي',
     )
   }

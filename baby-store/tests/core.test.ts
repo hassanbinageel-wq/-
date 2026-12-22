@@ -35,27 +35,27 @@ before(async () => {
   }
   await m.appearance.ensureAppearance()
   const d = m.db.db()
-  const cat = Number((await d.prepare("INSERT INTO categories(name,slug) VALUES('ملابس (اختبار)','t-clothes')").run()).lastInsertRowid)
+  const cat = Number((await d.prepare("INSERT INTO categories(name,slug) VALUES('عطور (اختبار)','t-perfumes')").run()).lastInsertRowid)
   const cat2 = Number((await d.prepare("INSERT INTO categories(name,slug) VALUES('هدايا (اختبار)','t-gifts')").run()).lastInsertRowid)
   ids.cat = cat
   ids.cat2 = cat2
-  ids.simple = await m.products.saveProduct({ type: 'simple', name: 'جوارب', status: 'published', price: Y(1000), trackStock: true, stock: 5, categoryId: cat }, actor)
-  ids.sale = await m.products.saveProduct({ type: 'simple', name: 'دبدوب', status: 'published', price: Y(4000), salePrice: Y(3000), trackStock: true, stock: 3, categoryId: cat2 }, actor)
+  ids.simple = await m.products.saveProduct({ type: 'simple', name: 'كريم', status: 'published', price: Y(1000), trackStock: true, stock: 5, categoryId: cat }, actor)
+  ids.sale = await m.products.saveProduct({ type: 'simple', name: 'بخاخ', status: 'published', price: Y(4000), salePrice: Y(3000), trackStock: true, stock: 3, categoryId: cat2 }, actor)
   ids.variable = await m.products.saveProduct(
       {
-        type: 'variable', name: 'بدلة', status: 'published', price: Y(3500), trackStock: true, categoryId: cat,
-        options: [{ name: 'المقاس', kind: 'size', values: [{ value: 'S' }, { value: 'M' }] }, { name: 'اللون', kind: 'color', values: [{ value: 'وردي', color: '#f4c6d0' }] }],
+        type: 'variable', name: 'عطر', status: 'published', price: Y(3500), trackStock: true, categoryId: cat,
+        options: [{ name: 'الحجم', kind: 'size', values: [{ value: '50 مل' }, { value: '100 مل' }] }, { name: 'اللون', kind: 'color', values: [{ value: 'وردي', color: '#f4c6d0' }] }],
         variants: [
-          { options: ['S', 'وردي'], stock: 2, active: true },
-          { options: ['M', 'وردي'], stock: 1, active: true, price: Y(4000) },
+          { options: ['50 مل', 'وردي'], stock: 2, active: true },
+          { options: ['100 مل', 'وردي'], stock: 1, active: true, price: Y(4000) },
         ],
       },
       actor,
     )
   ids.pers = await m.products.saveProduct(
       {
-        type: 'simple', name: 'مريلة', status: 'published', price: Y(2000), trackStock: true, stock: 10, categoryId: cat,
-        personalization: { enabled: true, label: 'اسم المولود', placeholder: '', maxLength: 8, fee: Y(500), extraDays: 2, required: false, help: '' },
+        type: 'simple', name: 'علبة عطر', status: 'published', price: Y(2000), trackStock: true, stock: 10, categoryId: cat,
+        personalization: { enabled: true, label: 'الاسم على العلبة', placeholder: '', maxLength: 8, fee: Y(500), extraDays: 2, required: false, help: '' },
         prepDaysMin: 1, prepDaysMax: 2,
       },
       actor,
@@ -110,7 +110,7 @@ test('حساب السعر والتخفيض والشحن', async () => {
 test('المنتج متعدد الخيارات يتطلب اختيار الخيار وسعر الخيار المستقل', async () => {
   const q1 = await m.pricing.computeQuote({ lines: [line(ids.variable, 1)] })
   assert.equal(q1.lines[0].ok, false)
-  const q2 = await m.pricing.computeQuote({ lines: [line(ids.variable, 1, { variantId: await variantId('M') })] })
+  const q2 = await m.pricing.computeQuote({ lines: [line(ids.variable, 1, { variantId: await variantId('100 مل') })] })
   assert.equal(q2.lines[0].ok, true)
   assert.equal(q2.lines[0].unitPrice, Y(4000))
 })
@@ -121,7 +121,7 @@ test('منع طلب كمية أكبر من المتاح، وتجميع المخ�
   assert.equal(q.lines[0].maxQty, 5)
   // الباقة تستهلك 2 جوارب لكل باقة + 1 بدلة S
   const q2 = await m.pricing.computeQuote({
-      lines: [line(ids.simple, 2), line(ids.bundle, 2, { bundle: [{ itemId: (await m.catalog.getBundleItems(ids.bundle))[0].id, variantId: await variantId('S') }] })],
+      lines: [line(ids.simple, 2), line(ids.bundle, 2, { bundle: [{ itemId: (await m.catalog.getBundleItems(ids.bundle))[0].id, variantId: await variantId('50 مل') }] })],
     })
   assert.equal(q2.lines[0].ok, true)
   assert.equal(q2.lines[1].ok, false, 'الباقة الثانية تحتاج 4 جوارب والمتبقي 3')
@@ -178,7 +178,7 @@ test('إنشاء الطلب: حجز المخزون ومنع التكرار بم�
   assert.equal(o.payment_status, 'awaiting_transfer')
   assert.equal(o.stock_state, 'reserved')
   assert.ok(o.token.length >= 30, 'رمز متابعة طويل يصعب تخمينه')
-  assert.match(o.number, /^GH-\d+$/)
+  assert.match(o.number, /^ZR-\d+$/)
 })
 
 test('رفض الطلب إذا تغير الإجمالي عن المعروض للعميل', async () => {
@@ -188,7 +188,7 @@ test('رفض الطلب إذا تغير الإجمالي عن المعروض ل�
 })
 
 test('منع البيع الزائد عند الطلبات المتتالية على آخر قطعة', async () => {
-  const vid = await variantId('M')
+  const vid = await variantId('100 مل')
   assert.equal(await vStock(vid), 1)
   const a = await orderInput([line(ids.variable, 1, { variantId: vid })], { customer: customer('775000222') })
   const b = await orderInput([line(ids.variable, 1, { variantId: vid })], { customer: customer('775000333') })
@@ -226,7 +226,7 @@ test('المرتجعات تعيد المخزون بحد أقصى الكمية ا
   const r = await m.orders.createOrder(await orderInput([line(ids.pers, 2)], { customer: customer('775000555') }), { ipHash: 'x' })
   await m.orders.updateOrderStatus(r.id, 'completed', actor)
   const item = (await m.orders.getOrderItems(r.id))[0]
-  await m.orders.recordReturn(r.id, [{ orderItemId: item.id, qty: 1 }], true, 'مقاس غير مناسب', actor)
+  await m.orders.recordReturn(r.id, [{ orderItemId: item.id, qty: 1 }], true, 'حجم غير مناسب', actor)
   assert.equal(await stockOf(ids.pers), before - 1)
   await assert.rejects(async () => m.orders.recordReturn(r.id, [{ orderItemId: item.id, qty: 2 }], true, '', actor))
   await m.orders.recordReturn(r.id, [{ orderItemId: item.id, qty: 1 }], true, '', actor)
@@ -257,7 +257,7 @@ test('رسالة واتساب: الرقم الصحيح والحقول المطل
   const r = await m.orders.createOrder(
       await orderInput([line(ids.pers, 1, { personalization: 'ليان' })], {
         customer: { ...customer('775300001'), notes: 'اتصلوا قبل التوصيل' },
-        gift: { isGift: true, wrapId: 1, message: 'مبروك المولود', hidePrices: true, toRecipient: false },
+        gift: { isGift: true, wrapId: 1, message: 'كل عام وأنت بخير', hidePrices: true, toRecipient: false },
       }),
       { ipHash: 'x' },
     )
@@ -266,7 +266,7 @@ test('رسالة واتساب: الرقم الصحيح والحقول المطل
   assert.equal(link.number, '967775038900')
   assert.ok(link.url.startsWith('https://wa.me/967775038900?text='))
   const t = link.text
-  for (const s of ['طلب جديد من متجر', 'رقم الطلب:', 'بيانات العميل', 'المنتجات', 'التخصيص:', 'ملخص الحساب', 'الإجمالي المطلوب:', 'رسالة الإهداء: مبروك المولود', 'يرجى إرفاق سند التحويل']) {
+  for (const s of ['طلب جديد من متجر', 'رقم الطلب:', 'بيانات العميل', 'المنتجات', 'التخصيص:', 'ملخص الحساب', 'الإجمالي المطلوب:', 'رسالة الإهداء: كل عام وأنت بخير', 'يرجى إرفاق سند التحويل']) {
     assert.ok(t.includes(s), `الرسالة تتضمن: ${s}`)
   }
   assert.ok(!/تم الدفع|تمت مراجعة/.test(t))
@@ -296,8 +296,8 @@ test('نسخ المنتج ينشئ رقماً جديداً وحالة مسودة
 test('البحث بالاسم والرقم مع توحيد الحروف العربية', async () => {
   const sku = (await m.catalog.getProductRow(ids.sale))!.sku
   assert.equal((await m.catalog.listProducts({ q: sku })).items[0]?.id, ids.sale)
-  assert.ok((await m.catalog.listProducts({ q: 'دبدوب' })).items.some((p) => p.id === ids.sale))
+  assert.ok((await m.catalog.listProducts({ q: 'بخاخ' })).items.some((p) => p.id === ids.sale))
   const f = await m.catalog.listProducts({ categoryId: ids.cat })
-  assert.ok(f.facets.sizes.includes('S'))
+  assert.ok(f.facets.sizes.includes('50 مل'))
   assert.ok(f.facets.colors.some((c) => c.value === 'وردي'))
 })

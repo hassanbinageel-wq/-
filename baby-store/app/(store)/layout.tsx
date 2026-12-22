@@ -7,7 +7,7 @@ import { Header } from '@/components/store/Header'
 import { Footer } from '@/components/store/Footer'
 import { CartDrawer } from '@/components/store/CartDrawer'
 import { QuickView } from '@/components/store/ProductMain'
-import { SkyDecor, WhatsAppIcon, LogoMark } from '@/components/store/Deco'
+import { BloomDecor, WhatsAppIcon, LogoMark } from '@/components/store/Deco'
 import { waLink } from '@/lib/shared/phone'
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
@@ -25,7 +25,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         {fonts}
       <style dangerouslySetInnerHTML={{ __html: css }} />
         <main className="maintenance">
-          <SkyDecor enabled />
+          <BloomDecor enabled />
           <div className="card stack">
             <div style={{ display: 'grid', placeItems: 'center' }}>
               <LogoMark size={64} />
@@ -41,6 +41,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     )
   }
 
+  const logo = await logoUrl(a)
   const cats = (await visibleCategories()).map((c) => ({ name: c.name, slug: c.slug }))
   return (
     <>
@@ -52,14 +53,14 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         </a>
         <Header
           name={a.brand.name}
-          logoUrl={await logoUrl(a)}
+          logoUrl={logo}
           menu={a.header.menu}
           categories={cats}
           announcement={announcementFor(a)}
           whatsappUrl={waLink(wa, `مرحباً ${a.brand.name}،`)}
         />
         <main id="main">{children}</main>
-        <Footer a={a} store={await getSetting('store')} whatsapp={wa} />
+        <Footer a={a} store={await getSetting('store')} whatsapp={wa} logoUrl={logo} />
         <CartDrawer />
         <QuickView />
         {ctx.preview && (

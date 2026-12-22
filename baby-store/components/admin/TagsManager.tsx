@@ -14,7 +14,7 @@ export function TagsManager({ groups }: { groups: Group[] }) {
   const [order, setOrder] = useState<Record<number, Tag[]>>(() => Object.fromEntries(groups.map((x) => [x.id, x.tags])))
   return (
     <>
-      <PageHead title="التسوق حسب العمر والمناسبة" subtitle="مجموعات تصنيف تظهر كفلاتر وكأقسام «تسوق حسب» في الرئيسية. أضف أي تصنيف تحتاجه.">
+      <PageHead title="التسوق حسب الرائحة والمناسبة" subtitle="مجموعات تصنيف تظهر كفلاتر وكأقسام «تسوق حسب» في الرئيسية. أضف أي تصنيف تحتاجه.">
         <button type="button" className="a-btn" onClick={() => setG({ name: '', kind: 'custom', showInFilters: true })}>
           <Plus size={16} /> مجموعة جديدة
         </button>
@@ -24,7 +24,7 @@ export function TagsManager({ groups }: { groups: Group[] }) {
           <section key={gr.id} className="a-card">
             <div className="a-row a-row--between" style={{ marginBottom: 10 }}>
               <h2 style={{ margin: 0 }}>
-                {gr.name} <span className="a-badge">{gr.kind === 'age' ? 'العمر' : gr.kind === 'occasion' ? 'مناسبة' : 'مخصص'}</span>
+                {gr.name} <span className="a-badge">{gr.kind === 'occasion' ? 'مناسبة' : 'مخصص'}</span>
                 {!gr.showInFilters && <span className="a-badge">لا يظهر في الفلاتر</span>}
               </h2>
               <div className="a-row" style={{ gap: 2 }}>
@@ -72,11 +72,10 @@ export function TagsManager({ groups }: { groups: Group[] }) {
         <Modal title={g.id ? 'تعديل المجموعة' : 'مجموعة جديدة'} onClose={() => setG(null)}>
           <div className="a-form">
             <Field label="الاسم">
-              <input className="a-input" value={g.name || ''} onChange={(e) => setG({ ...g, name: e.target.value })} placeholder="مثل: المناسبة، الموسم، مناسب لـ" />
+              <input className="a-input" value={g.name || ''} onChange={(e) => setG({ ...g, name: e.target.value })} placeholder="مثل: العائلة العطرية، المناسبة، نوع البشرة" />
             </Field>
             <Field label="النوع">
               <select className="a-select" value={g.kind} onChange={(e) => setG({ ...g, kind: e.target.value as Group['kind'] })}>
-                <option value="age">العمر</option>
                 <option value="occasion">المناسبة</option>
                 <option value="custom">مخصص</option>
               </select>

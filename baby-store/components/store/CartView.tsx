@@ -115,7 +115,7 @@ export function CartView() {
             <Link className="btn btn--ghost btn--block" href="/products">
               {config.labels.continueShopping}
             </Link>
-            <p className="small muted" style={{ margin: 0 }}>
+            <p className="small muted" style={{ marginBottom: 0 }}>
               الدفع بالتحويل ثم إرسال صورة السند عبر واتساب. السلة محفوظة على هذا الجهاز.
             </p>
           </div>

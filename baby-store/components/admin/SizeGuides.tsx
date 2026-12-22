@@ -9,11 +9,11 @@ type Guide = { id: number; name: string; intro: string; columns: string[]; rows:
 export function SizeGuides({ initial }: { initial: Guide[] }) {
   const { run } = useAction()
   const [edit, setEdit] = useState<Guide | null>(null)
-  const blank: Guide = { id: 0, name: '', intro: '', columns: ['المقاس', 'العمر', 'الطول (سم)', 'الوزن (كجم)'], rows: [['', '', '', '']], notes: '', imageId: null, imageUrl: null, isDemo: false, count: 0 }
+  const blank: Guide = { id: 0, name: '', intro: '', columns: ['التركيز', 'نسبة الزيت العطري', 'الثبات التقريبي', 'مناسب لـ'], rows: [['', '', '', '']], notes: '', imageId: null, imageUrl: null, isDemo: false, count: 0 }
   const setCell = (r: number, c: number, v: string) => setEdit((e) => e && { ...e, rows: e.rows.map((row, i) => (i === r ? row.map((x, j) => (j === c ? v : x)) : row)) })
   return (
     <>
-      <PageHead title="أدلة المقاسات" subtitle="جداول تربطها بالمنتجات وتظهر في نافذة «دليل المقاسات»">
+      <PageHead title="أدلة الاختيار" subtitle="جداول تربطها بالمنتجات وتظهر في نافذة «دليل الاختيار» (مثل تركيزات العطور أو درجات الألوان)">
         <button type="button" className="a-btn" onClick={() => setEdit(blank)}>
           <Plus size={16} /> دليل جديد
         </button>

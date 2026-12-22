@@ -10,7 +10,6 @@ import type {
   ProductCard,
   ProductDetail,
   ProductOption,
-  RailItem,
   VariantPublic,
 } from '../shared/types'
 
@@ -119,7 +118,7 @@ export async function getBundleItems(bundleId: number): Promise<BundleItemRow[]>
 
 type ImgRow = { product_id: number; media_id: number; alt: string | null; option_value: string | null; role: string | null }
 
-/** صور المنتجات للبطاقات والمعرض (صور الشماعة المخصصة لا تظهر فيها) */
+/** صور المنتجات للبطاقات والمعرض (الصور ذات الدور rail من إصدار سابق لا تظهر) */
 async function productImages(productIds: number[]): Promise<Map<number, ImageRef[]>> {
   const map = new Map<number, ImageRef[]>()
   if (!productIds.length) return map
@@ -136,62 +135,6 @@ async function productImages(productIds: number[]): Promise<Map<number, ImageRef
     map.get(r.product_id)!.push(ref)
   }
   return map
-}
-
-/**
- * عناصر قسم «على الشماعة»: صورة الأمام (صورة الشماعة إن وُجدت، وإلا الصورة الرئيسية) وصورة الخلف إن حُددت.
- * productIds فارغة = أحدث المنتجات المنشورة.
- */
-export async function railItems(productIds: number[], limit: number): Promise<RailItem[]> {
-  const idx = await catalogIndex()
-  const max = Math.max(1, Math.min(24, limit || 10))
-  const chosen = productIds.length
-    ? productIds.map((id) => idx.byId.get(id)).filter((x): x is IndexedProduct => !!x)
-    : [...idx.items].sort((a, b) => Number(b.card.available) - Number(a.card.available) || b.createdAt - a.createdAt)
-  const list = chosen.slice(0, max * 2)
-  if (!list.length) return []
-  const ids = list.map((x) => x.row.id)
-  const rows = await db()
-    .prepare(
-      `SELECT pi.product_id, pi.media_id, pi.alt, pi.option_value, pi.role, m.*,
-        -- صورة WEBP بقناة شفافية (رأس VP8X وعلامة ALPHA) = صورة مفرغة بدون خلفية
-        (SELECT substring(b.data from 13 for 4) = '\\x56503858'::bytea AND (get_byte(b.data, 20) & 16) <> 0
-           FROM media_blobs b WHERE b.media_id=m.id AND b.mime='image/webp' ORDER BY b.bytes LIMIT 1) AS transparent
-       FROM product_images pi JOIN media m ON m.id=pi.media_id
-       WHERE pi.product_id IN (${ids.map(() => '?').join(',')}) ORDER BY pi.product_id, pi.sort, pi.id`,
-    )
-    .all<ImgRow & MediaRow & { transparent: boolean | null }>(...ids)
-  const byProduct = new Map<number, (ImgRow & MediaRow & { transparent: boolean | null })[]>()
-  for (const r of rows) {
-    if (!byProduct.has(r.product_id)) byProduct.set(r.product_id, [])
-    byProduct.get(r.product_id)!.push(r)
-  }
-  const items: RailItem[] = []
-  for (const x of list) {
-    const imgs = byProduct.get(x.row.id) || []
-    const railPhoto = imgs.find((r) => r.role === 'rail_photo')
-    const rail = railPhoto ? null : imgs.find((r) => r.role === 'rail')
-    const front = railPhoto || rail || imgs.find((r) => r.role !== 'back') || imgs[0]
-    const frontRef = front ? imageRef({ ...front, id: front.media_id }, front.alt || x.card.name, null, 800) : null
-    if (!frontRef) continue
-    const nc = x.colors.length
-    const colors = nc === 2 ? 'لونان' : nc > 10 ? `${nc} لوناً` : nc > 2 ? `${nc} ألوان` : x.colors[0] || ''
-    items.push({
-      id: x.row.id,
-      slug: x.card.slug,
-      name: x.card.name,
-      subtitle: [x.card.categoryName, colors].filter(Boolean).join(' · '),
-      price: x.card.price,
-      compareAt: x.card.compareAt,
-      priceFrom: x.card.priceFrom,
-      available: x.card.available,
-      front: frontRef,
-      hanger: railPhoto ? 'photo' : rail || front.transparent ? 'cutout' : 'card',
-      isDemo: x.card.isDemo,
-    })
-    if (items.length >= max) break
-  }
-  return items
 }
 
 // ===== فهرس الكتالوج (في الذاكرة لسرعة التصفية والبحث) =====
@@ -405,7 +348,7 @@ export function parsePersonalization(s: string | null): Personalization | null {
   if (!p || !p.enabled) return null
   return {
     enabled: true,
-    label: p.label || 'اسم المولود',
+    label: p.label || 'الاسم المطلوب',
     placeholder: p.placeholder || '',
     maxLength: Math.max(1, Math.min(60, Number(p.maxLength) || 15)),
     fee: Math.max(0, Number(p.fee) || 0),

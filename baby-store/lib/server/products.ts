@@ -120,13 +120,13 @@ export async function saveProduct(input: ProductInput, actor: Actor): Promise<nu
       .slice(0, 3)
 
     if (input.type === 'variable') {
-      if (!options.length) throw new ApiError(400, 'أضف خياراً واحداً على الأقل (مثل المقاس أو اللون) للمنتج متعدد الخيارات')
-      if (!input.variants?.length) throw new ApiError(400, 'أنشئ تركيبات الخيارات (المقاسات/الألوان) مع المخزون لكل منها')
+      if (!options.length) throw new ApiError(400, 'أضف خياراً واحداً على الأقل (مثل الحجم أو الدرجة) للمنتج متعدد الخيارات')
+      if (!input.variants?.length) throw new ApiError(400, 'أنشئ تركيبات الخيارات (الأحجام/الدرجات) مع المخزون لكل منها')
     }
     const personalization = input.personalization?.enabled
       ? {
           enabled: true,
-          label: (input.personalization.label || 'اسم المولود').slice(0, 40),
+          label: (input.personalization.label || 'الاسم المطلوب').slice(0, 40),
           placeholder: (input.personalization.placeholder || '').slice(0, 60),
           maxLength: Math.max(1, Math.min(60, Math.floor(input.personalization.maxLength || 15))),
           fee: Math.max(0, Math.floor(input.personalization.fee || 0)),
@@ -459,7 +459,7 @@ export async function deleteDemoData(): Promise<{ products: number }> {
       )
       .all() as MediaRow[]
   for (const m of media) {
-    if (new RegExp(`"(imageDesktopId|imageMobileId|logoId|faviconId|customFontId|hangerImageId)":${m.id}[,}]`).test(appearanceJson)) continue
+    if (new RegExp(`"(imageDesktopId|imageMobileId|logoId|faviconId|customFontId)":${m.id}[,}]`).test(appearanceJson)) continue
     await deleteMediaFiles(m)
     await d.prepare('DELETE FROM media WHERE id=?').run(m.id)
   }

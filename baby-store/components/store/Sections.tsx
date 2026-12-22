@@ -3,15 +3,15 @@ import { ChevronLeft } from 'lucide-react'
 import type { ProductCard as Card } from '@/lib/shared/types'
 import { ProductCard } from './ProductCard'
 import { Carousel } from './Carousel'
-import { Star } from './Deco'
+import { Bloom } from './Deco'
 
 export function SectionTitle({ title, subtitle, more, moreLabel = 'عرض الكل', as = 'h2' }: { title: string; subtitle?: string; more?: string; moreLabel?: string; as?: 'h1' | 'h2' }) {
   const H = as
   return (
     <div className="section-title">
       <div>
-        <H style={as === 'h1' ? { margin: 0, display: 'flex', alignItems: 'center', gap: '0.55rem' } : undefined}>
-          <Star className="orn" size={20} />
+        <H>
+          <Bloom className="orn" size={24} />
           {title}
         </H>
         {subtitle && <p>{subtitle}</p>}

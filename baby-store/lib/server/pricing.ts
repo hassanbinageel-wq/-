@@ -236,7 +236,7 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
     if (p.type === 'variable') {
       const v = li.variantId ? ((await getVariants(p.id)).find((x) => x.id === Number(li.variantId)) as VariantRow | undefined) : undefined
       if (!v) {
-        lineErrors.push('يرجى اختيار المقاس/اللون المطلوب')
+        lineErrors.push('يرجى اختيار الحجم/اللون المطلوب')
       } else if (!v.active) {
         lineErrors.push('الخيار المختار لم يعد متاحاً')
       } else {

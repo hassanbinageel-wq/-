@@ -36,7 +36,7 @@ export function TrackForm() {
       <form className="card form-grid" onSubmit={submit}>
         <div className="field">
           <label htmlFor="tn">رقم الطلب</label>
-          <input id="tn" className="input" dir="ltr" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="GH-1001" required />
+          <input id="tn" className="input" dir="ltr" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="ZR-1001" required />
         </div>
         <div className="field">
           <label htmlFor="tp">رقم واتساب المستخدم في الطلب</label>

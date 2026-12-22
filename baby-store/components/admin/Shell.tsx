@@ -1,5 +1,6 @@
 'use client'
 
+import { Bloom } from '@/components/store/Deco'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -34,8 +35,8 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
       items: [
         { href: '/admin/products', label: 'المنتجات والباقات', icon: Package, perm: 'products' },
         { href: '/admin/categories', label: 'الأقسام', icon: FolderTree, perm: 'products' },
-        { href: '/admin/tags', label: 'العمر والمناسبات', icon: Tags, perm: 'products' },
-        { href: '/admin/size-guides', label: 'أدلة المقاسات', icon: Ruler, perm: 'products' },
+        { href: '/admin/tags', label: 'الروائح والمناسبات', icon: Tags, perm: 'products' },
+        { href: '/admin/size-guides', label: 'أدلة الاختيار', icon: Ruler, perm: 'products' },
         { href: '/admin/inventory', label: 'المخزون وسجل الحركة', icon: Boxes, perm: 'products' },
         { href: '/admin/import', label: 'استيراد وتصدير CSV', icon: FileSpreadsheet, perm: 'products' },
       ],
@@ -77,7 +78,7 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
       {open && <div className="a-backdrop" onClick={() => setOpen(false)} />}
       <aside className={`a-side ${open ? 'is-open' : ''}`} aria-label="قائمة لوحة التحكم">
         <div className="a-side__brand">
-          <span style={{ fontSize: '1.3rem' }}>☁️</span> {storeName}
+          <Bloom size={26} style={{ color: '#ebd2bd', flexShrink: 0 }} /> {storeName}
         </div>
         <nav className="a-nav">
           {groups.map((g) => {

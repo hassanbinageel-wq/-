@@ -70,14 +70,13 @@ export const TRANSFER_TYPE_LABELS: Record<string, string> = {
 }
 
 export const HOME_SECTION_TYPES = {
-  rail: 'على الشماعة (عرض تفاعلي)',
   hero: 'البنرات الرئيسية',
   categories: 'أقسام المتجر',
-  tag_group: 'تسوق حسب (العمر / المناسبة)',
+  tag_group: 'تسوق حسب (الرائحة / المناسبة)',
   new: 'المنتجات الجديدة',
   featured: 'منتجات مميزة',
   offers: 'العروض',
-  bundles: 'باقات الهدايا',
+  bundles: 'أطقم الهدايا',
   promo: 'بانر ترويجي',
   features: 'مزايا المتجر',
   recently_viewed: 'شاهدت مؤخراً',

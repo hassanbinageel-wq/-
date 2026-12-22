@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import { MIGRATIONS, PRELUDE } from './schema'
 import { bootstrapContent } from './bootstrap'
+import { applyIdentity, IDENTITY } from './identity'
 
 // قاعدة البيانات: PostgreSQL.
 // - الإنتاج: متغير DATABASE_URL (مثل Supabase عبر مجمّع الاتصالات Transaction pooler).
@@ -178,9 +179,9 @@ const MIGRATION_LOCK = 72_001
 export async function migrate(d: Driver) {
   // مسار سريع عند الإقلاع: المخطط محدث والهيكل الأساسي منشأ
   try {
-    const r = await d.query("SELECT key, value FROM meta WHERE key IN ('schema_version','bootstrapped')", [])
+    const r = await d.query("SELECT key, value FROM meta WHERE key IN ('schema_version','bootstrapped','identity')", [])
     const m = new Map(r.rows.map((x) => [x.key as string, x.value as string]))
-    if (Number(m.get('schema_version')) === MIGRATIONS.length && m.has('bootstrapped')) return
+    if (Number(m.get('schema_version')) === MIGRATIONS.length && m.has('bootstrapped') && m.get('identity') === IDENTITY) return
   } catch {}
   await d.begin(async (c) => {
     await c.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK])
@@ -195,7 +196,10 @@ export async function migrate(d: Driver) {
         [String(version)],
       )
     }
-    await txStore.run(c, () => bootstrapContent())
+    await txStore.run(c, async () => {
+      await bootstrapContent()
+      await applyIdentity()
+    })
   })
 }
 

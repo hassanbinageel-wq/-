@@ -93,10 +93,10 @@ export async function productsCsv(): Promise<string> {
 export function templateCsv(): string {
   return toCsv([
     [...PRODUCT_COLUMNS],
-    ['simple', '', '', 'جوارب قطنية (مثال)', 'الإكسسوارات', 'draft', 1500, '', 10, 1, '', '', '', '', '', '', 'وصف مختصر', 'وصف تفصيلي', '', '', 'حديثو الولادة (0-3 أشهر)', 3, '', ''],
-    ['variable', 'EX-100', '', 'بدلة بخيارات (مثال)', 'ملابس المواليد', 'draft', 3500, '', '', 1, 'المقاس', '', 'اللون', '', '', '', '', '', '', '', '', '', '', ''],
-    ['variant', 'EX-100-01', 'EX-100', '', '', 'published', '', '', 5, '', 'المقاس', '0-3 أشهر', 'اللون', 'وردي', '', '', '', '', '', '', '', '', '', ''],
-    ['variant', 'EX-100-02', 'EX-100', '', '', 'published', 4000, '', 3, '', 'المقاس', '3-6 أشهر', 'اللون', 'وردي', '', '', '', '', '', '', '', '', '', ''],
+    ['simple', '', '', 'كريم مرطب (مثال)', 'العناية بالبشرة', 'draft', 4500, '', 10, 1, '', '', '', '', '', '', 'وصف مختصر', 'وصف تفصيلي', '', '', '', '', '', ''],
+    ['variable', 'EX-100', '', 'عطر بأحجام (مثال)', 'العطور النسائية', 'draft', 12000, '', '', 1, 'الحجم', '', '', '', '', '', '', '', 'النوتات: ورد، ياسمين، مسك', '', 'زهري', '', '', ''],
+    ['variant', 'EX-100-01', 'EX-100', '', '', 'published', '', '', 5, '', 'الحجم', '50 مل', '', '', '', '', '', '', '', '', '', '', '', ''],
+    ['variant', 'EX-100-02', 'EX-100', '', '', 'published', 18000, '', 3, '', 'الحجم', '100 مل', '', '', '', '', '', '', '', '', '', '', '', ''],
   ])
 }
 
@@ -259,7 +259,7 @@ export async function commitImport(text: string, actor: Actor): Promise<{ create
         const names = [h?.option1_name || g.variants[0]?.option1_name, h?.option2_name || g.variants[0]?.option2_name, h?.option3_name || g.variants[0]?.option3_name]
         const options: ProductOption[] = (input.options || []).map((o) => ({ ...o, values: [...o.values] }))
         names.forEach((n, i) => {
-          if (n && !options[i]) options[i] = { name: n, kind: /لون|color/i.test(n) ? 'color' : /مقاس|عمر|size|age/i.test(n) ? 'size' : 'other', values: [] }
+          if (n && !options[i]) options[i] = { name: n, kind: /لون|درجة|color|shade/i.test(n) ? 'color' : /حجم|سعة|مقاس|size|volume/i.test(n) ? 'size' : 'other', values: [] }
         })
         const variants = [...(input.variants || [])]
         for (const v of g.variants) {

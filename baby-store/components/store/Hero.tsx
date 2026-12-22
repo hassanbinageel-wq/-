@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { ImageRef } from '@/lib/shared/types'
-import { SkyDecor, Bear } from './Deco'
+import { BloomDecor, Bloom } from './Deco'
 
 export type HeroSlide = {
   id: string
@@ -28,43 +28,47 @@ export function Hero({ slides, decorations }: { slides: HeroSlide[]; decorations
   }, [slides.length, paused])
   if (!slides.length) return null
   return (
-    <section className="hero container" aria-roledescription="عرض شرائح" aria-label="العروض الرئيسية">
-      <div className="hero__frame" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-        <div className="hero__track">
-          {slides.map((s, k) => (
-            <div key={s.id} className={`hero__slide ${k === i ? 'is-active' : ''} ${s.tone === 'light' ? 'hero--light' : ''}`} aria-hidden={k !== i} role="group" aria-label={`${k + 1} من ${slides.length}`}>
-              {s.desktop || s.mobile ? (
-                <picture>
-                  {s.mobile && <source media="(max-width: 767px)" srcSet={s.mobile.srcset} sizes="100vw" />}
-                  {s.desktop && <source media="(min-width: 768px)" srcSet={s.desktop.srcset} sizes="(min-width:1240px) 1240px, 100vw" />}
-                  <img src={(s.desktop || s.mobile)!.url} alt="" loading={k === 0 ? 'eager' : 'lazy'} fetchPriority={k === 0 ? 'high' : undefined} />
-                </picture>
-              ) : (
-                <div className="hero__art" aria-hidden="true">
-                  <SkyDecor enabled={decorations} />
-                  <Bear size={150} style={{ position: 'absolute', bottom: -10, insetInlineEnd: '8%', color: '#e8cba8' }} />
-                </div>
-              )}
-              <div className={`hero__content hero__content--${s.align}`}>
-                {s.title && (k === 0 ? <h2 style={{ fontSize: 'clamp(1.5rem, 1.1rem + 2vw, 2.6rem)', marginBottom: '0.3rem' }}>{s.title}</h2> : <h2>{s.title}</h2>)}
-                {s.text && <p>{s.text}</p>}
-                {s.buttonText && s.link && (
-                  <Link className="btn" href={s.link} tabIndex={k === i ? 0 : -1}>
-                    {s.buttonText}
-                  </Link>
+    <section className="hero" aria-roledescription="عرض شرائح" aria-label="العروض الرئيسية" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      <BloomDecor enabled={decorations} />
+      <div className="hero__track container">
+        {slides.map((s, k) => (
+          <div key={s.id} className={`hero__slide hero__slide--${s.align} ${k === i ? 'is-active' : ''}`} aria-hidden={k !== i} role="group" aria-label={`${k + 1} من ${slides.length}`}>
+            <div className="hero__media">
+              <div className="hero__arch">
+                {s.desktop || s.mobile ? (
+                  <picture>
+                    {s.mobile && <source media="(max-width: 767px)" srcSet={s.mobile.srcset} sizes="330px" />}
+                    {s.desktop && <source media="(min-width: 768px)" srcSet={s.desktop.srcset} sizes="440px" />}
+                    <img src={(s.desktop || s.mobile)!.url} alt="" loading={k === 0 ? 'eager' : 'lazy'} fetchPriority={k === 0 ? 'high' : undefined} />
+                  </picture>
+                ) : (
+                  <div className="hero__art" aria-hidden="true">
+                    <Bloom size={210} strokeWidth={2} />
+                  </div>
                 )}
               </div>
             </div>
+            <div className="hero__content">
+              {s.title && <h2>{s.title}</h2>}
+              {s.text && <p>{s.text}</p>}
+              {s.buttonText && s.link && (
+                <div className="hero__actions">
+                  <Link className="btn btn--lg" href={s.link} tabIndex={k === i ? 0 : -1}>
+                    {s.buttonText}
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {slides.length > 1 && (
+        <div className="hero__dots">
+          {slides.map((s, k) => (
+            <button key={s.id} type="button" aria-label={`الشريحة ${k + 1}`} aria-current={k === i} onClick={() => setI(k)} />
           ))}
         </div>
-        {slides.length > 1 && (
-          <div className="hero__dots">
-            {slides.map((s, k) => (
-              <button key={s.id} type="button" aria-label={`الشريحة ${k + 1}`} aria-current={k === i} onClick={() => setI(k)} />
-            ))}
-          </div>
-        )}
-      </div>
+      )}
     </section>
   )
 }

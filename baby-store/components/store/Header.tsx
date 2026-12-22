@@ -7,7 +7,7 @@ import { Heart, Menu, Search, ShoppingBag, X, ChevronLeft, PackageSearch, UserRo
 import { CurrencySwitch } from './CurrencySwitch'
 import { useStore } from './StoreProvider'
 import { SearchBox } from './SearchBox'
-import { LogoMark, WhatsAppIcon, Star } from './Deco'
+import { LogoMark, WhatsAppIcon, Bloom } from './Deco'
 import type { LinkItem } from '@/lib/shared/types'
 
 type Props = {
@@ -98,25 +98,15 @@ export function Header({ name, logoUrl, menu, categories, announcement, whatsapp
             <button ref={menuBtn} type="button" className="icon-btn mobile-only" aria-label="القائمة" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
               <Menu size={24} />
             </button>
-            <span className="desktop-only">{logo}</span>
-          </div>
-          <span className="mobile-only" style={{ flex: '0 0 auto' }}>
-            {logo}
-          </span>
-          <nav className="nav" aria-label="القائمة الرئيسية">
-            {menu.map((m) => (
-              <Link key={m.href + m.label} href={m.href} aria-current={pathname === m.href ? 'page' : undefined}>
-                {m.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="header__end">
-            <span className="desktop-only header__search">
-              <SearchBox />
-            </span>
             <button ref={searchBtn} type="button" className="icon-btn mobile-only" aria-label="بحث" aria-expanded={searchOpen} onClick={() => setSearchOpen(true)}>
               <Search size={22} />
             </button>
+            <span className="desktop-only header__search">
+              <SearchBox />
+            </span>
+          </div>
+          {logo}
+          <div className="header__end">
             <span className="desktop-only">
               <CurrencySwitch />
             </span>
@@ -138,6 +128,13 @@ export function Header({ name, logoUrl, menu, categories, announcement, whatsapp
             </button>
           </div>
         </div>
+        <nav className="nav container" aria-label="القائمة الرئيسية">
+          {menu.map((m) => (
+            <Link key={m.href + m.label} href={m.href} aria-current={pathname === m.href ? 'page' : undefined}>
+              {m.label}
+            </Link>
+          ))}
+        </nav>
       </header>
 
       {searchOpen && (
@@ -150,7 +147,7 @@ export function Header({ name, logoUrl, menu, categories, announcement, whatsapp
               <X size={24} />
             </button>
           </div>
-          <p className="muted small">ابحث باسم المنتج أو رقمه (مثل GH-1001) أو اسم القسم.</p>
+          <p className="muted small">ابحث باسم المنتج أو رقمه (مثل ZR-1001) أو اسم القسم.</p>
           <div className="suggest__chips" style={{ padding: 0 }}>
             {categories.map((c) => (
               <Link key={c.slug} className="chip" href={`/category/${encodeURIComponent(c.slug)}`}>
@@ -182,7 +179,7 @@ export function Header({ name, logoUrl, menu, categories, announcement, whatsapp
                 ))}
               </ul>
               <h3 style={{ marginTop: '1.4rem', display: 'flex', gap: 8, alignItems: 'center' }}>
-                <Star size={16} style={{ color: 'var(--c-accent)' }} /> الأقسام
+                <Bloom size={20} style={{ color: 'var(--c-accent)' }} /> الأقسام
               </h3>
               <ul className="menu-list">
                 {categories.map((c) => (

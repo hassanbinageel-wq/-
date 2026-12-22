@@ -84,7 +84,7 @@ function FilterBody({ facets, categories, showCategories }: { facets: Facets; ca
       {!hidden.has('size') && facets.sizes.length > 0 && (
         <details className="filter-group" open>
           <summary>
-            المقاس <ChevronDown size={18} />
+            الحجم <ChevronDown size={18} />
           </summary>
           <div className="filter-opts">
             {facets.sizes.map((s) => (
@@ -159,7 +159,7 @@ export function ActiveFilters({ facets }: { facets: Facets }) {
   const q = sp.get('q')
   if (q) chips.push({ label: `بحث: ${q}`, remove: () => set('q', null) })
   for (const t of (sp.get('t') || '').split(',').filter(Boolean)) chips.push({ label: tagName.get(t) || t, remove: () => toggle('t', t) })
-  for (const s of (sp.get('size') || '').split(',').filter(Boolean)) chips.push({ label: `المقاس: ${s}`, remove: () => toggle('size', s) })
+  for (const s of (sp.get('size') || '').split(',').filter(Boolean)) chips.push({ label: `الحجم: ${s}`, remove: () => toggle('size', s) })
   for (const c of (sp.get('color') || '').split(',').filter(Boolean)) chips.push({ label: `اللون: ${c}`, remove: () => toggle('color', c) })
   const min = sp.get('min')
   const max = sp.get('max')

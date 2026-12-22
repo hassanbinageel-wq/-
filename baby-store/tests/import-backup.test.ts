@@ -27,7 +27,7 @@ before(async () => {
     appearance: await import('../lib/server/appearance'),
   }
   await m.appearance.ensureAppearance()
-  // قسم «ملابس المواليد» يُنشأ تلقائياً مع قاعدة البيانات الجديدة
+  // قسم «العطور النسائية» يُنشأ تلقائياً مع قاعدة البيانات الجديدة
 })
 
 const HEADER = 'type,sku,parent_sku,name,category,status,price,sale_price,stock,track_stock,option1_name,option1_value,option2_name,option2_value'
@@ -35,10 +35,10 @@ const HEADER = 'type,sku,parent_sku,name,category,status,price,sale_price,stock,
 test('قاعدة بيانات جديدة تحتوي هيكل المتجر الأساسي دون منتجات', async () => {
   const d = m.db.db()
   const n = async (sql: string) => (await d.prepare(sql).get() as { n: number }).n
-  assert.equal(await n('SELECT COUNT(*) n FROM categories'), 5)
+  assert.equal(await n('SELECT COUNT(*) n FROM categories'), 6)
   assert.equal(await n("SELECT COUNT(*) n FROM pages WHERE slug IN ('privacy','shipping','returns') AND status='published'"), 3)
   assert.ok(await n('SELECT COUNT(*) n FROM faqs') > 0)
-  assert.ok(await n("SELECT COUNT(*) n FROM tags t JOIN tag_groups g ON g.id=t.group_id WHERE g.kind='age'") > 0)
+  assert.ok(await n("SELECT COUNT(*) n FROM tags t JOIN tag_groups g ON g.id=t.group_id WHERE g.slug='notes'") > 0)
   assert.equal(await n('SELECT COUNT(*) n FROM products'), 0)
   assert.equal(await n('SELECT COUNT(*) n FROM transfer_methods'), 0)
   // لا يعاد إنشاء ما يحذفه المالك
@@ -50,9 +50,9 @@ test('قاعدة بيانات جديدة تحتوي هيكل المتجر الأ
 test('معاينة CSV تكشف الأخطاء دون أي حفظ', async () => {
   const text = [
     HEADER,
-    'simple,,,,ملابس المواليد,published,abc,,5,1,,,,',
+    'simple,,,,العطور النسائية,published,abc,,5,1,,,,',
     'simple,,,قبعة,قسم غير موجود,published,500,,2,1,,,,',
-    'variant,X-1,NOPARENT,,,published,,,3,,المقاس,0-3,,',
+    'variant,X-1,NOPARENT,,,published,,,3,,الحجم,0-3,,',
     'gadget,,,شيء,,,100,,,,,,,',
   ].join('\n')
   const p = await m.csv.previewImport(text)
@@ -70,17 +70,17 @@ test('معاينة CSV تكشف الأخطاء دون أي حفظ', async () => 
 test('استيراد منتج بسيط ومنتج بخيارات ثم إعادة الاستيراد تحدّث دون تكرار', async () => {
   const text = [
     HEADER,
-    'simple,,,جوارب قطنية,ملابس المواليد,published,1500,,10,1,,,,',
-    'variable,IMP-100,,بدلة,ملابس المواليد,published,3500,,,1,المقاس,,اللون,',
-    'variant,IMP-100-01,IMP-100,,,published,,,5,,المقاس,0-3 أشهر,اللون,وردي',
-    'variant,IMP-100-02,IMP-100,,,published,4000,,3,,المقاس,3-6 أشهر,اللون,وردي',
+    'simple,,,كريم مرطب,العطور النسائية,published,1500,,10,1,,,,',
+    'variable,IMP-100,,عطر,العطور النسائية,published,3500,,,1,الحجم,,الدرجة,',
+    'variant,IMP-100-01,IMP-100,,,published,,,5,,الحجم,50 مل,الدرجة,وردي',
+    'variant,IMP-100-02,IMP-100,,,published,4000,,3,,الحجم,100 مل,الدرجة,وردي',
   ].join('\r\n')
   const p = await m.csv.previewImport(text)
   assert.equal(p.summary.errors, 0)
   assert.deepEqual(await m.csv.commitImport(text, actor), { created: 2, updated: 0 })
 
   const d = m.db.db()
-  const socks = await d.prepare("SELECT * FROM products WHERE name='جوارب قطنية'").get() as { sku: string; price: number; stock: number }
+  const socks = await d.prepare("SELECT * FROM products WHERE name='كريم مرطب'").get() as { sku: string; price: number; stock: number }
   assert.ok(socks.sku, 'رقم المنتج يُنشأ تلقائياً')
   assert.equal(socks.price, 150000)
   assert.equal(socks.stock, 10)
@@ -127,7 +127,7 @@ test('النسخ الاحتياطي ثم الاستعادة يرجع البيا�
   assert.ok(await m.backup.getBackup(safety), 'نسخة أمان قبل الاستعادة')
   assert.equal((await d.prepare("SELECT COUNT(*) n FROM products WHERE name='اسم معدل'").get<{ n: number }>())!.n, 0)
   assert.equal((await d.prepare("SELECT COUNT(*) n FROM products WHERE name='منتج بعد النسخة'").get<{ n: number }>())!.n, 0)
-  assert.equal((await d.prepare("SELECT COUNT(*) n FROM products WHERE name='جوارب قطنية'").get<{ n: number }>())!.n, 1)
+  assert.equal((await d.prepare("SELECT COUNT(*) n FROM products WHERE name='كريم مرطب'").get<{ n: number }>())!.n, 1)
   // الصور (القديمة واللاحقة) باقية، والأرقام التسلسلية تستمر بعد أعلى رقم
   assert.ok(await m.media.getMedia(media))
   assert.ok(await m.media.getMedia(later))

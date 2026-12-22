@@ -42,7 +42,7 @@ const appearanceSchema = z.object({
   theme: z.object({
     preset: s(30),
     colors: z.object({
-      bg: hex, surface: hex, soft: hex, text: hex, muted: hex, primary: hex, onPrimary: hex, accent: hex,
+      bg: hex, onBg: hex, onBgMuted: hex, surface: hex, soft: hex, text: hex, muted: hex, primary: hex, onPrimary: hex, accent: hex,
       pink: hex, blue: hex, green: hex, yellow: hex, border: hex, sale: hex,
     }),
     radius: z.number().int().min(0).max(32),
@@ -52,7 +52,6 @@ const appearanceSchema = z.object({
     customFontName: s(60),
     baseSize: z.number().int().min(14).max(19),
     decorations: z.boolean(),
-    hangerImageId: z.number().int().nullable().default(null),
   }),
   announcement: z.object({ enabled: z.boolean(), items: z.array(link).max(8), bg: hex, fg: hex, startsAt: date, endsAt: date }),
   header: z.object({ menu: z.array(link).max(12) }),

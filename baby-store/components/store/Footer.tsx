@@ -2,21 +2,21 @@ import Link from 'next/link'
 import { Mail, MapPin, Phone, Clock } from 'lucide-react'
 import type { Appearance } from '@/lib/shared/types'
 import type { StoreSettings } from '@/lib/shared/types'
-import { Wave, WhatsAppIcon, SocialIcon, Star } from './Deco'
+import { WhatsAppIcon, SocialIcon, Bloom } from './Deco'
 import { formatIntl } from '@/lib/shared/phone'
 
-export function Footer({ a, store, whatsapp }: { a: Appearance; store: StoreSettings; whatsapp: string }) {
+export function Footer({ a, store, whatsapp, logoUrl }: { logoUrl: string | null; a: Appearance; store: StoreSettings; whatsapp: string }) {
   const social = (Object.entries(a.footer.social) as [keyof Appearance['footer']['social'], string][]).filter(([, v]) => v && /^https?:\/\//.test(v))
   const year = new Date().getFullYear()
   return (
     <footer className="footer">
-      <Wave className="footer__wave" />
+      {a.theme.decorations && <Bloom className="deco" size={360} strokeWidth={0.7} style={{ bottom: -140, insetInlineEnd: -110 }} />}
       <div className="container">
         <div className="footer__grid">
           <div>
             <Link href="/" className="logo" style={{ marginBottom: '0.6rem' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/ghayma-logo.svg" alt={a.brand.name} className="footer__logo" />
+              {logoUrl ? <img src={logoUrl} alt={a.brand.name} /> : a.brand.name}
             </Link>
             <p className="muted small" style={{ maxWidth: 360 }}>
               {a.footer.about}
@@ -58,9 +58,7 @@ export function Footer({ a, store, whatsapp }: { a: Appearance; store: StoreSett
           </div>
           {a.footer.columns.map((c) => (
             <div key={c.title}>
-              <h3 className="row" style={{ gap: 6 }}>
-                <Star size={13} style={{ color: 'var(--c-accent)' }} /> {c.title}
-              </h3>
+              <h3>{c.title}</h3>
               <ul>
                 {c.links.map((l) => (
                   <li key={l.href + l.label}>

@@ -60,9 +60,9 @@ function ColorInput({ label, value, onChange }: { label: string; value: string; 
   )
 }
 
-function BannerEditor({ b, onChange, urls, setUrl, onRemove }: { b: Banner; onChange: (b: Banner) => void; urls: Record<number, string>; setUrl: (id: number, url: string) => void; onRemove?: () => void }) {
+function BannerEditor({ b, hero = false, onChange, urls, setUrl, onRemove }: { b: Banner; hero?: boolean; onChange: (b: Banner) => void; urls: Record<number, string>; setUrl: (id: number, url: string) => void; onRemove?: () => void }) {
   return (
-    <div className="a-card" style={{ background: '#fcfbfd' }}>
+    <div className="a-card" style={{ background: '#fdfaf8' }}>
       <div className="a-row a-row--between">
         <Switch checked={b.enabled} onChange={(v) => onChange({ ...b, enabled: v })} label="ظاهر" />
         {onRemove && (
@@ -84,10 +84,10 @@ function BannerEditor({ b, onChange, urls, setUrl, onRemove }: { b: Banner; onCh
         <Field label="رابط الزر">
           <input className="a-input" dir="ltr" value={b.link} onChange={(e) => onChange({ ...b, link: e.target.value })} placeholder="/products" />
         </Field>
-        <Field label="صورة الكمبيوتر" hint="عرضية، يفضل 2000×800">
+        <Field label="صورة الكمبيوتر" hint={hero ? 'تظهر داخل إطار مقوّس، يفضل 1000×1100' : 'عرضية، يفضل 2000×800'}>
           <ImageUpload value={b.imageDesktopId} url={b.imageDesktopId ? urls[b.imageDesktopId] : null} purpose="banner" onChange={(id, url) => { if (id && url) setUrl(id, url); onChange({ ...b, imageDesktopId: id }) }} />
         </Field>
-        <Field label="صورة الجوال" hint="طولية، يفضل 900×1100">
+        <Field label="صورة الجوال" hint={hero ? 'يفضل 800×820 (اختيارية)' : 'طولية، يفضل 900×1100'}>
           <ImageUpload value={b.imageMobileId} url={b.imageMobileId ? urls[b.imageMobileId] : null} purpose="banner" onChange={(id, url) => { if (id && url) setUrl(id, url); onChange({ ...b, imageMobileId: id }) }} />
         </Field>
         <Field label="موضع النص">
@@ -97,12 +97,14 @@ function BannerEditor({ b, onChange, urls, setUrl, onRemove }: { b: Banner; onCh
             <option value="end">يسار</option>
           </select>
         </Field>
-        <Field label="خلفية النص">
-          <select className="a-select" value={b.tone} onChange={(e) => onChange({ ...b, tone: e.target.value as Banner['tone'] })}>
-            <option value="dark">فاتحة (نص داكن)</option>
-            <option value="light">داكنة (نص أبيض)</option>
-          </select>
-        </Field>
+        {!hero && (
+          <Field label="خلفية النص">
+            <select className="a-select" value={b.tone} onChange={(e) => onChange({ ...b, tone: e.target.value as Banner['tone'] })}>
+              <option value="dark">فاتحة (نص داكن)</option>
+              <option value="light">داكنة (نص أبيض)</option>
+            </select>
+          </Field>
+        )}
         <Field label="يظهر من (جدولة)">
           <DateTimeInput value={b.startsAt} onChange={(v) => onChange({ ...b, startsAt: v })} />
         </Field>
@@ -122,7 +124,6 @@ export function AppearanceEditor(p: Props) {
   const { run, busy } = useAction()
   const [a, setA] = useState<Appearance>(p.initial)
   const [tab, setTab] = useState('brand')
-  const [hangerUrl, setHangerUrl] = useState<string | null>(p.initial.theme.hangerImageId ? p.urls[p.initial.theme.hangerImageId] || null : null)
   const [dirty, setDirty] = useState(false)
   const [urls, setUrls] = useState(p.urls)
   const [products, setProducts] = useState(p.products)
@@ -151,8 +152,10 @@ export function AppearanceEditor(p: Props) {
   }
 
   const contrasts: [string, string, string][] = [
-    ['النص على الخلفية', c.text, c.bg],
-    ['النص الثانوي على الخلفية', c.muted, c.bg],
+    ['النص على الخلفية', c.onBg, c.bg],
+    ['النص الثانوي على الخلفية', c.onBgMuted, c.bg],
+    ['النص داخل البطاقات', c.text, c.surface],
+    ['النص الثانوي داخل البطاقات', c.muted, c.surface],
     ['نص الأزرار على لونها', c.onPrimary, c.primary],
     ['سعر التخفيض على البطاقة', c.sale, c.surface],
   ]
@@ -263,7 +266,7 @@ export function AppearanceEditor(p: Props) {
           <Field label="الشعار النصي (يظهر تحت الاسم وفي العنوان)">
             <input className="a-input" value={a.brand.tagline} onChange={(e) => up((x) => ({ ...x, brand: { ...x.brand, tagline: e.target.value } }))} />
           </Field>
-          <Field label="الشعار (صورة)" hint="PNG بخلفية شفافة. بدونه يظهر شعار الغيمة مع الاسم">
+          <Field label="الشعار (صورة)" hint="PNG بخلفية شفافة. يظهر فوق الخلفية العنابية، فاختر نسخة فاتحة من شعارك. بدونه يظهر شعار زهر">
             <ImageUpload value={a.brand.logoId} url={a.brand.logoId ? urls[a.brand.logoId] : null} purpose="logo" onChange={(id, url) => { if (id && url) setUrl(id, url); up((x) => ({ ...x, brand: { ...x.brand, logoId: id } })) }} />
           </Field>
           <Field label="أيقونة المتصفح" hint="صورة مربعة (512×512)">
@@ -275,7 +278,7 @@ export function AppearanceEditor(p: Props) {
       {tab === 'theme' && (
         <div className="a-grid">
           <div className="a-card">
-            <h2>قوالب ألوان للمواليد</h2>
+            <h2>قوالب ألوان</h2>
             <div className="a-row">
               {THEME_PRESETS.map((t) => (
                 <button
@@ -328,7 +331,7 @@ export function AppearanceEditor(p: Props) {
                 ))}
               </select>
             </Field>
-            <Field label="ملف الخط المرفوع" hint={p.fontFile ? `الحالي: ${p.fontFile}` : 'لم يُرفع خط بعد — يُستخدم «تجوال» بديلاً. TTF / OTF / WOFF / WOFF2'}>
+            <Field label="ملف الخط المرفوع" hint={p.fontFile ? `الحالي: ${p.fontFile}` : 'لم يُرفع خط بعد — يُستخدم IBM Plex بديلاً. TTF / OTF / WOFF / WOFF2'}>
               <ImageUpload kind="font" accept=".ttf,.otf,.woff,.woff2" label="رفع ملف خط" value={a.theme.customFontId} url={null} onChange={(id) => up((x) => ({ ...x, theme: { ...x.theme, customFontId: id } }))} />
             </Field>
             <Field label="اسم الخط المرفوع">
@@ -340,11 +343,8 @@ export function AppearanceEditor(p: Props) {
             <Field label="استدارة الحواف (px)">
               <NumInput value={a.theme.radius} min={0} max={32} onChange={(v) => up((x) => ({ ...x, theme: { ...x.theme, radius: v ?? 18 } }))} />
             </Field>
-            <Switch checked={a.theme.decorations} onChange={(v) => up((x) => ({ ...x, theme: { ...x.theme, decorations: v } }))} label="زخارف النجوم والغيوم والقمر" />
-            <Field label="صورة الشماعة لقسم «على الشماعة» (اختياري)" hint="صورة شماعة واحدة من الأمام بخلفية شفافة (PNG)، الخطاف في الأعلى بالمنتصف. تُستخدم للقطع المفرغة بدل الشماعة المرسومة" className="a-span-2">
-              <ImageUpload value={a.theme.hangerImageId} url={hangerUrl} purpose="hanger" label="رفع صورة الشماعة" onChange={(id, url) => { setHangerUrl(url); up((x) => ({ ...x, theme: { ...x.theme, hangerImageId: id } })) }} />
-            </Field>
-            <p className="small muted a-span-2" style={{ margin: 0 }}>تأكد أن لديك ترخيص استخدام الخط على الويب قبل رفعه (مثل DIN Next LT Arabic).</p>
+            <Switch checked={a.theme.decorations} onChange={(v) => up((x) => ({ ...x, theme: { ...x.theme, decorations: v } }))} label="زخرفة الأزهار في الخلفية" />
+            <p className="small muted a-span-2" style={{ margin: 0 }}>تأكد أن لديك ترخيص استخدام الخط على الويب قبل رفعه .</p>
           </div>
         </div>
       )}
@@ -384,12 +384,12 @@ export function AppearanceEditor(p: Props) {
                         </Field>
                       </div>
                     )}
-                    {['new', 'offers', 'bundles', 'featured', 'categories', 'rail'].includes(s.type) && (
+                    {['new', 'offers', 'bundles', 'featured', 'categories'].includes(s.type) && (
                       <div className="a-form a-form--3">
                         <Field label="عدد العناصر">
                           <NumInput value={s.limit} min={1} max={48} onChange={(v) => setSection(s.id, { limit: v || 8 })} />
                         </Field>
-                        {s.type !== 'categories' && s.type !== 'rail' && (
+                        {s.type !== 'categories' && (
                           <Field label="طريقة العرض">
                             <select className="a-select" value={s.layout} onChange={(e) => setSection(s.id, { layout: e.target.value as 'carousel' | 'grid' })}>
                               <option value="carousel">شريط أفقي بالسحب</option>
@@ -417,13 +417,8 @@ export function AppearanceEditor(p: Props) {
                         </select>
                       </Field>
                     )}
-                    {s.type === 'rail' && (
-                      <p className="small muted" style={{ margin: 0 }}>
-                        تُعرض القطع معلقة على عمود: تمرير المؤشر يديرها لتواجه الزائر، والضغط يفتح عرضاً مكبراً للقطعة من الأمام. اترك قائمة المنتجات فارغة لعرض أحدث المنتجات. لمظهر واقعي صوّر كل قطعة معلقة على شماعتها أمام خلفية سادة، ويفضل إزالة الخلفية (PNG شفاف)، ثم اختر لها «صورة الشماعة: القطعة معلقة على شماعتها» من صفحة المنتج ← الصور. المنتجات بدون صورة شماعة تظهر صورتها الرئيسية معلقة بمشبكين على شماعة خشبية.
-                      </p>
-                    )}
-                    {(s.type === 'featured' || s.type === 'rail') && (
-                      <Field label={s.type === 'rail' ? 'منتجات الشماعة (بالترتيب، اختياري)' : 'المنتجات المميزة (بالترتيب)'}>
+                    {s.type === 'featured' && (
+                      <Field label="المنتجات المميزة (بالترتيب)">
                         <div className="a-row">
                           {s.productIds.map((id) => (
                             <span key={id} className="a-badge" style={{ fontSize: '0.85rem', padding: '0.2rem 0.6rem' }}>
@@ -444,6 +439,7 @@ export function AppearanceEditor(p: Props) {
                         {s.banners.map((b, i) => (
                           <BannerEditor
                             key={b.id}
+                            hero
                             b={b}
                             urls={urls}
                             setUrl={setUrl}
@@ -464,7 +460,7 @@ export function AppearanceEditor(p: Props) {
                         {s.items.map((it, i) => (
                           <div key={i} className="a-row" style={{ flexWrap: 'nowrap' }}>
                             <select className="a-select" style={{ width: 120 }} value={it.icon} onChange={(e) => setSection(s.id, { items: s.items.map((x, k) => (k === i ? { ...x, icon: e.target.value } : x)) })} aria-label="الأيقونة">
-                              {[['gift', 'هدية'], ['truck', 'توصيل'], ['transfer', 'تحويل'], ['whatsapp', 'واتساب'], ['sparkles', 'تميز'], ['heart', 'قلب'], ['baby', 'طفل']].map(([k, l]) => (
+                              {[['gift', 'هدية'], ['truck', 'توصيل'], ['transfer', 'تحويل'], ['whatsapp', 'واتساب'], ['sparkles', 'تميز'], ['heart', 'قلب'], ['authentic', 'ضمان']].map(([k, l]) => (
                                 <option key={k} value={k}>
                                   {l}
                                 </option>
@@ -601,7 +597,7 @@ export function AppearanceEditor(p: Props) {
               <textarea className="a-textarea" rows={2} value={a.footer.about} onChange={(e) => up((x) => ({ ...x, footer: { ...x.footer, about: e.target.value } }))} />
             </Field>
             {a.footer.columns.map((col, i) => (
-              <div key={i} className="a-card" style={{ background: '#fcfbfd' }}>
+              <div key={i} className="a-card" style={{ background: '#fdfaf8' }}>
                 <div className="a-row" style={{ marginBottom: 8 }}>
                   <input className="a-input a-grow" value={col.title} onChange={(e) => up((x) => ({ ...x, footer: { ...x.footer, columns: x.footer.columns.map((cc, k) => (k === i ? { ...cc, title: e.target.value } : cc)) } }))} aria-label="عنوان العمود" />
                   <button type="button" className="a-icon-btn" aria-label="حذف العمود" onClick={() => up((x) => ({ ...x, footer: { ...x.footer, columns: x.footer.columns.filter((_, k) => k !== i) } }))}>

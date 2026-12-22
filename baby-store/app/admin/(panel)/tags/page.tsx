@@ -2,7 +2,7 @@ import { requirePage } from '@/lib/server/auth'
 import { db } from '@/lib/server/db'
 import { TagsManager } from '@/components/admin/TagsManager'
 
-export const metadata = { title: 'العمر والمناسبات' }
+export const metadata = { title: 'الروائح والمناسبات' }
 
 export default async function TagsPage() {
   await requirePage('products')

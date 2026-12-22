@@ -1,98 +1,38 @@
-// رسومات زخرفية خفيفة بهوية المواليد (نجوم، غيوم، قمر، دبدوب)
-import type { CSSProperties, SVGProps } from 'react'
+// رسومات بهوية زهر: زهرة بست بتلات بخط رفيع (نفس رمز الشعار)
+import type { SVGProps } from 'react'
 
 type P = SVGProps<SVGSVGElement> & { size?: number }
 
-export function Star({ size = 18, ...p }: P) {
+const PETAL = 'M50 42.6C26 28.8 36.2 10.4 50 4C63.8 10.4 74 28.8 50 42.6Z'
+
+export function Bloom({ size = 20, strokeWidth = 5, className = '', ...p }: P) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" {...p}>
-      <path
-        d="M12 2.8c.4 0 .7.2.9.6l2.3 4.7 5.1.7c.9.1 1.2 1.2.6 1.8l-3.7 3.6.9 5.1c.2.9-.8 1.5-1.5 1.1L12 18l-4.6 2.4c-.8.4-1.7-.2-1.5-1.1l.9-5.1-3.7-3.6c-.6-.6-.3-1.7.6-1.8l5.1-.7 2.3-4.7c.2-.4.5-.6.9-.6z"
-        fill="currentColor"
-      />
+    <svg className={`bloom ${className}`} width={size} height={size} viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinejoin="round" aria-hidden="true" {...p}>
+      {[0, 60, 120, 180, 240, 300].map((a) => (
+        <path key={a} d={PETAL} transform={`rotate(${a} 50 50)`} />
+      ))}
+      <circle cx="50" cy="50" r="4" fill="currentColor" stroke="none" />
     </svg>
   )
 }
 
-export function Cloud({ size = 80, ...p }: P) {
-  return (
-    <svg width={size} height={size * 0.55} viewBox="0 0 112 62" aria-hidden="true" {...p}>
-      <path d="M20 60Q0 60 0 42Q0 24 20 24Q24 4 46 4Q66 4 72 22Q92 18 98 36Q112 38 112 50Q112 62 98 62Z" fill="currentColor" />
-    </svg>
-  )
-}
-
-export function Moon({ size = 40, ...p }: P) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" {...p}>
-      <path d="M26 4a17 17 0 1 0 10 27A14 14 0 1 1 26 4z" fill="currentColor" />
-    </svg>
-  )
-}
-
-export function Bear({ size = 48, ...p }: P) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" {...p}>
-      <circle cx="16" cy="16" r="9" fill="currentColor" />
-      <circle cx="48" cy="16" r="9" fill="currentColor" />
-      <circle cx="32" cy="34" r="22" fill="currentColor" />
-      <ellipse cx="32" cy="41" rx="9" ry="7" fill="#fff" opacity=".85" />
-      <circle cx="24" cy="30" r="2.6" fill="#3a2e3f" />
-      <circle cx="40" cy="30" r="2.6" fill="#3a2e3f" />
-      <ellipse cx="32" cy="38.5" rx="3" ry="2.2" fill="#3a2e3f" />
-    </svg>
-  )
-}
-
-export function Wave({ className, style }: { className?: string; style?: CSSProperties }) {
-  return (
-    <svg className={className} style={style} viewBox="0 0 1440 36" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 36V18C120 4 240 0 360 8s240 26 360 22 240-24 360-26 240 12 360 18V36Z" fill="currentColor" />
-    </svg>
-  )
-}
-
-/** رمز غيمة (الدائرة مع حرف الغين والغيمة) */
+/** رمز زهر منفرداً */
 export function LogoMark({ size = 40 }: { size?: number }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img className="logo__mark" src="/brand/ghayma-symbol.svg" width={size} height={size} alt="" aria-hidden="true" />
+  return <Bloom className="logo__mark" size={size} strokeWidth={3.4} style={{ color: 'var(--c-accent)' }} />
 }
 
-/** دبدوب نائم على القمر — للصفحات الفارغة */
-export function EmptyIllustration({ kind = 'bear' }: { kind?: 'bear' | 'cart' | 'heart' | 'search' }) {
+/** رسم للصفحات الفارغة: قارورة عطر أو سلة أو قلب أو بحث */
+export function EmptyIllustration({ kind = 'bottle' }: { kind?: 'bottle' | 'cart' | 'heart' | 'search' }) {
+  const line = { fill: 'none', stroke: 'var(--c-accent)', strokeWidth: 3, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
   return (
-    <svg className="illus" viewBox="0 0 200 160" aria-hidden="true">
-      <circle cx="100" cy="86" r="66" fill="var(--c-soft)" />
-      <path d="M128 30a40 40 0 1 0 22 66A33 33 0 1 1 128 30z" fill="var(--c-yellow)" />
-      <g transform="translate(150 28)" fill="var(--c-accent)"><path d="M6 0l1.8 3.8 4.2.6-3 2.9.7 4.1L6 9.4 2.3 11.4 3 7.3 0 4.4l4.2-.6z" /></g>
-      <g transform="translate(36 40)" fill="var(--c-accent)" opacity=".7"><path d="M4 0l1.2 2.5 2.8.4-2 2 .5 2.7L4 6.3 1.5 7.6 2 4.9 0 2.9l2.8-.4z" /></g>
-      <path d="M30 128q-14 0-14-12t14-12q3-14 18-14 13 0 17 12 13-3 17 9 10 1 10 9t-10 8Z" fill="#fff" />
-      {kind === 'bear' && (
-        <g transform="translate(66 62)">
-          <circle cx="14" cy="12" r="9" fill="#e8cba8" />
-          <circle cx="54" cy="12" r="9" fill="#e8cba8" />
-          <ellipse cx="34" cy="32" rx="28" ry="24" fill="#e8cba8" />
-          <path d="M22 30q4 3 8 0M38 30q4 3 8 0" stroke="#3a2e3f" strokeWidth="2" fill="none" strokeLinecap="round" />
-          <ellipse cx="34" cy="40" rx="8" ry="6" fill="#f5e6d3" />
-          <text x="62" y="4" fontSize="12" fill="var(--c-muted)">z</text>
-          <text x="70" y="-6" fontSize="9" fill="var(--c-muted)">z</text>
-        </g>
-      )}
-      {kind === 'cart' && (
-        <g transform="translate(62 58)" fill="none" stroke="var(--c-primary)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M8 14h60l-6 36H16z" fill="#fff" />
-          <path d="M24 14q0-14 14-14t14 14" />
-        </g>
-      )}
-      {kind === 'heart' && (
-        <path transform="translate(70 60)" d="M30 52S0 34 0 15A14 14 0 0 1 30 8a14 14 0 0 1 30 7c0 19-30 37-30 37z" fill="var(--c-pink)" stroke="var(--c-primary)" strokeWidth="3" />
-      )}
-      {kind === 'search' && (
-        <g transform="translate(70 58)" fill="none" stroke="var(--c-primary)" strokeWidth="5" strokeLinecap="round">
-          <circle cx="26" cy="26" r="20" fill="#fff" />
-          <path d="M41 41l16 16" />
-        </g>
-      )}
+    <svg className="illus" viewBox="0 0 200 180" aria-hidden="true">
+      <path d="M40 172V88a60 60 0 0 1 120 0v84Z" fill="var(--c-surface)" stroke="var(--c-accent)" strokeWidth="2" />
+      <g style={{ ...line, stroke: 'var(--s-primary)' }}>
+        {kind === 'bottle' && <path d="M72 98h56v58H72zM90 98V84h20v14M86 68h28v16H86zM84 124h32" />}
+        {kind === 'cart' && <path d="M66 92h68l-6 62H72zM84 100V82a16 16 0 0 1 32 0v18" />}
+        {kind === 'heart' && <path d="M100 150S66 128 66 104a17 17 0 0 1 34-6 17 17 0 0 1 34 6c0 24-34 46-34 46z" />}
+        {kind === 'search' && <path d="M94 132a26 26 0 1 0 0-52 26 26 0 0 0 0 52zM114 126l20 22" />}
+      </g>
     </svg>
   )
 }
@@ -105,16 +45,13 @@ export function WhatsAppIcon({ size = 20 }: { size?: number }) {
   )
 }
 
-/** زخارف خلفية متناثرة (تُعطّل من إعدادات المظهر) */
-export function SkyDecor({ enabled = true }: { enabled?: boolean }) {
+/** أزهار خفيفة في الخلفية (تُعطّل من إعدادات المظهر) */
+export function BloomDecor({ enabled = true }: { enabled?: boolean }) {
   if (!enabled) return null
   return (
     <>
-      <Cloud className="deco deco--float" size={110} style={{ top: '12%', insetInlineEnd: '4%', opacity: 0.8, animationDelay: '-2s' }} />
-      <Cloud className="deco deco--float" size={70} style={{ bottom: '10%', insetInlineStart: '42%', opacity: 0.6 }} />
-      <Star className="deco deco--twinkle" size={16} style={{ top: '18%', insetInlineStart: '46%' }} />
-      <Star className="deco deco--twinkle" size={11} style={{ top: '62%', insetInlineEnd: '12%', animationDelay: '-1.5s' }} />
-      <Moon className="deco" size={46} style={{ top: '10%', insetInlineEnd: '30%', color: '#fff6d6' }} />
+      <Bloom className="deco" size={420} strokeWidth={0.7} style={{ top: -150, insetInlineStart: -160 }} />
+      <Bloom className="deco" size={300} strokeWidth={0.8} style={{ bottom: -130, insetInlineEnd: -90 }} />
     </>
   )
 }

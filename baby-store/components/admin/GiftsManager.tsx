@@ -35,7 +35,7 @@ export function GiftsManager({ gifts, personalization, wraps }: { gifts: GiftSet
           </button>
         </div>
         <div className="a-card a-form">
-          <h2 style={{ margin: 0 }}>التخصيص (مثل اسم المولود)</h2>
+          <h2 style={{ margin: 0 }}>التخصيص (مثل كتابة اسم على العلبة)</h2>
           <Switch checked={p.enabled} onChange={(v) => setP({ ...p, enabled: v })} label="تفعيل التخصيص في المتجر" />
           <p className="small muted" style={{ margin: 0 }}>رسوم التخصيص وحد الأحرف والمدة الإضافية تُحدد لكل منتج من صفحة المنتج ← «التغليف والتخصيص».</p>
           <button type="button" className="a-btn" disabled={busy} onClick={() => run(() => api('PUT', 'settings/personalization', p), 'تم الحفظ')}>

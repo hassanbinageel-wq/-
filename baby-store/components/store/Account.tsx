@@ -110,7 +110,7 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
           {busy ? <span className="spinner" style={{ width: 18, height: 18 }} /> : mode === 'login' ? 'دخول' : 'إنشاء الحساب'}
         </button>
         {mode === 'login' ? (
-          <p className="small muted" style={{ margin: 0 }}>
+          <p className="small muted" style={{ marginBottom: 0 }}>
             نسيت كلمة المرور؟ تواصل معنا عبر واتساب من نفس الرقم وسنساعدك في تعيين كلمة جديدة.
           </p>
         ) : (

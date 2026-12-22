@@ -419,7 +419,7 @@ export function CheckoutForm(props: CheckoutProps) {
               <dd className="num">{money(quote.wrapFee)}</dd>
             </>
           )}
-          <dt>{f.fulfillment === 'pickup' ? 'الاستلام من المحل' : `الشحن${zone ? ` (${zone.name})` : ''}`}</dt>
+          <dt>{f.fulfillment === 'pickup' ? 'الاستلام من المحل' : `الشحن${zone ? `: ${zone.name}` : ''}`}</dt>
           <dd className="num">{f.fulfillment === 'pickup' ? 'مجاناً' : zone ? (quote!.shipping.free ? 'مجاني' : money(quote!.shippingFee)) : <span className="small muted" style={{ fontWeight: 400 }}>اختر المدينة</span>}</dd>
           <dt className="total">الإجمالي</dt>
           <dd className="total num">{quote ? money(quote.total) : '…'}</dd>
@@ -621,7 +621,7 @@ export function CheckoutForm(props: CheckoutProps) {
                       )}
                       {props.gifts.giftMessageEnabled && (
                         <Field id="giftMessage" label="رسالة الإهداء" optional error={errors.giftMessage} hint={`${f.giftMessage.length}/${props.gifts.giftMessageMax}`}>
-                          <textarea id="giftMessage" className="textarea" rows={3} maxLength={props.gifts.giftMessageMax} value={f.giftMessage} onChange={(e) => set('giftMessage', e.target.value)} placeholder="مثال: ألف مبروك المولود، جعله الله من الصالحين" />
+                          <textarea id="giftMessage" className="textarea" rows={3} maxLength={props.gifts.giftMessageMax} value={f.giftMessage} onChange={(e) => set('giftMessage', e.target.value)} placeholder="مثال: كل عام وأنت بخير، أتمنى أن ينال العطر إعجابك" />
                         </Field>
                       )}
                       {props.gifts.hidePricesEnabled && (

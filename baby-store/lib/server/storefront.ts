@@ -6,8 +6,8 @@ import { getSetting, siteUrl, storeWhatsapp } from './settings'
 import { currentUser, can } from './auth'
 import { imageRefById } from './media'
 import { releaseExpiredReservations } from './inventory'
-import { isScheduledActive } from '../shared/theme'
-import type { Appearance } from '../shared/types'
+import { isDark, isScheduledActive } from '../shared/theme'
+import type { Appearance, ImageRef } from '../shared/types'
 import type { StoreConfig } from '@/components/store/StoreProvider'
 import { storeCurrencies, pickCurrency, CURRENCY_COOKIE } from './currency'
 import { currentAccount } from './customer-auth'
@@ -71,9 +71,9 @@ export function announcementFor(a: Appearance) {
   return { items: an.items.filter((i) => i.label), bg: an.bg, fg: an.fg }
 }
 
-/** الشعار المرفوع من لوحة التحكم، وإلا شعار غيمة الأفقي الافتراضي */
+/** الشعار المرفوع من لوحة التحكم، وإلا شعار زهر المناسب للون الخلفية */
 export async function logoUrl(a: Appearance): Promise<string | null> {
-  return (await imageRefById(a.brand.logoId, a.brand.name, 640))?.url || '/brand/ghayma-logo.svg'
+  return (await imageRefById(a.brand.logoId, a.brand.name, 640))?.url || (isDark(a.theme.colors.bg) ? '/brand/zuhr-logo.svg' : '/brand/zuhr-logo-dark.svg')
 }
 
 /** مهمة دورية خفيفة عند الطلبات: تحرير الحجوزات المنتهية (مرة كل دقيقة على الأكثر) */
@@ -88,3 +88,12 @@ export async function sweep() {
     console.error('[sweep]', e)
   }
 }
+
+const ART_SLUGS = new Set(['women-perfumes', 'men-perfumes', 'makeup', 'skincare', 'body-hair', 'gift-sets'])
+const artRef = (name: string, widths: [number, number], ratio: number): ImageRef => ({
+  id: 0, url: `/brand/art/${name}-${widths[1]}.webp`, srcset: widths.map((w) => `/brand/art/${name}-${w}.webp ${w}w`).join(', '),
+  w: widths[1], h: Math.round(widths[1] * ratio), alt: '', optionValue: null,
+})
+/** صور الهوية الافتراضية للأقسام الأساسية والواجهة، تظهر حتى يرفع المالك صوره */
+export const categoryArt = (slug: string) => (ART_SLUGS.has(slug) ? artRef(slug, [320, 640], 1.125) : null)
+export const heroArt = (index: number) => artRef(index % 2 ? 'hero-2' : 'hero-1', [480, 900], 1.1)

@@ -130,7 +130,7 @@ export default async function ProductPage({ params }: Props) {
         {p.setContents.length > 0 && (
           <details open={!p.description}>
             <summary>
-              محتويات الطقم{p.piecesCount ? ` (${p.piecesCount} قطع)` : ''} <ChevronDown size={18} />
+              محتويات المجموعة{p.piecesCount ? ` (${p.piecesCount} قطع)` : ''} <ChevronDown size={18} />
             </summary>
             <div className="acc-body">
               <ul className="prose" style={{ margin: 0 }}>
@@ -163,18 +163,18 @@ export default async function ProductPage({ params }: Props) {
         {(p.material || p.careInstructions) && (
           <details>
             <summary>
-              الخامة والعناية <ChevronDown size={18} />
+              المكونات والاستخدام <ChevronDown size={18} />
             </summary>
             <div className="acc-body">
               {p.material && (
                 <p>
-                  <b>الخامة: </b>
+                  <b>النوتات / المكونات: </b>
                   {p.material}
                 </p>
               )}
               {p.careInstructions && (
                 <p style={{ whiteSpace: 'pre-line' }}>
-                  <b>العناية والغسيل: </b>
+                  <b>طريقة الاستخدام والحفظ: </b>
                   {p.careInstructions}
                 </p>
               )}
@@ -222,7 +222,7 @@ export default async function ProductPage({ params }: Props) {
         {p.status !== 'published' && <div className="notice notice--warn" style={{ marginTop: 12 }}>هذا المنتج غير منشور ({p.status === 'draft' ? 'مسودة' : 'مؤرشف'}) — تراه لأنك مسجل في لوحة التحكم.</div>}
         <ProductMain p={p} productUrl={url} header={header} details={details} />
       </div>
-      <ProductSection title="منتجات مكملة" subtitle="تكمل الإطلالة أو الهدية — اختر ما يناسبك" items={complementary} soft />
+      <ProductSection title="منتجات مكملة" subtitle="تكمل إطلالتك أو هديتك" items={complementary} soft />
       <ProductSection title="قد يعجبك أيضاً" items={related} />
       <RecentlyViewed title="شاهدت مؤخراً" excludeId={p.id} />
     </>

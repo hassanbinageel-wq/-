@@ -3,7 +3,7 @@ import { db, parseJson } from '@/lib/server/db'
 import { getMediaMap, imageRef } from '@/lib/server/media'
 import { SizeGuides } from '@/components/admin/SizeGuides'
 
-export const metadata = { title: 'أدلة المقاسات' }
+export const metadata = { title: 'أدلة الاختيار' }
 
 export default async function SizeGuidesPage() {
   await requirePage('products')
