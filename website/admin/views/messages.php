@@ -35,10 +35,15 @@ $canMail = smtp_configured();
 $syncOn = mail_sync_enabled();
 $syncErr = (string) setting('_mail_sync_err');
 $syncOk = (int) setting('_mail_sync_ok');
+$compose = !$msg && isset($_GET['new']);
+$draft = $_SESSION['compose_draft'] ?? [];
+unset($_SESSION['compose_draft']);
+$draft += ['to' => (string) ($_GET['to'] ?? ''), 'name' => '', 'subject' => '', 'body' => ''];
 ?>
 <div class="page-head">
   <p class="muted">رسائل نموذج «تواصل معي»<?= $syncOn ? ' + إيميلات العملاء وردودك من الإيميل' : '' ?></p>
   <div class="page-actions">
+    <a class="btn btn-primary" href="<?= admin_url('?p=messages&new=1') ?>"><?= icon('plus') ?>رسالة جديدة</a>
     <?php if ($syncOn): ?>
       <span class="sync-status <?= $syncErr ? 'err' : '' ?>" id="syncStatus" data-sync="<?= e(admin_url('?p=messages')) ?>" data-csrf="<?= e(csrf_token()) ?>">
         <?= icon('refresh') ?><span><?= $syncErr ? 'تعذّرت المزامنة' : ($syncOk ? 'متزامن مع الإيميل — ' . e(time_ago(date('Y-m-d H:i:s', $syncOk))) : 'جاري المزامنة مع الإيميل…') ?></span>
@@ -55,28 +60,50 @@ $syncOk = (int) setting('_mail_sync_ok');
   <div class="alert alert-warn">ما قدرنا نجيب الإيميلات: <?= e($syncErr) ?> — تأكد من <a href="<?= admin_url('?p=settings&g=mail') ?>">إعدادات البريد</a>.</div>
 <?php endif; ?>
 
-<?php if (!$list): ?>
+<?php if (!$list && !$compose): ?>
   <div class="card empty">
     <span class="empty-ic"><?= icon('inbox') ?></span>
     <h3>صندوق الرسائل فاضي</h3>
     <p class="muted">أول ما أحد يرسلك من الموقع، رسالته بتظهر هنا<?= setting('notify_email') === '1' || setting('notify_email') === 1 ? ' وبيوصلك إيميل' : '' ?>.</p>
   </div>
 <?php else: ?>
-<div class="inbox <?= $msg ? 'has-open' : '' ?>">
+<div class="inbox <?= $msg || $compose ? 'has-open' : '' ?>">
   <div class="card inbox-list" id="msgList">
+    <?php if (!$list): ?><div class="empty"><p class="muted">ما فيه محادثات للحين</p></div><?php endif; ?>
     <?php foreach ($list as $m): ?>
       <a class="inbox-item <?= $m['is_read'] || ($msg && $msg['id'] == $m['id']) ? '' : 'unread' ?> <?= $msg && $msg['id'] == $m['id'] ? 'active' : '' ?>" href="<?= admin_url('?p=messages&id=' . $m['id']) ?>">
         <span class="avatar-sm"><?= e(mb_substr($m['name'], 0, 1)) ?></span>
         <span class="inbox-body">
           <span class="inbox-top"><strong><?= e($m['name']) ?></strong><time><?= e(time_ago($m['last_at'] ?: $m['created_at'])) ?></time></span>
           <?php if ($m['subject']): ?><span class="inbox-subj"><?= e($m['subject']) ?></span><?php endif; ?>
-          <small><?= $m['last_body'] !== null ? ($m['last_dir'] === 'out' ? '<b class="you">أنت:</b> ' : '') . e(excerpt($m['last_body'], 80)) : e(excerpt($m['message'], 80)) ?></small>
+          <small><?= $m['last_body'] !== null ? ($m['last_dir'] === 'out' ? '<b class="you">أنت:</b> ' : '') . e(excerpt($m['last_body'], 80)) : (($m['source'] ?? '') === 'compose' ? '<b class="you">أنت:</b> ' : '') . e(excerpt($m['message'], 80)) ?></small>
         </span>
       </a>
     <?php endforeach; ?>
   </div>
   <div class="card inbox-view">
-    <?php if (!$msg): ?>
+    <?php if ($compose): ?>
+      <div class="thread-head">
+        <a class="back-btn only-mobile" href="<?= admin_url('?p=messages') ?>" aria-label="رجوع للرسائل"><?= icon('arrow-right') ?></a>
+        <span class="avatar-lg"><?= icon('mail') ?></span>
+        <div class="th-info"><h2>رسالة جديدة</h2><div class="th-meta"><span>تنرسل من <?= e((string) (setting('smtp_user') ?: setting('contact_email'))) ?></span></div></div>
+      </div>
+      <?php if (!$canMail): ?>
+        <div class="alert alert-warn">عشان ترسل إيميلات من هنا، كمّل <a href="<?= admin_url('?p=settings&g=mail') ?>">إعدادات البريد</a> مرة وحدة.</div>
+      <?php else: ?>
+        <form method="post" class="compose-form" data-dirty-check>
+          <?= csrf_field() ?><input type="hidden" name="_do" value="compose">
+          <div class="compose-row">
+            <label class="field"><span class="field-label">إلى (الإيميل)</span><input class="ltr" type="email" name="to" required list="knownMails" value="<?= e($draft['to']) ?>" placeholder="client@example.com" autocomplete="off"></label>
+            <label class="field"><span class="field-label">اسمه <small class="muted">(اختياري)</small></span><input type="text" name="name" value="<?= e($draft['name']) ?>" placeholder="مثلاً: أحمد"></label>
+          </div>
+          <datalist id="knownMails"><?php foreach (db()->query("SELECT email, MAX(name) n FROM messages WHERE email <> '' GROUP BY lower(email) ORDER BY MAX(id) DESC LIMIT 200") as $k): ?><option value="<?= e($k['email']) ?>"><?= e($k['n']) ?></option><?php endforeach; ?></datalist>
+          <label class="field"><span class="field-label">العنوان</span><input type="text" name="subject" required value="<?= e($draft['subject']) ?>" placeholder="مثلاً: عرض سعر فيديو إعلاني"></label>
+          <label class="field"><span class="field-label">الرسالة</span><textarea name="body" rows="9" required placeholder="اكتب رسالتك هنا…"><?= e($draft['body']) ?></textarea></label>
+          <div class="reply-foot"><small class="muted">يوصله كإيميل باسم موقعك، ولما يرد بيظهر رده هنا كمحادثة</small><button class="btn btn-primary" type="submit"><?= icon('send') ?>إرسال</button></div>
+        </form>
+      <?php endif; ?>
+    <?php elseif (!$msg): ?>
       <div class="empty"><span class="empty-ic"><?= icon('mail') ?></span><p class="muted">اختر رسالة لعرضها</p></div>
     <?php else: ?>
       <div class="thread-head">
@@ -93,7 +120,7 @@ $syncOk = (int) setting('_mail_sync_ok');
       <?php if ($msg['subject']): ?><div class="th-subject"><?= icon('mail') ?><span><?= e($msg['subject']) ?></span></div><?php endif; ?>
       <?php
         // one list: the first message + every reply, oldest first
-        $thread = [['in' => true, 'body' => $msg['message'], 'at' => $msg['created_at'], 'mail' => ($msg['source'] ?? 'site') === 'email']];
+        $thread = [['in' => ($msg['source'] ?? 'site') !== 'compose', 'body' => $msg['message'], 'at' => $msg['created_at'], 'mail' => ($msg['source'] ?? 'site') === 'email']];
         foreach ($replies as $r) {
             $thread[] = ['in' => ($r['direction'] ?? 'out') === 'in', 'body' => $r['body'], 'at' => $r['created_at'], 'mail' => ($r['source'] ?? 'site') === 'email'];
         }

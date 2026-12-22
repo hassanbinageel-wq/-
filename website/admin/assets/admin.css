@@ -776,3 +776,9 @@ tr.just-moved { animation: moved 1.2s ease; }
 .inbox-item.unread small { color: var(--text); opacity: .8; }
 .inbox-item.unread time { color: #dc2626; font-weight: 700; }
 .inbox-item.active { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+
+/* compose a new email */
+.compose-form { display: grid; gap: 16px; padding: 20px; }
+.compose-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+.compose-form textarea { resize: vertical; line-height: 1.8; min-height: 200px; }
+@media (max-width: 640px) { .compose-row { grid-template-columns: 1fr; } .compose-form { padding: 14px 12px; } }

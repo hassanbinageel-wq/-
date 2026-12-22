@@ -155,6 +155,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif ($do === 'unread' && $id) {
                 db()->prepare('UPDATE messages SET is_read = 0 WHERE id = ?')->execute([$id]);
                 flash('تم تعليمها كغير مقروءة');
+            } elseif ($do === 'compose') { // a brand-new email that starts a conversation
+                $to = strtolower(trim((string) ($_POST['to'] ?? '')));
+                $name = trim((string) ($_POST['name'] ?? ''));
+                $subject = trim((string) ($_POST['subject'] ?? ''));
+                $body = trim((string) ($_POST['body'] ?? ''));
+                $back = $self(['p' => 'messages', 'new' => 1]);
+                $_SESSION['compose_draft'] = compact('to', 'name', 'subject', 'body');
+                if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                    flash('اكتب إيميل صحيح للمستلم.', 'err');
+                    redirect($back);
+                }
+                if ($subject === '' || $body === '') {
+                    flash('اكتب العنوان والرسالة أول.', 'err');
+                    redirect($back);
+                }
+                if ($name === '') { // reuse the name we already know for this address
+                    $st = db()->prepare("SELECT name FROM messages WHERE lower(email) = ? AND name <> '' ORDER BY id DESC LIMIT 1");
+                    $st->execute([$to]);
+                    $name = (string) $st->fetchColumn();
+                }
+                $html = ($name !== '' ? '<p>مرحباً ' . e($name) . '،</p>' : '') . nl2p($body);
+                [$ok, $err] = send_mail($to, $subject, mail_layout($subject, $html), (string) setting('contact_email') ?: null);
+                if (!$ok) {
+                    flash('ما انرسل الإيميل: ' . $err, 'err');
+                    redirect($back);
+                }
+                unset($_SESSION['compose_draft']);
+                $now = date('Y-m-d H:i:s');
+                db()->prepare("INSERT INTO messages (name, email, phone, subject, message, is_read, ip_hash, created_at, last_at, source, msgid) VALUES (?, ?, '', ?, ?, 1, '', ?, ?, 'compose', ?)")
+                    ->execute([$name !== '' ? $name : strstr($to, '@', true), $to, $subject, $body, $now, $now, mail_last_id()]);
+                flash('تم إرسال الإيميل إلى ' . $to . ' ✓ — ورده بيوصلك هنا');
+                redirect($self(['p' => 'messages', 'id' => (int) db()->lastInsertId()]));
             } elseif ($do === 'read_all') {
                 db()->exec('UPDATE messages SET is_read = 1');
                 flash('تم تعليم الكل كمقروء');
@@ -170,8 +202,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('اكتب ردك أول.');
                 }
                 $html = '<p>مرحباً ' . e($m['name']) . '،</p>' . nl2p($body)
-                    . '<div style="margin-top:22px;padding:12px 14px;border-inline-start:3px solid #cbd5e1;color:#64748b;font-size:13px">'
-                    . '<b>رسالتك:</b><br>' . nl2br(e(excerpt($m['message'], 600))) . '</div>';
+                    . (($m['source'] ?? '') === 'compose' ? '' : '<div style="margin-top:22px;padding:12px 14px;border-inline-start:3px solid #cbd5e1;color:#64748b;font-size:13px">'
+                    . '<b>رسالتك:</b><br>' . nl2br(e(excerpt($m['message'], 600))) . '</div>');
                 [$ok, $err] = send_mail($m['email'], 'رد: ' . ($m['subject'] ?: 'رسالتك'), mail_layout('رد على رسالتك', $html), (string) setting('contact_email') ?: null);
                 if (!$ok) {
                     throw new RuntimeException('ما انرسل الرد: ' . $err);
