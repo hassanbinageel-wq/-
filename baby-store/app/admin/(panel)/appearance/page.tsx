@@ -31,7 +31,6 @@ export default async function AppearancePage() {
       versions={await listVersions()}
       urls={urls}
       products={products}
-      tagGroups={await db().prepare('SELECT id, name FROM tag_groups ORDER BY sort').all() as { id: number; name: string }[]}
       fontFile={font ? font.original_name || 'ملف خط' : null}
     />
   )

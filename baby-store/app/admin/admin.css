@@ -49,6 +49,7 @@
 
 .a-card { background: var(--a-surface); border: 1px solid var(--a-border); border-radius: var(--a-radius); padding: 1rem 1.1rem; }
 .a-card + .a-card { margin-top: 1rem; }
+.a-grid > .a-card { margin-top: 0; }
 .a-grid { display: grid; gap: 1rem; }
 @media (min-width: 900px) { .a-grid--2 { grid-template-columns: 1fr 1fr; } .a-grid--3 { grid-template-columns: repeat(3, 1fr); } .a-grid--side { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; } }
 .a-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.8rem; }
@@ -214,3 +215,28 @@ a.a-stat:hover { border-color: var(--a-primary); }
 @media (max-width: 720px) {
   .a-table--cards td.a-pick-cell { float: inline-start; display: block; padding: 0.4rem 0; margin-inline-end: 0.7rem; border: 0; }
 }
+
+/* رسم قيمة الطلبات اليومية */
+.dchart__info { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 1.1rem; min-height: 1.7rem; margin-bottom: 1.6rem; font-size: 0.88rem; }
+.dchart { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.7rem; }
+.dchart__y { display: flex; flex-direction: column; justify-content: space-between; height: 220px; color: var(--a-muted); font-size: 0.78rem; white-space: nowrap; }
+.dchart__y span { display: flex; align-items: center; height: 0; }
+.dchart__plot { position: relative; display: flex; height: 220px; border-bottom: 1px solid #d9cbc4; touch-action: pan-y; }
+.dchart__plot > i { position: absolute; inset-inline: 0; border-top: 1px solid var(--a-border); }
+.dchart__day { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.dchart__day.is-on { background: var(--a-primary-soft); }
+.dchart__day span { width: max(1px, min(28px, 100% - 2px)); min-height: 2px; background: #8a3f5f; border-radius: 4px 4px 0 0; }
+.dchart__peak { position: absolute; text-align: center; font-size: 0.8rem; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+.dchart__x { grid-column: 2; position: relative; height: 1.6rem; margin-top: 0.4rem; color: var(--a-muted); font-size: 0.78rem; }
+.dchart__x span { position: absolute; text-align: center; white-space: nowrap; }
+@media (max-width: 640px) { .dchart__y, .dchart__plot { height: 180px; } .dchart__x .is-extra { display: none; } }
+@media (max-width: 640px) { .a-wide { display: none; } }
+.looks { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.look { border: 1px solid var(--a-border); border-radius: 12px; padding: 0.9rem; }
+.look h2 { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.7rem; font-size: 1.02rem; }
+.look__list { display: grid; gap: 0.45rem; }
+.look__item { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 44px; padding: 0.45rem 0.8rem; border: 1px solid var(--a-border); border-radius: 10px; background: #fff; color: inherit; font: inherit; font-weight: 500; text-align: start; cursor: pointer; }
+.look__item:hover { background: var(--a-bg); }
+.look__item[aria-pressed='true'] { border-color: var(--a-primary); box-shadow: 0 0 0 2px var(--a-primary-soft); }
+.look__dots { display: inline-flex; gap: 3px; flex: none; }
+.look__dots i { width: 16px; height: 16px; border-radius: 99px; border: 1px solid #ddd; }

@@ -110,7 +110,7 @@ export async function setupChecklist() {
     { done: await one('SELECT COUNT(*) n FROM products WHERE is_demo=1') === 0, text: 'أضف منتجاتك ثم احذف المنتجات التجريبية', href: '/admin/settings?tab=demo' },
     { done: pagesDefault === 0, text: 'راجع صفحات السياسات (الشحن، الاستبدال، الخصوصية، من نحن)', href: '/admin/pages' },
     { done: !!store.whatsappNumber, text: `تأكد من رقم واتساب الطلبات (\u2066+${store.whatsappCountryCode} ${store.whatsappNumber}\u2069)`, href: '/admin/settings' },
-    { done: await one("SELECT COUNT(*) n FROM appearance_versions WHERE status='published' AND data LIKE '%\"logoId\":null%'") === 0, text: 'ارفع شعار المتجر وأيقونة المتصفح (اختياري)', href: '/admin/appearance' },
+    { done: await one("SELECT COUNT(*) n FROM appearance_versions WHERE status='published' AND replace(data, ': ', ':') LIKE '%\"logoId\":null%'") === 0, text: 'ارفع شعار المتجر وأيقونة المتصفح (اختياري)', href: '/admin/appearance' },
     { done: await one('SELECT COUNT(*) n FROM admin_users WHERE active=1') > 1, text: 'أنشئ حسابات الموظفين بصلاحيات منفصلة (اختياري)', href: '/admin/users' },
   ]
 }

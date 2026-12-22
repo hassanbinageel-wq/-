@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { json, readJson, readFile } from '../api'
 import { ApiError } from '../errors'
 import { db, nowSql, parseJson, tx } from '../db'
-import { audit } from '../auth'
 import { adminResetAccountPassword } from '../customer-auth'
 import { checkDeletePassword, deleteCustomers, deleteOrders } from '../deletion'
 import {
@@ -49,11 +48,10 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'orders/delete',
     perm: 'owner',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req, user }) => {
       const b = await readJson(req, z.object(deleteBody))
       await checkDeletePassword(user.id, b.password)
       const done = await deleteOrders(b.ids, actor(user))
-      for (const o of done) await audit(user, 'order_delete', 'order', o.id, { number: o.number, total: o.total / 100 }, ip)
       return json({ ok: true, count: done.length })
     },
   },
@@ -61,12 +59,10 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'customers/delete',
     perm: 'owner',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req, user }) => {
       const b = await readJson(req, z.object({ ...deleteBody, withOrders: z.boolean() }))
       await checkDeletePassword(user.id, b.password)
       const r = await deleteCustomers(b.ids, b.withOrders, actor(user))
-      for (const o of r.orders) await audit(user, 'order_delete', 'order', o.id, { number: o.number, total: o.total / 100 }, ip)
-      for (const id of r.ids) await audit(user, 'customer_delete', 'customer', id, { withOrders: b.withOrders }, ip)
       return json({ ok: true, count: r.ids.length })
     },
   },
@@ -74,11 +70,10 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'orders/:id/status',
     perm: 'orders',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, user, params }) => {
       const b = await readJson(req, z.object({ status: z.enum(ORDER_STATUSES), note: z.string().max(1000).optional() }))
       const o = await order(params.id)
       const r = b.status === 'cancelled' ? await cancelOrder(o.id, actor(user), b.note || '') : await updateOrderStatus(o.id, b.status, actor(user), b.note)
-      await audit(user, 'order_status', 'order', o.id, { from: o.status, to: b.status }, ip)
       return json({ ok: true, order: r })
     },
   },
@@ -86,11 +81,10 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'orders/:id/payment-status',
     perm: 'payments',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, user, params }) => {
       const b = await readJson(req, z.object({ status: z.enum(PAYMENT_STATUSES), note: z.string().max(1000).optional() }))
       const o = await order(params.id)
       const r = await updatePaymentStatus(o.id, b.status, actor(user), b.note)
-      await audit(user, 'payment_status', 'order', o.id, { from: o.payment_status, to: b.status }, ip)
       return json({ ok: true, order: r })
     },
   },
@@ -98,7 +92,7 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'orders/:id/attachments',
     perm: 'payments',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, user, params }) => {
       const o = await order(params.id)
       const { buf, name, form } = await readFile(req)
       let mediaId: number
@@ -114,7 +108,6 @@ export const ORDER_ROUTES: Route[] = [
           .lastInsertRowid,
       )
       await addEvent(o.id, 'attachment', `تم إرفاق نسخة من السند داخل لوحة التحكم (${label})`, actor(user), false)
-      await audit(user, 'receipt_upload', 'order', o.id, { attachment: id }, ip)
       return json({ ok: true, id })
     },
   },
@@ -122,13 +115,12 @@ export const ORDER_ROUTES: Route[] = [
     method: 'GET',
     path: 'receipts/:id',
     perm: 'payments',
-    handler: async ({ params, user, ip }) => {
+    handler: async ({ params }) => {
       const a = await db().prepare('SELECT * FROM order_attachments WHERE id=?').get(num(params.id)) as { media_id: number; order_id: number } | undefined
       if (!a) throw new ApiError(404, 'غير موجود')
       const m = await getMedia(a.media_id)
       const file = m ? await getPrivateBlob(m) : null
       if (!m || !file) throw new ApiError(404, 'الملف غير موجود')
-      await audit(user, 'receipt_view', 'order', a.order_id, { attachment: Number(params.id) }, ip)
       return new Response(Buffer.from(file.data), {
         headers: {
           'Content-Type': m.mime,
@@ -144,7 +136,7 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'orders/:id/payments',
     perm: 'payments',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, user, params }) => {
       const b = await readJson(
         req,
         z.object({
@@ -171,7 +163,6 @@ export const ORDER_ROUTES: Route[] = [
         .run(o.id, m?.id ?? null, m?.name ?? null, amount, b.transferDate || null, b.reference?.trim() || null, b.senderName?.trim() || null, b.notes || null, b.attachmentId ?? null, user.id, user.name)
       const cur = (await getSetting('store')).currency
       await addEvent(o.id, 'payment', `تسجيل تحويل مستلم بمبلغ ${(amount / 100).toLocaleString('en-US')} ${cur.symbol}${b.reference ? ` (مرجع ${b.reference})` : ''}`, actor(user), false)
-      await audit(user, 'payment_record', 'order', o.id, { amount, reference: b.reference }, ip)
       const sum = await paymentSummary(o.id, o.total)
       const suggestion = sum.received >= o.total ? 'paid' : sum.received > 0 ? 'partially_paid' : o.payment_status
       return json({ ok: true, summary: sum, suggestion })
@@ -181,13 +172,12 @@ export const ORDER_ROUTES: Route[] = [
     method: 'DELETE',
     path: 'orders/:id/payments/:pid',
     perm: 'payments',
-    handler: async ({ user, params, ip }) => {
+    handler: async ({ user, params }) => {
       const o = await order(params.id)
       const p = await db().prepare('SELECT * FROM payments WHERE id=? AND order_id=?').get(num(params.pid), o.id) as { amount: number; reference: string | null } | undefined
       if (!p) throw new ApiError(404, 'غير موجود')
       await db().prepare('DELETE FROM payments WHERE id=?').run(num(params.pid))
       await addEvent(o.id, 'payment', `حذف تسجيل تحويل (${p.amount / 100})`, actor(user), false)
-      await audit(user, 'payment_delete', 'order', o.id, p, ip)
       return json({ ok: true })
     },
   },
@@ -195,7 +185,7 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'orders/:id/refunds',
     perm: 'payments',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, user, params }) => {
       const b = await readJson(req, z.object({ amount: z.number().positive(), method: z.string().max(100).optional(), reference: z.string().max(100).optional(), reason: z.string().max(500).optional() }))
       const o = await order(params.id)
       const amount = toCents(b.amount)!
@@ -204,7 +194,6 @@ export const ORDER_ROUTES: Route[] = [
       await db().prepare('INSERT INTO refunds(order_id,amount,method,reference,reason,created_by,created_by_name) VALUES(?,?,?,?,?,?,?)').run(o.id, amount, b.method || null, b.reference || null, b.reason || null, user.id, user.name)
       await addEvent(o.id, 'refund', `تسجيل استرداد بمبلغ ${amount / 100}${b.reason ? `: ${b.reason}` : ''}`, actor(user), false)
       await syncOrderPoints(o.id)
-      await audit(user, 'refund', 'order', o.id, { amount }, ip)
       const after = await paymentSummary(o.id, o.total)
       return json({ ok: true, summary: after, suggestion: after.net <= 0 ? 'refunded' : 'partially_refunded' })
     },
@@ -213,14 +202,13 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'orders/:id/returns',
     perm: 'orders',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, user, params }) => {
       const b = await readJson(
         req,
         z.object({ items: z.array(z.object({ orderItemId: z.number().int(), qty: z.number().int().min(0) })), restock: z.boolean(), reason: z.string().max(500).optional() }),
       )
       const o = await order(params.id)
       const saved = await recordReturn(o.id, b.items, b.restock, b.reason || '', actor(user))
-      await audit(user, 'return', 'order', o.id, saved, ip)
       return json({ ok: true, saved })
     },
   },
@@ -228,11 +216,10 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'orders/:id/reservation',
     perm: ['orders', 'payments'],
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, user, params }) => {
       const b = await readJson(req, z.object({ action: z.enum(['extend', 'rereserve']), hours: z.number().int().min(1).max(240).optional() }))
       const o = await order(params.id)
       const r = b.action === 'extend' ? await extendReservation(o.id, b.hours || 24, actor(user)) : await rereserveOrder(o.id, actor(user))
-      await audit(user, `reservation_${b.action}`, 'order', o.id, b, ip)
       return json({ ok: true, order: r })
     },
   },
@@ -240,7 +227,7 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'orders/:id/shipping',
     perm: 'orders',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, user, params }) => {
       const b = await readJson(
         req,
         z.object({ carrier: z.string().max(100).optional(), trackingNumber: z.string().max(100).optional(), trackingUrl: z.string().max(500).optional(), markShipped: z.boolean().optional() }),
@@ -251,7 +238,6 @@ export const ORDER_ROUTES: Route[] = [
       await db().prepare('UPDATE orders SET shipping_carrier=?, tracking_number=?, tracking_url=?, updated_at=? WHERE id=?').run(b.carrier?.trim() || null, b.trackingNumber?.trim() || null, url || null, nowSql(), o.id)
       await addEvent(o.id, 'shipping', `تحديث بيانات الشحن${b.carrier ? `: ${b.carrier}` : ''}${b.trackingNumber ? ` — رقم التتبع ${b.trackingNumber}` : ''}`, actor(user), true)
       if (b.markShipped && o.status !== 'shipped' && o.status !== 'completed') await updateOrderStatus(o.id, 'shipped', actor(user))
-      await audit(user, 'shipping', 'order', o.id, b, ip)
       return json({ ok: true })
     },
   },
@@ -285,7 +271,7 @@ export const ORDER_ROUTES: Route[] = [
     method: 'GET',
     path: 'orders/export',
     perm: ['orders', 'payments'],
-    handler: async ({ query, user, ip }) => {
+    handler: async ({ query }) => {
       const f = Object.fromEntries(query.entries())
       const { rows } = await listOrders({ ...f, page: 1, perPage: 200000 })
       const store = await getSetting('store')
@@ -310,7 +296,6 @@ export const ORDER_ROUTES: Route[] = [
           o.coupon_code || '', o.is_gift ? 'نعم' : '',
         ]),
       ])
-      await audit(user, 'orders_export', 'order', null, { count: rows.length }, ip)
       return new Response(csv, {
         headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="orders-${new Date().toISOString().slice(0, 10)}.csv"`, 'Cache-Control': 'no-store' },
       })
@@ -326,10 +311,9 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'customers/:id/notes',
     perm: 'orders',
-    handler: async ({ req, params, user, ip }) => {
+    handler: async ({ req, params }) => {
       const { notes } = await readJson(req, z.object({ notes: z.string().max(2000) }))
       await db().prepare("UPDATE customers SET notes=?, updated_at=datetime('now') WHERE id=?").run(notes, num(params.id))
-      await audit(user, 'customer_notes', 'customer', params.id, null, ip)
       return json({ ok: true })
     },
   },
@@ -338,10 +322,9 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'customer-accounts/:id/password',
     perm: 'owner',
-    handler: async ({ req, params, user, ip }) => {
+    handler: async ({ req, params }) => {
       const { password } = await readJson(req, z.object({ password: z.string().max(200) }))
       await adminResetAccountPassword(num(params.id), password)
-      await audit(user, 'customer_password_reset', 'customer_account', params.id, null, ip)
       return json({ ok: true })
     },
   },
@@ -349,10 +332,9 @@ export const ORDER_ROUTES: Route[] = [
     method: 'POST',
     path: 'customer-accounts/:id/points',
     perm: 'owner',
-    handler: async ({ req, params, user, ip }) => {
+    handler: async ({ req, params, user }) => {
       const b = await readJson(req, z.object({ points: z.number().int().min(-1000000).max(1000000).refine((n) => n !== 0, 'اكتب عدد النقاط'), note: z.string().max(200).optional() }))
       const balance = await tx(() => adjustPoints(num(params.id), b.points, b.note || '', actor(user)))
-      await audit(user, 'points_adjust', 'customer_account', params.id, { points: b.points, note: b.note || undefined }, ip)
       return json({ ok: true, balance })
     },
   },
@@ -370,9 +352,8 @@ export const ORDER_ROUTES: Route[] = [
     method: 'DELETE',
     path: 'followup/:kind/:id',
     perm: 'orders',
-    handler: async ({ params, user, ip }) => {
+    handler: async ({ params }) => {
       await removeFollowup(followupKind(params.kind), num(params.id))
-      await audit(user, 'followup_delete', params.kind, params.id, null, ip)
       return json({ ok: true })
     },
   },

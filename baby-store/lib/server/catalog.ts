@@ -144,7 +144,6 @@ export type IndexedProduct = {
   /** الكمية المتاحة للبيع (UNLIMITED إن لم يُتابَع المخزون) */
   availableQty: number
   categoryId: number | null
-  tagIds: number[]
   sizes: string[]
   colors: string[]
   variantCombos: { size: string | null; color: string | null; available: number }[]
@@ -181,12 +180,6 @@ export async function buildIndex(): Promise<IndexCache> {
     if (!varMap.has(v.product_id)) varMap.set(v.product_id, [])
     varMap.get(v.product_id)!.push(v)
   }
-  const tagRows = await d.prepare('SELECT product_id, tag_id FROM product_tags').all() as { product_id: number; tag_id: number }[]
-  const tagMap = new Map<number, number[]>()
-  for (const t of tagRows) {
-    if (!tagMap.has(t.product_id)) tagMap.set(t.product_id, [])
-    tagMap.get(t.product_id)!.push(t.tag_id)
-  }
   const cats = new Map<number, { name: string; visible: number }>(
     (await d.prepare('SELECT id, name, visible FROM categories').all() as { id: number; name: string; visible: number }[]).map((c) => [c.id, c]),
   )
@@ -198,7 +191,7 @@ export async function buildIndex(): Promise<IndexCache> {
   const items: IndexedProduct[] = []
   const byId = new Map<number, IndexedProduct>()
 
-  // التوفر للمكونات قد يحتاج منتجات غير منشورة (مكونات الباقات)
+  // التوفر للمكونات قد يحتاج منتجات غير منشورة (مكونات المجموعات)
   const componentRow = async (id: number) => allRowsById.get(id) || await getProductRow(id)
   const componentVariants = async (id: number) => varMap.get(id) || await getVariants(id)
 
@@ -238,6 +231,7 @@ export async function buildIndex(): Promise<IndexCache> {
     if (colorIdx >= 0) for (const v of options[colorIdx].values) colorsSeen.set(v.value, v)
     const sizes = sizeIdx >= 0 ? options[sizeIdx].values.map((v) => v.value) : []
     const threshold = r.low_stock_threshold ?? lowGlobal
+    const personalizationRequired = personalizationOn && !!parsePersonalization(r.personalization)?.required
     const card: ProductCard = {
       id: r.id,
       slug: r.slug,
@@ -254,14 +248,14 @@ export async function buildIndex(): Promise<IndexCache> {
       isNew: now.getTime() - (sqlToDate(r.published_at || r.created_at)?.getTime() || 0) < NEW_DAYS * 864e5,
       isDemo: !!r.is_demo,
       categoryName: r.category_id ? cats.get(r.category_id)?.name || null : null,
-      personalizationRequired: personalizationOn && !!parsePersonalization(r.personalization)?.required,
+      personalizationRequired,
+      quickAdd: available > 0 && !personalizationRequired ? await quickAddOf(r, vs, now, componentRow, componentVariants) : null,
     }
     const item: IndexedProduct = {
       row: r,
       card,
       availableQty: available,
       categoryId: r.category_id,
-      tagIds: tagMap.get(r.id) || [],
       sizes,
       colors: Array.from(colorsSeen.keys()),
       variantCombos: combos,
@@ -277,6 +271,45 @@ export async function buildIndex(): Promise<IndexCache> {
   return cache
 }
 
+/** أرخص خيار متوفر بالكمية المطلوبة، وعند تساوي السعر الأول بترتيب المالك */
+export function cheapestAvailable(p: ProductRow, vs: VariantRow[], qty: number, now = new Date()): VariantRow | null {
+  let best: VariantRow | null = null
+  for (const v of vs) {
+    if (variantAvailable(p, v) < qty) continue
+    if (!best || variantPrice(p, v, now).price < variantPrice(p, best, now).price) best = v
+  }
+  return best
+}
+
+async function quickAddOf(
+  r: ProductRow,
+  vs: VariantRow[],
+  now: Date,
+  rowOf: (id: number) => Promise<ProductRow | undefined>,
+  variantsOf: (id: number) => Promise<VariantRow[]>,
+): Promise<ProductCard['quickAdd']> {
+  const base = { variantId: null, bundle: [], price: productPrice(r, now).price, sku: r.sku, optionsText: '' }
+  if (r.type === 'variable') {
+    const v = cheapestAvailable(r, vs, 1, now)
+    if (!v) return null
+    const vals = [v.option1, v.option2, v.option3]
+    const text = parseJson<ProductOption[]>(r.options, []).map((o, i) => (vals[i] ? `${o.name}: ${vals[i]}` : '')).filter(Boolean).join(' — ')
+    return { ...base, variantId: v.id, price: variantPrice(r, v, now).price, sku: v.sku, optionsText: text }
+  }
+  if (r.type !== 'bundle') return base
+  const bundle: { itemId: number; variantId: number }[] = []
+  const text: string[] = []
+  for (const it of await getBundleItems(r.id)) {
+    const p = await rowOf(it.product_id)
+    if (!p || p.type !== 'variable' || it.variant_id) continue
+    const v = cheapestAvailable(p, await variantsOf(p.id), it.qty, now)
+    if (!v) return null
+    bundle.push({ itemId: it.id, variantId: v.id })
+    text.push(`${p.name}: ${[v.option1, v.option2, v.option3].filter(Boolean).join(' / ')}`)
+  }
+  return { ...base, bundle, optionsText: text.join(' — ') }
+}
+
 let building: Promise<IndexCache> | null = null
 export async function catalogIndex(): Promise<IndexCache> {
   await ensureFresh()
@@ -287,7 +320,7 @@ export async function catalogIndex(): Promise<IndexCache> {
   return building
 }
 
-/** أقصى عدد باقات يمكن تكوينه من مخزون المكونات (أفضل حالة عند وجود خيارات) */
+/** أقصى عدد مجموعات يمكن تكوينه من مخزون المكونات (أفضل حالة عند وجود خيارات) */
 export async function bundleAvailability(
   bundleId: number,
   rowOf: (id: number) => Promise<ProductRow | undefined> = getProductRow,
@@ -417,12 +450,7 @@ export async function buildDetail(row: ProductRow): Promise<ProductDetail> {
   const cat = row.category_id
     ? (await d.prepare('SELECT id, name, slug FROM categories WHERE id=?').get(row.category_id) as { id: number; name: string; slug: string } | undefined)
     : undefined
-  const tags = await d
-      .prepare(
-        `SELECT t.id, t.name, t.slug, g.name AS "group" FROM product_tags pt JOIN tags t ON t.id=pt.tag_id JOIN tag_groups g ON g.id=t.group_id
-       WHERE pt.product_id=? AND t.visible=1 ORDER BY g.sort, t.sort`,
-      )
-      .all(row.id) as { id: number; name: string; slug: string; group: string }[]
+
 
   const simpleAvail = row.type === 'simple' ? simpleAvailable(row) : row.type === 'bundle' ? (row.manual_availability === 'in_stock' ? await bundleAvailability(row.id) : 0) : 0
   const maxQtyLine = (await getSetting('checkout')).maxQtyPerLine
@@ -435,7 +463,7 @@ export async function buildDetail(row: ProductRow): Promise<ProductDetail> {
         images: fullImages,
         available: row.type === 'variable' ? variants.some((v) => v.available > 0) : simpleAvail > 0,
         lowStock: null, colors: [], isNew: false, isDemo: !!row.is_demo, categoryName: cat?.name || null,
-        personalizationRequired: false,
+        personalizationRequired: false, quickAdd: null,
       }
 
   return {
@@ -458,7 +486,6 @@ export async function buildDetail(row: ProductRow): Promise<ProductDetail> {
     components,
     bundleValue,
     category: cat || null,
-    tags,
     seoTitle: row.seo_title || '',
     seoDescription: row.seo_description || '',
     status: row.status,
@@ -489,8 +516,6 @@ export async function relatedCards(productId: number, kind: 'related' | 'complem
 export type ListFilters = {
   q?: string
   categoryId?: number | null
-  tagIds?: number[] // قيود صفحة التصنيف
-  filterTags?: string[] // فلاتر الوسوم المختارة (slug)
   sizes?: string[]
   colors?: string[]
   min?: number | null // سنت
@@ -508,7 +533,6 @@ export type Facets = {
   price: { min: number; max: number } | null
   sizes: string[]
   colors: { value: string; color?: string }[]
-  tagGroups: { id: number; name: string; slug: string; kind: string; tags: { id: number; name: string; slug: string; count: number }[] }[]
   hidden: string[]
 }
 
@@ -525,30 +549,15 @@ export function searchMatches(item: IndexedProduct, q: string): number {
   return score
 }
 
-async function tagMeta() {
-  const d = db()
-  const groups = await d.prepare('SELECT * FROM tag_groups ORDER BY sort, id').all() as {
-    id: number; name: string; slug: string; kind: string; show_in_filters: number
-  }[]
-  const tags = await d.prepare('SELECT id, group_id, name, slug, visible FROM tags ORDER BY sort, id').all() as {
-    id: number; group_id: number; name: string; slug: string; visible: number
-  }[]
-  return { groups, tags }
-}
-
 export async function listProducts(f: ListFilters): Promise<{ items: ProductCard[]; total: number; facets: Facets; page: number; pages: number }> {
   const idx = await catalogIndex()
-  const { groups, tags } = await tagMeta()
-  const tagBySlug = new Map(tags.map((t) => [t.slug, t]))
-
-  // نطاق الصفحة (قسم / تصنيف / بحث / نوع)
+  // نطاق الصفحة (قسم / بحث / نوع)
   let scope = idx.items
   if (f.ids) {
     const set = new Set(f.ids)
     scope = scope.filter((i) => set.has(i.row.id))
   }
   if (f.categoryId) scope = scope.filter((i) => i.categoryId === f.categoryId)
-  if (f.tagIds?.length) scope = scope.filter((i) => f.tagIds!.every((t) => i.tagIds.includes(t)))
   if (f.type === 'bundle') scope = scope.filter((i) => i.row.type === 'bundle')
   if (f.sale) scope = scope.filter((i) => i.onSale)
   const scored = new Map<number, number>()
@@ -561,20 +570,10 @@ export async function listProducts(f: ListFilters): Promise<{ items: ProductCard
   }
 
   // الفلاتر المختارة
-  const selectedTags = (f.filterTags || []).map((s) => tagBySlug.get(s)).filter(Boolean) as typeof tags
-  const tagsByGroup = new Map<number, number[]>()
-  for (const t of selectedTags) {
-    if (!tagsByGroup.has(t.group_id)) tagsByGroup.set(t.group_id, [])
-    tagsByGroup.get(t.group_id)!.push(t.id)
-  }
   const sizes = new Set(f.sizes || [])
   const colors = new Set(f.colors || [])
 
-  const passes = (i: IndexedProduct, skip?: 'size' | 'color' | number | 'price') => {
-    for (const [gid, ids] of tagsByGroup) {
-      if (skip === gid) continue
-      if (!ids.some((id) => i.tagIds.includes(id))) return false
-    }
+  const passes = (i: IndexedProduct, skip?: 'size' | 'color' | 'price') => {
     if (skip !== 'price') {
       if (f.min != null && i.card.price < f.min) return false
       if (f.max != null && i.card.price > f.max) return false
@@ -614,16 +613,6 @@ export async function listProducts(f: ListFilters): Promise<{ items: ProductCard
   const priceScope = scope.filter((x) => passes(x, 'price'))
   const prices = priceScope.map((i) => i.card.price)
 
-  const tagGroups: Facets['tagGroups'] = []
-  for (const gr of groups.filter((x) => x.show_in_filters)) {
-    const inGroup = scope.filter((x) => passes(x, gr.id))
-    const list = tags
-      .filter((t) => t.group_id === gr.id && t.visible)
-      .map((t) => ({ id: t.id, name: t.name, slug: t.slug, count: inGroup.filter((i) => i.tagIds.includes(t.id)).length }))
-      .filter((t) => t.count > 0 || selectedTags.some((s) => s.id === t.id))
-    if (list.length) tagGroups.push({ id: gr.id, name: gr.name, slug: gr.slug, kind: gr.kind, tags: list })
-  }
-
   let hidden: string[] = []
   if (f.categoryId) {
     const c = await db().prepare('SELECT hidden_filters FROM categories WHERE id=?').get(f.categoryId) as { hidden_filters: string } | undefined
@@ -652,7 +641,6 @@ export async function listProducts(f: ListFilters): Promise<{ items: ProductCard
       price: prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null,
       sizes: Array.from(sizeSet),
       colors: Array.from(colorMap.values()),
-      tagGroups,
       hidden,
     },
   }
@@ -665,7 +653,7 @@ export async function cardsByIds(ids: number[]): Promise<ProductCard[]> {
 
 export async function suggest(q: string) {
   const nq = normalizeArabic(q)
-  if (!nq) return { products: [], categories: [], tags: [] }
+  if (!nq) return { products: [], categories: [] }
   const idx = await catalogIndex()
   const products = idx.items
     .map((i) => ({ i, s: searchMatches(i, q) }))
@@ -677,13 +665,10 @@ export async function suggest(q: string) {
   const categories = (await db().prepare('SELECT id, name, slug FROM categories WHERE visible=1').all() as { id: number; name: string; slug: string }[])
     .filter((c) => tokens.every((t) => normalizeArabic(c.name).includes(t)))
     .slice(0, 4)
-  const tags = (await db().prepare('SELECT id, name, slug FROM tags WHERE visible=1').all() as { id: number; name: string; slug: string }[])
-    .filter((c) => tokens.every((t) => normalizeArabic(c.name).includes(t)))
-    .slice(0, 4)
-  return { products, categories, tags }
+  return { products, categories }
 }
 
-/** إعادة بناء نص البحث للمنتج (الاسم، الرقم، أرقام الخيارات، القسم، الوسوم) */
+/** إعادة بناء نص البحث للمنتج (الاسم، الرقم، أرقام الخيارات، القسم) */
 export async function refreshSearchText(productId: number) {
   const d = db()
   const p = await getProductRow(productId)
@@ -692,9 +677,8 @@ export async function refreshSearchText(productId: number) {
     sku: string; option1: string | null; option2: string | null; option3: string | null
   }[]
   const cat = p.category_id ? (await d.prepare('SELECT name FROM categories WHERE id=?').get(p.category_id) as { name: string } | undefined) : undefined
-  const tags = await d.prepare('SELECT t.name FROM product_tags pt JOIN tags t ON t.id=pt.tag_id WHERE pt.product_id=?').all(productId) as { name: string }[]
   const text = normalizeArabic(
-    [p.name, p.sku, p.short_description || '', cat?.name || '', ...tags.map((t) => t.name), ...vs.flatMap((v) => [v.sku, v.option1 || '', v.option2 || '', v.option3 || ''])].join(' '),
+    [p.name, p.sku, p.short_description || '', cat?.name || '', ...vs.flatMap((v) => [v.sku, v.option1 || '', v.option2 || '', v.option3 || ''])].join(' '),
   )
   await d.prepare('UPDATE products SET search_text=? WHERE id=?').run(text, productId)
 }

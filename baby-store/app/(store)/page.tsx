@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { Gift, Truck, Wallet, Sparkles, Heart, ShieldCheck, Flower2, TreePine, Flame, Citrus, Droplets, Cherry, Sun, Moon, PartyPopper } from 'lucide-react'
-import { getStoreContext, visibleCategories, categoryArt, heroArt } from '@/lib/server/storefront'
+import { Gift, Truck, Wallet, Sparkles, Heart, ShieldCheck } from 'lucide-react'
+import { getStoreContext, visibleCategories, linkFilter, categoryArt, heroArt } from '@/lib/server/storefront'
 import { listProducts, cardsByIds } from '@/lib/server/catalog'
 import { setShelves } from '@/lib/server/set-builder'
 import { getMediaMap, imageRef, imageRefById } from '@/lib/server/media'
@@ -13,19 +13,6 @@ import { RecentlyViewed } from '@/components/store/RecentlyViewed'
 import { Bloom, WhatsAppIcon } from '@/components/store/Deco'
 import type { HomeSection } from '@/lib/shared/types'
 
-/** أيقونة التصنيف حسب الرابط المختصر (التصنيفات المضافة لاحقاً تأخذ رمز الزهرة) */
-const TAG_ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
-  'note-floral': Flower2,
-  'note-woody': TreePine,
-  'note-amber': Flame,
-  'note-citrus': Citrus,
-  'note-musk': Droplets,
-  'note-fruity': Cherry,
-  'occ-daily': Sun,
-  'occ-evening': PartyPopper,
-  'occ-gift': Gift,
-  'occ-eid': Moon,
-}
 const FEATURE_ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   gift: Gift,
   truck: Truck,
@@ -80,40 +67,6 @@ async function renderSection(s: HomeSection, decorations: boolean) {
         </section>
       )
     }
-    case 'tag_group': {
-      if (!s.tagGroupId) return null
-      const tags = await db()
-           .prepare(
-             `SELECT t.id, t.name, t.slug, t.description, (SELECT COUNT(*) FROM product_tags pt JOIN products p ON p.id=pt.product_id WHERE pt.tag_id=t.id AND p.status='published') AS count
-        FROM tags t WHERE t.group_id=? AND t.visible=1 ORDER BY t.sort, t.id`,
-           )
-           .all(s.tagGroupId) as { id: number; name: string; slug: string; description: string | null; count: number }[]
-      const list = tags.filter((t) => t.count > 0)
-      if (!list.length) return null
-      return (
-        <section key={s.id} className="section">
-          <div className="container">
-            <SectionTitle title={s.title || 'تسوق حسب'} subtitle={s.subtitle} />
-            <div className="pill-row">
-              {list.map((t, i) => {
-                const Icon = TAG_ICONS[t.slug] || Bloom
-                return (
-                  <Link key={t.id} href={`/collection/${encodeURIComponent(t.slug)}`} className="tag-pill reveal" style={{ ['--d' as string]: `${i * 60}ms` }}>
-                    <span className="tag-pill__icon">
-                      <Icon size={22} />
-                    </span>
-                    <span>
-                      <b>{t.name}</b>
-                      <span className="num">{t.count} منتج</span>
-                    </span>
-                  </Link>
-                )
-              })}
-            </div>
-          </div>
-        </section>
-      )
-    }
     case 'new': {
       const items = (await listProducts({ sort: 'newest', perPage: s.limit || 8 })).items
       return <ProductSection key={s.id} title={s.title || 'وصل حديثاً'} subtitle={s.subtitle} items={items} more={s.buttonLink || '/products?sort=newest'} moreLabel={s.buttonText || undefined} layout={s.layout} />
@@ -128,7 +81,7 @@ async function renderSection(s: HomeSection, decorations: boolean) {
     }
     case 'bundles': {
       const items = (await listProducts({ type: 'bundle', perPage: s.limit || 8 })).items
-      return <ProductSection key={s.id} title={s.title || 'أطقم الهدايا'} subtitle={s.subtitle} items={items} more={s.buttonLink || '/products?type=bundle'} moreLabel={s.buttonText || undefined} layout={s.layout} soft />
+      return <ProductSection key={s.id} title={s.title || 'المجموعات'} subtitle={s.subtitle} items={items} more={s.buttonLink || '/products?type=bundle'} moreLabel={s.buttonText || undefined} layout={s.layout} soft />
     }
     case 'set_builder': {
       const shelves = await setShelves()
@@ -139,7 +92,7 @@ async function renderSection(s: HomeSection, decorations: boolean) {
           <div className="container">
             <div className="set-promo reveal">
               <div className="set-promo__text">
-                <h2>{s.title || 'كوّن طقمك'}</h2>
+                <h2>{s.title || 'نسّق مجموعتك'}</h2>
                 {s.subtitle && <p>{s.subtitle}</p>}
                 <Link className="btn btn--lg" href="/build">
                   {s.buttonText || 'ابدأ الآن'}
@@ -228,7 +181,8 @@ async function renderSection(s: HomeSection, decorations: boolean) {
 
 export default async function HomePage() {
   const { a } = await getStoreContext()
-  const sections = a.home.sections.filter((s) => s.enabled && isScheduledActive(s.startsAt, s.endsAt))
+  const linkOn = await linkFilter()
+  const sections = a.home.sections.filter((s) => s.enabled && (s.type !== 'bundles' || linkOn('/products?type=bundle')) && isScheduledActive(s.startsAt, s.endsAt))
   const title = a.labels.homeIntroTitle?.trim()
   const text = a.labels.homeIntroText?.trim()
   return (

@@ -147,7 +147,7 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
       else if (!match) e.push('هذه التركيبة غير متاحة، جرّب خياراً آخر')
     }
     for (const x of comps) {
-      if (x.c.type === 'variable' && !x.c.fixedVariantId && !x.variant) e.push(`اختر خيارات «${x.c.name}» داخل الباقة`)
+      if (x.c.type === 'variable' && !x.c.fixedVariantId && !x.variant) e.push(`اختر خيارات «${x.c.name}» داخل المجموعة`)
     }
     if (!e.length && available === 0) e.push('هذا الاختيار غير متوفر حالياً')
     if (!e.length && qty > maxQty) e.push(`الكمية المتاحة ${maxQty} فقط`)
@@ -271,7 +271,7 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
       {p.type === 'bundle' && (
         <div className="opt">
           <div className="opt__head">
-            <b>محتويات الباقة</b>
+            <b>محتويات المجموعة</b>
           </div>
           <div className="stack">
             {comps.map(({ c, variant, avail }) => (

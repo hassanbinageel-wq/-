@@ -42,11 +42,13 @@ before(async () => {
   sample = await m.products.saveProduct({ type: 'simple', name: 'عينة عطر', status: 'draft', price: 1000, trackStock: true, stock: 2 }, actor)
   scarce = await m.products.saveProduct({ type: 'simple', name: 'عطر نادر', status: 'published', price: 9000, trackStock: true, stock: 0 }, actor)
   await m.db.db().prepare("INSERT INTO shipping_zones(name,country,cities,fee,free_shipping_eligible) VALUES('صنعاء','اليمن','[\"صنعاء\"]',?,1)").run(1500)
-  accountId = (await m.accounts.registerAccount({ phoneCode: '967', phone: '771000001', password: 'secret1', name: 'سارة أحمد' }, 'ip')).account.id
+  const reg = await m.accounts.registerAccount({ phoneCode: '967', phone: '771000001', password: 'ward-7788', email: 'sara@gmail.com', name: 'سارة أحمد' }, 'ip')
+  assert.ok(reg.step === 'done')
+  accountId = reg.account.id
 })
 
 const line = (productId: number, qty = 1) => ({ key: `${productId}:0::`, productId, variantId: null, qty, bundle: [], personalization: null })
-const customer = (phone: string) => ({ name: 'سارة أحمد', phoneCode: '967', phone, country: 'اليمن', city: 'صنعاء', area: 'حدة', address: 'شارع حدة بجوار المسجد' })
+const customer = (phone: string) => ({ name: 'سارة أحمد', phoneCode: '967', phone, country: 'اليمن', city: 'صنعاء' })
 async function order(qty: number, opts: { account?: number | null; usePoints?: boolean; phone?: string } = {}) {
   const input = {
     idempotencyKey: `growth-key-${Date.now()}-${++n}`,
@@ -146,8 +148,16 @@ test('السلة المتروكة: لا تظهر قبل المهلة، وراب�
   assert.equal((await m.followup.listCarts())[0].orderId, o.id)
   assert.equal(await m.followup.restoreCart(token), null)
 
+  // من رُوسل ثم عاد قريباً لا يتكرر تنبيهه، وإن عاد بعد مدة ظهر من جديد
+  const contacted = async () => (await m.db.db().prepare("SELECT contacted_at c FROM abandoned_carts WHERE phone LIKE '%771000022'").get<{ c: string | null }>())!.c
   await save('c'.repeat(32), '771000022')
-  await m.followup.dropCart('c'.repeat(32))
+  await m.db.db().prepare("UPDATE abandoned_carts SET contacted_at=?, notified=1 WHERE phone LIKE '%771000022'").run(new Date().toISOString().slice(0, 19).replace('T', ' '))
+  await save('c'.repeat(32), '771000022')
+  assert.ok(await contacted())
+  await m.db.db().prepare("UPDATE abandoned_carts SET contacted_at='2020-01-01 00:00:00' WHERE phone LIKE '%771000022'").run()
+  await save('c'.repeat(32), '771000022')
+  assert.equal(await contacted(), null)
+  await order(1, { phone: '771000022' })
   await save('d'.repeat(32), '771000023')
   await order(1, { phone: '771000023' })
   assert.equal((await m.db.db().prepare('SELECT COUNT(*) n FROM abandoned_carts WHERE order_id IS NULL').get<{ n: number }>())!.n, 0)

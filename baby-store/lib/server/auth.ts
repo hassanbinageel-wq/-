@@ -130,9 +130,3 @@ export async function requestIp(): Promise<string> {
 export async function hasAnyUser(): Promise<boolean> {
   return !!await db().prepare('SELECT 1 FROM admin_users LIMIT 1').get()
 }
-
-export async function audit(user: { id: number; name: string } | null, action: string, entity?: string, entityId?: string | number | null, details?: unknown, ip?: string) {
-  await db()
-        .prepare('INSERT INTO audit_log(user_id,user_name,action,entity,entity_id,details,ip) VALUES(?,?,?,?,?,?,?)')
-        .run(user?.id ?? null, user?.name ?? null, action, entity ?? null, entityId != null ? String(entityId) : null, details ? JSON.stringify(details) : null, ip ?? null)
-}

@@ -43,7 +43,7 @@ export function parseCsv(text: string): string[][] {
 export const PRODUCT_COLUMNS = [
   'type', 'sku', 'parent_sku', 'name', 'category', 'status', 'price', 'sale_price', 'stock', 'track_stock',
   'option1_name', 'option1_value', 'option2_name', 'option2_value', 'option3_name', 'option3_value',
-  'short_description', 'description', 'material', 'care_instructions', 'tags', 'pieces_count', 'prep_days_min', 'prep_days_max',
+  'short_description', 'description', 'material', 'care_instructions', 'pieces_count', 'prep_days_min', 'prep_days_max',
 ] as const
 
 export const COLUMN_HELP: Record<string, string> = {
@@ -53,19 +53,12 @@ export const COLUMN_HELP: Record<string, string> = {
   status: 'draft أو published أو archived',
   price: 'السعر بالأرقام (مثل 3500)',
   track_stock: '1 لتتبع المخزون أو 0 لعدم التتبع',
-  tags: 'أسماء التصنيفات مفصولة بالرمز |',
 }
 
 export async function productsCsv(): Promise<string> {
   const d = db()
   const products = await d.prepare("SELECT * FROM products WHERE type<>'bundle' ORDER BY id").all() as Record<string, unknown>[]
   const cats = new Map((await d.prepare('SELECT id, name FROM categories').all() as { id: number; name: string }[]).map((c) => [c.id, c.name]))
-  const tagRows = await d.prepare('SELECT pt.product_id, t.name FROM product_tags pt JOIN tags t ON t.id=pt.tag_id').all() as { product_id: number; name: string }[]
-  const tagMap = new Map<number, string[]>()
-  for (const t of tagRows) {
-    if (!tagMap.has(t.product_id)) tagMap.set(t.product_id, [])
-    tagMap.get(t.product_id)!.push(t.name)
-  }
   const money = (v: unknown) => (v === null || v === undefined ? '' : Number(v) / 100)
   const out: unknown[][] = [[...PRODUCT_COLUMNS]]
   for (const p of products) {
@@ -75,14 +68,14 @@ export async function productsCsv(): Promise<string> {
       p.type === 'simple' ? p.stock : '', p.track_stock ? 1 : 0,
       opts[0]?.name || '', '', opts[1]?.name || '', '', opts[2]?.name || '', '',
       p.short_description || '', p.description || '', p.material || '', p.care_instructions || '',
-      (tagMap.get(p.id as number) || []).join('|'), p.pieces_count ?? '', p.prep_days_min ?? '', p.prep_days_max ?? '',
+      p.pieces_count ?? '', p.prep_days_min ?? '', p.prep_days_max ?? '',
     ])
     if (p.type === 'variable') {
       for (const v of await getVariants(p.id as number)) {
         out.push([
           'variant', v.sku, p.sku, '', '', v.active ? 'published' : 'draft', money(v.price), money(v.sale_price), v.stock, '',
           opts[0]?.name || '', v.option1 || '', opts[1]?.name || '', v.option2 || '', opts[2]?.name || '', v.option3 || '',
-          '', '', '', '', '', '', '', '',
+          '', '', '', '', '', '', '',
         ])
       }
     }
@@ -93,10 +86,10 @@ export async function productsCsv(): Promise<string> {
 export function templateCsv(): string {
   return toCsv([
     [...PRODUCT_COLUMNS],
-    ['simple', '', '', 'كريم مرطب (مثال)', 'العناية بالبشرة', 'draft', 4500, '', 10, 1, '', '', '', '', '', '', 'وصف مختصر', 'وصف تفصيلي', '', '', '', '', '', ''],
-    ['variable', 'EX-100', '', 'عطر بأحجام (مثال)', 'العطور النسائية', 'draft', 12000, '', '', 1, 'الحجم', '', '', '', '', '', '', '', 'النوتات: ورد، ياسمين، مسك', '', 'زهري', '', '', ''],
-    ['variant', 'EX-100-01', 'EX-100', '', '', 'published', '', '', 5, '', 'الحجم', '50 مل', '', '', '', '', '', '', '', '', '', '', '', ''],
-    ['variant', 'EX-100-02', 'EX-100', '', '', 'published', 18000, '', 3, '', 'الحجم', '100 مل', '', '', '', '', '', '', '', '', '', '', '', ''],
+    ['simple', '', '', 'كريم مرطب (مثال)', 'العناية بالبشرة', 'draft', 4500, '', 10, 1, '', '', '', '', '', '', 'وصف مختصر', 'وصف تفصيلي', '', '', '', '', ''],
+    ['variable', 'EX-100', '', 'عطر بأحجام (مثال)', 'العطور النسائية', 'draft', 12000, '', '', 1, 'الحجم', '', '', '', '', '', '', '', 'النوتات: ورد، ياسمين، مسك', '', '', '', ''],
+    ['variant', 'EX-100-01', 'EX-100', '', '', 'published', '', '', 5, '', 'الحجم', '50 مل', '', '', '', '', '', '', '', '', '', '', ''],
+    ['variant', 'EX-100-02', 'EX-100', '', '', 'published', 18000, '', 3, '', 'الحجم', '100 مل', '', '', '', '', '', '', '', '', '', '', ''],
   ])
 }
 
@@ -128,7 +121,6 @@ async function plan(text: string): Promise<Plan> {
     return r
   })
   const cats = await d.prepare('SELECT id, name, slug FROM categories').all() as { id: number; name: string; slug: string }[]
-  const tags = await d.prepare('SELECT id, name, slug FROM tags').all() as { id: number; name: string; slug: string }[]
   const out: PreviewRow[] = []
   const groups = new Map<string, Plan['groups'][number]>()
   const seen = new Set<string>()
@@ -172,10 +164,6 @@ async function plan(text: string): Promise<Plan> {
       }
       if (r.type === 'variable' && !r.option1_name && !existing) errors.push('حدد اسم الخيار الأول (option1_name) للمنتج بخيارات')
       if (r.category && !cats.some((c) => c.name === r.category || c.slug === r.category)) errors.push(`القسم «${r.category}» غير موجود`)
-      if (r.tags) {
-        const unknown = r.tags.split('|').map((t) => t.trim()).filter((t) => t && !tags.some((x) => x.name === t || x.slug === t))
-        if (unknown.length) warnings.push(`تصنيفات غير معروفة ستُتجاهل: ${unknown.join('، ')}`)
-      }
       if (!errors.length) {
         const k = r.sku || `__new${++autoN}`
         const g = groups.get(k) || { sku: k, existingId: existing?.id ?? null, head: null, variants: [] }
@@ -220,7 +208,6 @@ export async function commitImport(text: string, actor: Actor): Promise<{ create
   if (p.rows.some((r) => r.action === 'error')) throw new Error('يوجد أخطاء في الملف. صححها ثم أعد المعاينة')
   const d = db()
   const cats = await d.prepare('SELECT id, name, slug FROM categories').all() as { id: number; name: string; slug: string }[]
-  const tags = await d.prepare('SELECT id, name, slug FROM tags').all() as { id: number; name: string; slug: string }[]
   let created = 0
   let updated = 0
   await tx(async () => {
@@ -250,10 +237,6 @@ export async function commitImport(text: string, actor: Actor): Promise<{ create
         if (h.pieces_count) input.piecesCount = Number(h.pieces_count) || null
         if (h.prep_days_min) input.prepDaysMin = Number(h.prep_days_min) || null
         if (h.prep_days_max) input.prepDaysMax = Number(h.prep_days_max) || null
-        if (h.tags) {
-          const ids = h.tags.split('|').map((t) => tags.find((x) => x.name === t.trim() || x.slug === t.trim())?.id).filter(Boolean) as number[]
-          input.tagIds = Array.from(new Set([...(input.tagIds || []), ...ids]))
-        }
       }
       if (input.type === 'variable') {
         const names = [h?.option1_name || g.variants[0]?.option1_name, h?.option2_name || g.variants[0]?.option2_name, h?.option3_name || g.variants[0]?.option3_name]

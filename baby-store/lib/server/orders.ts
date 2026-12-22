@@ -168,8 +168,6 @@ async function validateCustomer(input: CreateOrderInput): Promise<{ errors: Fiel
     if (!toRecipient) {
       if (!clean(c.country)) errors['customer.country'] = 'يرجى اختيار الدولة'
       if (!clean(c.city)) errors['customer.city'] = 'يرجى اختيار المدينة'
-      if (!clean(c.area)) errors['customer.area'] = 'يرجى كتابة المنطقة أو الحي'
-      if (clean(c.address).length < 6) errors['customer.address'] = 'يرجى كتابة عنوان التوصيل بالتفصيل'
     }
   } else if (!checkout.pickupEnabled) {
     errors['fulfillment'] = 'الاستلام من المحل غير متاح حالياً'
@@ -197,8 +195,6 @@ async function validateCustomer(input: CreateOrderInput): Promise<{ errors: Fiel
       if (input.fulfillment === 'delivery') {
         if (!clean(r?.country)) errors['gift.recipient.country'] = 'يرجى اختيار دولة المستلم'
         if (!clean(r?.city)) errors['gift.recipient.city'] = 'يرجى اختيار مدينة المستلم'
-        if (!clean(r?.area)) errors['gift.recipient.area'] = 'يرجى كتابة منطقة المستلم'
-        if (clean(r?.address).length < 6) errors['gift.recipient.address'] = 'يرجى كتابة عنوان المستلم بالتفصيل'
       }
     }
   }
@@ -685,7 +681,7 @@ export async function buildOrderWhatsappMessage(o: OrderRow, items: OrderItemRow
     if (color) L.push(`اللون: ${color.value}`)
     const comps = parseJson<{ name: string; sku: string; qty: number; options: { name: string; value: string }[] }[]>(it.components, [])
     if (comps.length) {
-      L.push('محتويات الباقة:')
+      L.push('محتويات المجموعة:')
       for (const c of comps) {
         const o2 = c.options.map((x) => `${x.name}: ${x.value}`).join('، ')
         L.push(`- ${c.name} × ${c.qty}${o2 ? ` (${o2})` : ''} [${ltr(c.sku)}]`)

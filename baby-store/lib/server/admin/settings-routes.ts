@@ -1,11 +1,13 @@
 import { setDeletePassword } from '../deletion'
+import { removeMail, saveMail, sendMailTest } from '../mail'
+import { parseEmail } from '../email-check'
 import { removeKey, resendProducts, saveKey, sendTest } from '../shayyek'
 import { z } from 'zod'
 import { json, readJson } from '../api'
 import { ApiError } from '../errors'
 import { db, tx } from '../db'
-import { audit, revokeUserSessions, revokeToken, SESSION_COOKIE } from '../auth'
-import { getSetting, setSetting } from '../settings'
+import { revokeUserSessions, revokeToken, SESSION_COOKIE } from '../auth'
+import { setSetting } from '../settings'
 import { hashPassword, passwordProblem, verifyPassword } from '../security'
 import { saveDraft, publishDraft, discardDraft, restoreVersionToDraft, getDraftAppearance, listVersions } from '../appearance'
 import { deleteDemoData, uniqueSlug } from '../products'
@@ -39,14 +41,17 @@ const bannerSchema = z.object({
   endsAt: date,
 })
 
+const colorsSchema = z.object({
+  bg: hex, onBg: hex, onBgMuted: hex, surface: hex, soft: hex, text: hex, muted: hex, primary: hex, onPrimary: hex, accent: hex,
+  pink: hex, blue: hex, green: hex, yellow: hex, border: hex, sale: hex,
+})
 const appearanceSchema = z.object({
   brand: z.object({ name: s(60).min(1, 'اسم المتجر مطلوب'), tagline: s(160), logoId: z.number().int().nullable(), faviconId: z.number().int().nullable() }),
   theme: z.object({
+    mode: z.enum(['auto', 'light', 'dark']),
     preset: s(30),
-    colors: z.object({
-      bg: hex, onBg: hex, onBgMuted: hex, surface: hex, soft: hex, text: hex, muted: hex, primary: hex, onPrimary: hex, accent: hex,
-      pink: hex, blue: hex, green: hex, yellow: hex, border: hex, sale: hex,
-    }),
+    colors: colorsSchema,
+    dark: z.object({ preset: s(30), colors: colorsSchema }),
     radius: z.number().int().min(0).max(32),
     fontBody: s(20),
     fontHeading: s(20),
@@ -71,7 +76,6 @@ const appearanceSchema = z.object({
           buttonText: s(40),
           buttonLink: href,
           productIds: z.array(z.number().int()).max(48),
-          tagGroupId: z.number().int().nullable(),
           banners: z.array(bannerSchema).max(10),
           body: s(5000),
           items: z.array(z.object({ icon: s(20), title: s(60), text: s(140) })).max(8),
@@ -188,14 +192,13 @@ function crud(table: string, schema: z.ZodTypeAny, toRow: (b: never) => Record<s
       method: 'POST',
       path: table.replace(/_/g, '-'),
       perm,
-      handler: async ({ req, user, ip }) => {
+      handler: async ({ req }) => {
         const row = toRow((await readJson(req, schema)) as never)
         const keys = Object.keys(row)
         const id = Number(
           (await db().prepare(`INSERT INTO ${table}(${keys.join(',')}, sort) VALUES(${keys.map((k) => '@' + k).join(',')}, (SELECT COALESCE(MAX(sort),0)+1 FROM ${table}))`).run(row)).lastInsertRowid,
         )
         extra?.after?.()
-        await audit(user, `${table}_create`, table, id, null, ip)
         return json({ ok: true, id })
       },
     },
@@ -203,12 +206,11 @@ function crud(table: string, schema: z.ZodTypeAny, toRow: (b: never) => Record<s
       method: 'PUT',
       path: `${table.replace(/_/g, '-')}/:id`,
       perm,
-      handler: async ({ req, user, params, ip }) => {
+      handler: async ({ req, params }) => {
         const row = toRow((await readJson(req, schema)) as never)
         const sets = Object.keys(row).map((k) => `${k}=@${k}`).join(', ')
         await db().prepare(`UPDATE ${table} SET ${sets} WHERE id=@id`).run({ ...row, id: num(params.id) })
         extra?.after?.()
-        await audit(user, `${table}_update`, table, params.id, null, ip)
         return json({ ok: true })
       },
     },
@@ -216,12 +218,11 @@ function crud(table: string, schema: z.ZodTypeAny, toRow: (b: never) => Record<s
       method: 'DELETE',
       path: `${table.replace(/_/g, '-')}/:id`,
       perm,
-      handler: async ({ user, params, ip }) => {
+      handler: async ({ params }) => {
         const id = num(params.id)
         extra?.beforeDelete?.(id)
         await db().prepare(`DELETE FROM ${table} WHERE id=?`).run(id)
         extra?.after?.()
-        await audit(user, `${table}_delete`, table, id, null, ip)
         return json({ ok: true })
       },
     },
@@ -288,10 +289,9 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'auth/logout',
     perm: null,
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req }) => {
       const t = req.cookies.get(SESSION_COOKIE)?.value
       if (t) await revokeToken(t)
-      await audit(user, 'logout', 'user', user.id, null, ip)
       const res = json({ ok: true })
       res.cookies.set(SESSION_COOKIE, '', { path: '/', maxAge: 0 })
       return res
@@ -301,7 +301,7 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'account/password',
     perm: null,
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req, user }) => {
       const b = await readJson(req, z.object({ current: s(200), next: s(200) }))
       const row = await db().prepare('SELECT password_hash FROM admin_users WHERE id=?').get(user.id) as { password_hash: string }
       if (!verifyPassword(b.current, row.password_hash)) throw new ApiError(400, 'كلمة المرور الحالية غير صحيحة')
@@ -309,7 +309,6 @@ export const SETTINGS_ROUTES: Route[] = [
       if (p) throw new ApiError(400, p)
       await db().prepare("UPDATE admin_users SET password_hash=?, updated_at=datetime('now') WHERE id=?").run(hashPassword(b.next), user.id)
       await revokeUserSessions(user.id, req.cookies.get(SESSION_COOKIE)?.value)
-      await audit(user, 'password_change', 'user', user.id, null, ip)
       return json({ ok: true })
     },
   },
@@ -317,10 +316,9 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'delete-password',
     perm: 'owner',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req, user }) => {
       const b = await readJson(req, z.object({ account: s(200), next: s(200) }))
       await setDeletePassword(user.id, b.account, b.next)
-      await audit(user, 'delete_password_set', 'settings', null, null, ip)
       return json({ ok: true })
     },
   },
@@ -329,9 +327,8 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'PUT',
     path: 'shayyek/key',
     perm: 'owner',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req }) => {
       await saveKey((await readJson(req, z.object({ key: s(600) }))).key)
-      await audit(user, 'shayyek_key_set', 'settings', null, null, ip)
       return json({ ok: true })
     },
   },
@@ -339,9 +336,8 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'DELETE',
     path: 'shayyek/key',
     perm: 'owner',
-    handler: async ({ user, ip }) => {
+    handler: async () => {
       await removeKey()
-      await audit(user, 'shayyek_key_remove', 'settings', null, null, ip)
       return json({ ok: true })
     },
   },
@@ -349,9 +345,8 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'shayyek/test',
     perm: 'owner',
-    handler: async ({ user, ip }) => {
+    handler: async () => {
       const sent = await sendTest()
-      await audit(user, 'shayyek_test', 'settings', null, { status: sent.status }, ip)
       return json({ ok: true, sent })
     },
   },
@@ -359,10 +354,46 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'shayyek/products',
     perm: 'owner',
-    handler: async ({ user, ip }) => {
+    handler: async () => {
       const count = await resendProducts()
-      await audit(user, 'shayyek_products', 'settings', null, { count }, ip)
       return json({ ok: true, count })
+    },
+  },
+  // ===== بريد رموز التأكيد =====
+  {
+    method: 'PUT',
+    path: 'mail',
+    perm: 'owner',
+    handler: async ({ req }) => {
+      const b = await readJson(req, z.object({
+        host: z.string().trim().toLowerCase().max(120).regex(/^(?=.*[a-z])[a-z0-9-]+(\.[a-z0-9-]+)+$/, 'عنوان الخادم غير صحيح'),
+        port: z.union([z.literal(465), z.literal(587)]),
+        user: z.string().trim().max(120).email('الإيميل غير صحيح'),
+        pass: z.string().min(1, 'اكتب كلمة المرور').max(300),
+      }))
+      // «كلمة مرور التطبيقات» في Gmail تُنسخ بمسافات بين حروفها
+      await saveMail({ ...b, pass: b.host === 'smtp.gmail.com' ? b.pass.replace(/\s/g, '') : b.pass })
+      return json({ ok: true })
+    },
+  },
+  {
+    method: 'DELETE',
+    path: 'mail',
+    perm: 'owner',
+    handler: async () => {
+      await removeMail()
+      return json({ ok: true })
+    },
+  },
+  {
+    method: 'POST',
+    path: 'mail/test',
+    perm: 'owner',
+    handler: async ({ req }) => {
+      const to = parseEmail((await readJson(req, z.object({ to: s(200) }))).to)
+      if (!to.ok) throw new ApiError(400, to.error)
+      await sendMailTest(to.email)
+      return json({ ok: true })
     },
   },
   // ===== الإشعارات =====
@@ -396,14 +427,13 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'PUT',
     path: 'settings/:key',
     perm: 'owner',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, params }) => {
       const key = params.key as SettingKey
       const schema = SETTING_SCHEMAS[key]
       if (!schema) throw new ApiError(404, 'إعداد غير معروف')
       const value = await readJson(req, schema as z.ZodTypeAny)
       await setSetting(key, value as never)
       if (['inventory', 'personalization', 'checkout'].includes(key)) await invalidateCatalog()
-      await audit(user, 'settings_update', 'settings', key, key === 'store' ? { whatsapp: (value as { whatsappNumber: string }).whatsappNumber } : null, ip)
       return json({ ok: true })
     },
   },
@@ -436,14 +466,13 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'pages',
     perm: 'owner',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req }) => {
       const b = await readJson(req, pageSchema)
       const slug = await uniqueSlug(b.slug || b.title, null, 'pages')
       const id = Number(
         (await db().prepare('INSERT INTO pages(slug,title,content,status,show_in_footer,seo_title,seo_description,sort) VALUES(?,?,?,?,?,?,?,(SELECT COALESCE(MAX(sort),0)+1 FROM pages))')
           .run(slug, b.title, b.content, b.status, b.showInFooter ? 1 : 0, b.seoTitle || null, b.seoDescription || null)).lastInsertRowid,
       )
-      await audit(user, 'page_create', 'page', id, { slug }, ip)
       return json({ ok: true, id, slug })
     },
   },
@@ -451,7 +480,7 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'PUT',
     path: 'pages/:id',
     perm: 'owner',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, params }) => {
       const b = await readJson(req, pageSchema)
       const id = num(params.id)
       const cur = await db().prepare('SELECT slug, system FROM pages WHERE id=?').get(id) as { slug: string; system: number } | undefined
@@ -459,7 +488,6 @@ export const SETTINGS_ROUTES: Route[] = [
       const slug = cur.system ? cur.slug : await uniqueSlug(b.slug || b.title, id, 'pages')
       await db().prepare("UPDATE pages SET slug=?, title=?, content=?, status=?, show_in_footer=?, seo_title=?, seo_description=?, updated_at=datetime('now') WHERE id=?")
         .run(slug, b.title, b.content, b.status, b.showInFooter ? 1 : 0, b.seoTitle || null, b.seoDescription || null, id)
-      await audit(user, 'page_update', 'page', id, { slug }, ip)
       return json({ ok: true, slug })
     },
   },
@@ -467,12 +495,11 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'DELETE',
     path: 'pages/:id',
     perm: 'owner',
-    handler: async ({ params, user, ip }) => {
+    handler: async ({ params }) => {
       const p = await db().prepare('SELECT system FROM pages WHERE id=?').get(num(params.id)) as { system: number } | undefined
       if (!p) throw new ApiError(404, 'غير موجودة')
       if (p.system) throw new ApiError(400, 'صفحة أساسية لا يمكن حذفها؛ يمكنك تحويلها لمسودة لإخفائها')
       await db().prepare('DELETE FROM pages WHERE id=?').run(num(params.id))
-      await audit(user, 'page_delete', 'page', params.id, null, ip)
       return json({ ok: true })
     },
   },
@@ -500,11 +527,10 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'appearance/publish',
     perm: 'owner',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req, user }) => {
       const { note } = await readJson(req, z.object({ note: s(200).optional() }))
       if (!await publishDraft({ id: user.id, name: user.name }, note)) throw new ApiError(400, 'لا توجد مسودة لنشرها. احفظ التعديلات أولاً')
       await invalidateCatalog()
-      await audit(user, 'appearance_publish', 'appearance', null, { note }, ip)
       return json({ ok: true })
     },
   },
@@ -512,9 +538,8 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'appearance/discard',
     perm: 'owner',
-    handler: async ({ user, ip }) => {
+    handler: async () => {
       await discardDraft()
-      await audit(user, 'appearance_discard', 'appearance', null, null, ip)
       return json({ ok: true })
     },
   },
@@ -522,9 +547,8 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'appearance/restore/:id',
     perm: 'owner',
-    handler: async ({ user, params, ip }) => {
+    handler: async ({ user, params }) => {
       if (!await restoreVersionToDraft(num(params.id), { id: user.id, name: user.name })) throw new ApiError(404, 'النسخة غير موجودة')
-      await audit(user, 'appearance_restore', 'appearance', params.id, null, ip)
       return json({ ok: true })
     },
   },
@@ -533,7 +557,7 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'users',
     perm: 'owner',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req }) => {
       const b = await readJson(
         req,
         z.object({ username: z.string().regex(/^[a-zA-Z0-9_.-]{3,40}$/, 'اسم المستخدم حروف إنجليزية وأرقام (3-40)'), name: s(80).min(2), password: s(200), permissions: z.array(z.enum(PERMISSIONS)).min(1, 'اختر صلاحية واحدة على الأقل') }),
@@ -543,7 +567,6 @@ export const SETTINGS_ROUTES: Route[] = [
       const id = Number(
         (await db().prepare('INSERT INTO admin_users(username,name,password_hash,permissions) VALUES(?,?,?,?)').run(b.username, b.name, hashPassword(b.password), JSON.stringify(b.permissions))).lastInsertRowid,
       )
-      await audit(user, 'user_create', 'user', id, { username: b.username, permissions: b.permissions }, ip)
       return json({ ok: true, id })
     },
   },
@@ -551,7 +574,7 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'PUT',
     path: 'users/:id',
     perm: 'owner',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, user, params }) => {
       const b = await readJson(req, z.object({ name: s(80).min(2), permissions: z.array(z.enum(PERMISSIONS)).min(1), active: z.boolean() }))
       const id = num(params.id)
       if (id === user.id && (!b.active || !b.permissions.includes('owner'))) throw new ApiError(400, 'لا يمكنك إزالة صلاحية المالك أو تعطيل حسابك بنفسك')
@@ -559,7 +582,6 @@ export const SETTINGS_ROUTES: Route[] = [
       if (owners === 0 && (!b.active || !b.permissions.includes('owner'))) throw new ApiError(400, 'يجب أن يبقى حساب مالك واحد مفعل على الأقل')
       await db().prepare("UPDATE admin_users SET name=?, permissions=?, active=?, updated_at=datetime('now') WHERE id=?").run(b.name, JSON.stringify(b.permissions), b.active ? 1 : 0, id)
       if (!b.active) await revokeUserSessions(id)
-      await audit(user, 'user_update', 'user', id, b, ip)
       return json({ ok: true })
     },
   },
@@ -567,14 +589,13 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'users/:id/password',
     perm: 'owner',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, params }) => {
       const { password } = await readJson(req, z.object({ password: s(200) }))
       const p = passwordProblem(password)
       if (p) throw new ApiError(400, p)
       const id = num(params.id)
       await db().prepare("UPDATE admin_users SET password_hash=?, failed_logins=0, locked_until=NULL, updated_at=datetime('now') WHERE id=?").run(hashPassword(password), id)
       await revokeUserSessions(id)
-      await audit(user, 'user_password_reset', 'user', id, null, ip)
       return json({ ok: true })
     },
   },
@@ -582,9 +603,8 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'DELETE',
     path: 'users/:id/sessions',
     perm: 'owner',
-    handler: async ({ params, user, ip }) => {
+    handler: async ({ params }) => {
       await revokeUserSessions(num(params.id))
-      await audit(user, 'user_sessions_revoke', 'user', params.id, null, ip)
       return json({ ok: true })
     },
   },
@@ -593,9 +613,8 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'backups',
     perm: 'owner',
-    handler: async ({ user, ip }) => {
+    handler: async () => {
       const name = await createBackup('manual')
-      await audit(user, 'backup_create', 'backup', name, null, ip)
       return json({ ok: true, name, list: await listBackups() })
     },
   },
@@ -603,10 +622,9 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'GET',
     path: 'backups/:name',
     perm: 'owner',
-    handler: async ({ params, user, ip }) => {
+    handler: async ({ params }) => {
       const data = await getBackup(params.name)
       if (!data) throw new ApiError(404, 'غير موجودة')
-      await audit(user, 'backup_download', 'backup', params.name, null, ip)
       return new Response(new Uint8Array(data), {
         headers: { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${params.name}"`, 'Cache-Control': 'no-store' },
       })
@@ -616,9 +634,8 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'DELETE',
     path: 'backups/:name',
     perm: 'owner',
-    handler: async ({ params, user, ip }) => {
+    handler: async ({ params }) => {
       if (!(await deleteBackup(params.name))) throw new ApiError(404, 'غير موجودة')
-      await audit(user, 'backup_delete', 'backup', params.name, null, ip)
       return json({ ok: true })
     },
   },
@@ -626,7 +643,7 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'backups/restore',
     perm: 'owner',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req, user }) => {
       const form = await req.formData()
       const password = String(form.get('password') || '')
       const row = await db().prepare('SELECT password_hash FROM admin_users WHERE id=?').get<{ password_hash: string }>(user.id)
@@ -644,7 +661,6 @@ export const SETTINGS_ROUTES: Route[] = [
       if (!data) throw new ApiError(400, 'اختر نسخة احتياطية')
       try {
         const r = await restoreBackup(data)
-        await audit(user, 'backup_restore', 'backup', name || 'upload', r, ip)
         return json({ ok: true, safety: r.safety })
       } catch (e) {
         throw new ApiError(400, (e as Error).message)
@@ -656,11 +672,10 @@ export const SETTINGS_ROUTES: Route[] = [
     method: 'POST',
     path: 'demo/delete',
     perm: 'owner',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req }) => {
       const { confirm } = await readJson(req, z.object({ confirm: z.literal('حذف') }))
       void confirm
       const r = await deleteDemoData()
-      await audit(user, 'demo_delete', 'product', null, r, ip)
       return json({ ok: true, ...r })
     },
   },

@@ -7,12 +7,14 @@ import { Heart, Menu, Search, ShoppingBag, X, ChevronLeft, PackageSearch, UserRo
 import { CurrencySwitch } from './CurrencySwitch'
 import { useStore } from './StoreProvider'
 import { SearchBox } from './SearchBox'
-import { LogoMark, WhatsAppIcon, Bloom } from './Deco'
+import { ModeSwitch } from './ModeSwitch'
+import { WhatsAppIcon, Bloom, StoreLogo, type Logos } from './Deco'
 import type { LinkItem } from '@/lib/shared/types'
 
 type Props = {
   name: string
-  logoUrl: string | null
+  logos: Logos
+  modeSwitch: boolean
   menu: LinkItem[]
   categories: { name: string; slug: string }[]
   announcement: { items: LinkItem[]; bg: string; fg: string } | null
@@ -41,7 +43,7 @@ export function Announcement({ items, bg, fg }: { items: LinkItem[]; bg: string;
   )
 }
 
-export function Header({ name, logoUrl, menu, categories, announcement, whatsappUrl }: Props) {
+export function Header({ name, logos, modeSwitch, menu, categories, announcement, whatsappUrl }: Props) {
   const { cartCount, favorites, setCartOpen, hydrated, config } = useStore()
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -85,7 +87,7 @@ export function Header({ name, logoUrl, menu, categories, announcement, whatsapp
 
   const logo = (
     <Link href="/" className="logo" aria-label={`${name} — الصفحة الرئيسية`}>
-      {logoUrl ? <img src={logoUrl} alt={name} /> : <><LogoMark /> <span>{name}</span></>}
+      <StoreLogo logos={logos} name={name} />
     </Link>
   )
 
@@ -110,6 +112,11 @@ export function Header({ name, logoUrl, menu, categories, announcement, whatsapp
             <span className="desktop-only">
               <CurrencySwitch />
             </span>
+            {modeSwitch && (
+              <span className="desktop-only">
+                <ModeSwitch />
+              </span>
+            )}
             <Link href="/account" className="icon-btn" aria-label={config.account ? `حسابي (${config.account.name})` : 'تسجيل الدخول أو إنشاء حساب'}>
               <UserRound size={22} />
               {config.account && <span className="dot-on" aria-hidden="true" />}
@@ -204,6 +211,11 @@ export function Header({ name, logoUrl, menu, categories, announcement, whatsapp
                     تتبع طلبك <PackageSearch size={18} />
                   </Link>
                 </li>
+                {modeSwitch && (
+                  <li>
+                    <ModeSwitch wide />
+                  </li>
+                )}
               </ul>
             </div>
             <div className="drawer__foot">

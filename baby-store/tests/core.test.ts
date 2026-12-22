@@ -263,8 +263,8 @@ test('رسالة واتساب: الرقم الصحيح والحقول المطل
     )
   const o = (await m.orders.getOrder(r.id))!
   const link = await m.orders.orderWhatsappLink(o, await m.orders.getOrderItems(r.id))
-  assert.equal(link.number, '967775038900')
-  assert.ok(link.url.startsWith('https://wa.me/967775038900?text='))
+  assert.equal(link.number, '967784385655')
+  assert.ok(link.url.startsWith('https://wa.me/967784385655?text='))
   const t = link.text
   for (const s of ['طلب جديد من متجر', 'رقم الطلب:', 'بيانات العميل', 'المنتجات', 'التخصيص:', 'ملخص الحساب', 'الإجمالي المطلوب:', 'رسالة الإهداء: كل عام وأنت بخير', 'يرجى إرفاق سند التحويل']) {
     assert.ok(t.includes(s), `الرسالة تتضمن: ${s}`)
@@ -300,4 +300,30 @@ test('البحث بالاسم والرقم مع توحيد الحروف العر
   const f = await m.catalog.listProducts({ categoryId: ids.cat })
   assert.ok(f.facets.sizes.includes('50 مل'))
   assert.ok(f.facets.colors.some((c) => c.value === 'وردي'))
+})
+
+test('زر «+» في البطاقة: يضيف كل منتج متوفر بأرخص خيار متوفر، ويُقبل في السلة', async () => {
+  const mk = (over: object) => m.products.saveProduct({ status: 'published', price: Y(100), trackStock: true, ...over } as never, actor)
+  const options = [{ name: 'الحجم', kind: 'size' as const, values: [{ value: '30' }, { value: '50' }, { value: '100' }] }]
+  const v = await mk({ type: 'variable', name: 'عطر سريع', options, variants: [
+    { options: ['30'], stock: 0, active: true, price: Y(80) },
+    { options: ['50'], stock: 1, active: true, price: Y(150) },
+    { options: ['100'], stock: 9, active: true, price: Y(200) },
+  ] })
+  const b = await mk({ type: 'bundle', name: 'مجموعة سريعة', trackStock: false, manualAvailability: 'in_stock', bundleItems: [{ productId: v, variantId: null, qty: 2 }] })
+  const s = await mk({ type: 'simple', name: 'لوشن سريع', stock: 4 })
+  const out = await mk({ type: 'simple', name: 'نافد سريع', stock: 0 })
+  const need = await mk({ type: 'simple', name: 'نقش سريع', stock: 4, personalization: { enabled: true, label: 'الاسم', placeholder: '', maxLength: 8, fee: 0, extraDays: 0, required: true, help: '' } })
+  const [cv, cb, cs, co, cn] = await m.catalog.cardsByIds([v, b, s, out, need])
+  const vid = Object.fromEntries((await m.catalog.getVariants(v)).map((x) => [x.option1, x.id]))
+  assert.equal(cv.quickAdd!.variantId, vid['50'], 'الأرخص نافد فيُختار التالي')
+  assert.equal(cv.quickAdd!.optionsText, 'الحجم: 50')
+  assert.deepEqual(cb.quickAdd!.bundle.map((x) => x.variantId), [vid['100']], 'خيار يكفي كمية المجموعة')
+  assert.equal(co.quickAdd, null)
+  assert.equal(cn.quickAdd, null)
+  for (const c of [cv, cb, cs]) {
+    const q = await m.pricing.computeQuote({ lines: [line(c.id, 1, { variantId: c.quickAdd!.variantId, bundle: c.quickAdd!.bundle })] })
+    assert.ok(q.lines[0].ok, `${c.name}: ${q.lines[0].errors}`)
+    assert.equal(q.lines[0].unitPrice, c.quickAdd!.price)
+  }
 })

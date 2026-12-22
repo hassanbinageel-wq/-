@@ -7,8 +7,6 @@ import type { EditorRefs } from '@/components/admin/ProductEditor'
 
 export async function editorRefs(p: ProductInput | null): Promise<EditorRefs> {
   const d = db()
-  const groups = await d.prepare('SELECT id, name FROM tag_groups ORDER BY sort, id').all() as { id: number; name: string }[]
-  const tags = await d.prepare('SELECT id, group_id, name FROM tags ORDER BY sort, id').all() as { id: number; group_id: number; name: string }[]
   const imageUrls: Record<number, string> = {}
   for (const im of p?.images || []) imageUrls[im.mediaId] = mediaUrl(await getMedia(im.mediaId), 320) || ''
   const ids = new Set<number>([...(p?.relatedIds || []), ...(p?.complementaryIds || []), ...(p?.bundleItems || []).map((b) => b.productId)])
@@ -27,7 +25,6 @@ export async function editorRefs(p: ProductInput | null): Promise<EditorRefs> {
   }
   return {
     categories: await d.prepare('SELECT id, name FROM categories ORDER BY sort, id').all() as { id: number; name: string }[],
-    tagGroups: groups.map((g) => ({ ...g, tags: tags.filter((t) => t.group_id === g.id) })),
     imageUrls,
     products,
     movements: p?.id

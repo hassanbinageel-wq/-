@@ -1,4 +1,4 @@
-// اختبارات: جدول النوتات، كوّن طقمك، وقسمه في الرئيسية
+// اختبارات: جدول النوتات، نسّق مجموعتك، وقسمه في الرئيسية
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseNotes } from '../lib/shared/notes'
@@ -14,7 +14,7 @@ test('النوتات: تُقسم إلى طبقات مرتبة مهما كان ا
 test('النوتات: النص العادي يبقى كما هو', () => {
   for (const t of [null, '', 'زبدة الشيا، زيت الأرغان', 'القلب: ورد']) assert.equal(parseNotes(t), null)
 })
-test('كوّن طقمك: الرفوف والمجموع والاختيار الافتراضي', () => {
+test('نسّق مجموعتك: الرفوف والمجموع والاختيار الافتراضي', () => {
   assert.equal(shelfFor('men-perfumes', 'x')?.key, shelfFor('women-perfumes', 'y')?.key)
   assert.equal(shelfFor('gift-sets', 'x'), null)
   assert.deepEqual(shelfFor('candles', 'الشموع'), { key: 'candles', title: 'الشموع' })
@@ -25,7 +25,7 @@ test('كوّن طقمك: الرفوف والمجموع والاختيار الا
     { key: 'b', title: '', items: [{ ...base, id: 2, price: 50, choices: [] }] },
   ]
   assert.deepEqual(defaultPick(shelves[0].items[0]), { itemId: 1, variantId: 12 })
-  assert.equal(setTotal(shelves, { a: { itemId: 1, variantId: 11 }, b: { itemId: 2, variantId: null } }, 20), 250)
+  assert.equal(setTotal(shelves, { a: { itemId: 1, variantId: 11 }, b: { itemId: 2, variantId: null } }), 230)
   assert.equal(setTotal(shelves, {}), 0)
 })
 test('الرئيسية: القسم يُضاف مرة واحدة ولا يعود بعد حذفه', () => {

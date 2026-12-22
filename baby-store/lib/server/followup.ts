@@ -9,14 +9,16 @@ import { validatePhone, waLink } from '../shared/phone'
 import { formatMoney } from '../shared/money'
 import type { CartLineInput, CartLineSnapshot } from '../shared/types'
 
-// متابعة العملاء: من ينتظر توفر منتج، ومن بدأ طلباً ولم يكمله (بموافقته فقط).
+// متابعة العملاء: من ينتظر توفر منتج، ومن كتب رقمه في صفحة الطلب ولم يكمله.
 // الرسائل يرسلها المالك بنفسه عبر واتساب. هذه الأرقام لا تُرسل إلى أي منصة خارجية وتُحذف تلقائياً بعد مدة.
 
 const KEEP_ALERT_DAYS = 180
 const KEEP_CART_DAYS = 30
+/** من رُوسل ثم عاد وترك سلته بعد هذه المدة يظهر للمالك من جديد */
+const RENEW_CART_DAYS = 3
 
 const origin = () => siteUrl()
-const fill = (body: string, vars: Record<string, string>) => body.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? vars[k] : all)).replace(/ +(?=\n|،|$)/g, '').trim()
+const fill = (body: string, vars: Record<string, string>) => body.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? vars[k] : all)).replace(/ +(?=\n|،|$)/g, '').replace(/ {2,}/g, ' ').trim()
 const storeName = async () => (await getPublishedAppearance()).brand.name
 
 // ===== أعلمني إذا توفّر =====
@@ -92,6 +94,7 @@ export async function saveCart(input: { ref: string; phoneCode: string; phone: s
   })
   if (!lines.length) return
   const name = input.name.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 80)
+  const renew = nowSql(new Date(Date.now() - RENEW_CART_DAYS * 864e5))
   await tx(async () => {
     const d = db()
     // سلة واحدة لكل رقم: الأحدث
@@ -99,16 +102,13 @@ export async function saveCart(input: { ref: string; phoneCode: string; phone: s
     await d
       .prepare(
         `INSERT INTO abandoned_carts(ref,token,phone,name,lines,total,coupon,updated_at) VALUES(?,?,?,?,?,?,?,?)
-         ON CONFLICT(ref) DO UPDATE SET phone=excluded.phone, name=excluded.name, lines=excluded.lines, total=excluded.total, coupon=excluded.coupon, updated_at=excluded.updated_at
+         ON CONFLICT(ref) DO UPDATE SET phone=excluded.phone, name=excluded.name, lines=excluded.lines, total=excluded.total, coupon=excluded.coupon, updated_at=excluded.updated_at,
+           notified=CASE WHEN abandoned_carts.contacted_at<? THEN 0 ELSE abandoned_carts.notified END,
+           contacted_at=CASE WHEN abandoned_carts.contacted_at<? THEN NULL ELSE abandoned_carts.contacted_at END
          WHERE abandoned_carts.order_id IS NULL`,
       )
-      .run(input.ref, randomToken(18), ph.intl, name, JSON.stringify(lines), q.total, q.coupon?.valid ? q.coupon.code : null, nowSql())
+      .run(input.ref, randomToken(18), ph.intl, name, JSON.stringify(lines), q.total, q.coupon?.valid ? q.coupon.code : null, nowSql(), renew, renew)
   })
-}
-
-/** سحب الموافقة يحذف السلة المحفوظة فوراً */
-export async function dropCart(ref: string) {
-  await db().prepare('DELETE FROM abandoned_carts WHERE ref=? AND order_id IS NULL').run(ref)
 }
 
 /** أكمل العميل طلبه: تُحذف سلته، ومن رُوسل قبلها يُحتسب عائداً بفضل التذكير */
@@ -199,7 +199,7 @@ export async function sweepFollowup() {
   }
   if ((await getSetting('followup')).cartsEnabled) {
     const r = await d.prepare('UPDATE abandoned_carts SET notified=1 WHERE notified=0 AND contacted_at IS NULL AND order_id IS NULL AND updated_at<=?').run(await ripeBefore())
-    if (r.changes) await notify('سلة لم تكتمل', `${people(r.changes)} طلب تذكيره ولم يكمل الطلب`, 'carts')
+    if (r.changes) await notify('سلة لم تكتمل', `بانتظار رسالتك: ${people(r.changes)}`, 'carts')
   }
   const ago = (days: number) => nowSql(new Date(Date.now() - days * 864e5))
   await d.prepare('DELETE FROM stock_alerts WHERE created_at<? OR contacted_at<?').run(ago(KEEP_ALERT_DAYS), ago(KEEP_CART_DAYS))

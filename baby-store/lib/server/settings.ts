@@ -48,7 +48,7 @@ export const DEFAULT_SETTINGS: AllSettings = {
     displayCurrencies: DEFAULT_DISPLAY_CURRENCIES.map((c) => ({ ...c })),
     timezone: 'Asia/Aden',
     whatsappCountryCode: '967',
-    whatsappNumber: '775038900',
+    whatsappNumber: '784385655',
     phone: '',
     email: '',
     address: '',
@@ -170,7 +170,7 @@ export async function getAllSettings(): Promise<AllSettings> {
   }
 }
 
-/** رقم واتساب المتجر بالصيغة الدولية (أرقام فقط) مثل 967775038900 */
+/** رقم واتساب المتجر بالصيغة الدولية (أرقام فقط) مثل 967784385655 */
 export async function storeWhatsapp(): Promise<string> {
   const s = await getSetting('store')
   const cc = s.whatsappCountryCode.replace(/\D/g, '')

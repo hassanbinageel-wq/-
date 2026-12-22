@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { getStoreContext, visibleCategories, announcementFor, logoUrl, sweep } from '@/lib/server/storefront'
+import { getStoreContext, visibleCategories, linkFilter, announcementFor, logoUrls, sweep } from '@/lib/server/storefront'
 import { getSetting, storeWhatsapp } from '@/lib/server/settings'
 import { themeCss, fontPreloads } from '@/lib/server/theme-css'
 import { StoreProvider } from '@/components/store/StoreProvider'
@@ -45,8 +45,10 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     )
   }
 
-  const logo = await logoUrl(a)
+  const logos = await logoUrls(a)
   const cats = (await visibleCategories()).map((c) => ({ name: c.name, slug: c.slug }))
+  const linkOn = await linkFilter()
+  const footer = { ...a.footer, columns: a.footer.columns.map((c) => ({ ...c, links: c.links.filter((l) => linkOn(l.href)) })).filter((c) => c.links.length) }
   return (
     <>
       {fonts}
@@ -57,14 +59,15 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         </a>
         <Header
           name={a.brand.name}
-          logoUrl={logo}
-          menu={a.header.menu}
+          logos={logos}
+          modeSwitch={a.theme.mode === 'auto'}
+          menu={a.header.menu.filter((m) => linkOn(m.href))}
           categories={cats}
           announcement={announcementFor(a)}
           whatsappUrl={waLink(wa, `مرحباً ${a.brand.name}،`)}
         />
         <main id="main">{children}</main>
-        <Footer a={a} store={await getSetting('store')} whatsapp={wa} logoUrl={logo} />
+        <Footer a={{ ...a, footer }} store={await getSetting('store')} whatsapp={wa} logos={logos} />
         <MobileNav />
         <CartDrawer />
         <QuickView />

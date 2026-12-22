@@ -9,7 +9,7 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<s
 type Cat = { id: number; name: string; slug: string; description: string | null; image_id: number | null; seo_title: string | null; seo_description: string | null }
 
 async function getCat(slug: string) {
-  return await db().prepare('SELECT * FROM categories WHERE slug=?').get(decodeURIComponent(slug)) as Cat | undefined
+  return await db().prepare('SELECT * FROM categories WHERE slug=? AND visible=1').get(decodeURIComponent(slug)) as Cat | undefined
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

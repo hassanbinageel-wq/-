@@ -18,7 +18,7 @@ export function CustomerNotes({ id, notes }: { id: number; notes: string }) {
   )
 }
 
-export function CustomerAccountBox({ account }: { account: { id: number; created: string; lastLogin: string | null } | null }) {
+export function CustomerAccountBox({ account }: { account: { id: number; email: string | null; verified: boolean; created: string; lastLogin: string | null } | null }) {
   const [pw, setPw] = useState('')
   const { run, busy } = useAction()
   if (!account) {
@@ -35,15 +35,20 @@ export function CustomerAccountBox({ account }: { account: { id: number; created
       <p className="small" style={{ margin: 0 }}>
         أُنشئ في {account.created}
         {account.lastLogin ? ` — آخر دخول ${account.lastLogin}` : ''}
+        {account.email && (
+          <span style={{ display: 'block', overflowWrap: 'anywhere' }}>
+            الإيميل: <bdi dir="ltr">{account.email}</bdi> <span className={`a-badge ${account.verified ? 'a-badge--ok' : 'a-badge--warn'}`}>{account.verified ? 'مؤكد' : 'غير مؤكد'}</span>
+          </span>
+        )}
       </p>
       <p className="small muted" style={{ margin: 0 }}>
         إذا نسي العميل كلمة المرور: تأكد أنه يراسلك من نفس رقم الحساب عبر واتساب، ثم اكتب له كلمة مؤقتة وأرسلها له ليغيّرها من صفحة حسابه.
       </p>
-      <input className="a-input" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة مرور جديدة (6 أحرف على الأقل)" autoComplete="off" />
+      <input className="a-input" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة مرور جديدة (8 أحرف على الأقل)" autoComplete="off" />
       <button
         type="button"
         className="a-btn a-btn--soft"
-        disabled={busy || pw.length < 6}
+        disabled={busy || pw.length < 8}
         onClick={() => confirmAction('تعيين كلمة مرور جديدة وإخراج العميل من أجهزته؟') && run(() => api('POST', `customer-accounts/${account.id}/password`, { password: pw }).then(() => setPw('')), 'تم تعيين كلمة المرور')}
       >
         تعيين كلمة مرور جديدة

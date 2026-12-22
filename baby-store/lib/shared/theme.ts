@@ -90,7 +90,7 @@ export const DEFAULT_LABELS: Record<string, string> = {
   placeOrder: 'تأكيد الطلب',
   newBadge: 'جديد',
   saleBadge: 'عرض',
-  bundleBadge: 'باقة',
+  bundleBadge: 'مجموعة',
   quickView: 'نظرة سريعة',
 }
 
@@ -112,7 +112,7 @@ export const LABEL_NAMES: Record<string, string> = {
   placeOrder: 'زر تأكيد الطلب',
   newBadge: 'شارة المنتج الجديد',
   saleBadge: 'شارة العرض',
-  bundleBadge: 'شارة الباقة',
+  bundleBadge: 'شارة المجموعة',
   quickView: 'زر النظرة السريعة',
 }
 
@@ -128,7 +128,6 @@ export function newSection(type: HomeSection['type'], partial: Partial<HomeSecti
     buttonText: '',
     buttonLink: '',
     productIds: [],
-    tagGroupId: null,
     banners: [],
     body: '',
     items: [],
@@ -140,11 +139,11 @@ export function newSection(type: HomeSection['type'], partial: Partial<HomeSecti
 
 /** نسخة أقسام الرئيسية: تُحفظ مع المظهر حتى لا يعود قسم حذفه المالك */
 const HOME_VERSION = 2
-const builderSection = () => newSection('set_builder', { id: 'set-builder', title: 'كوّن طقمك', subtitle: 'اختر العطر والمكياج والعناية وشاهد المجموع أولاً بأول', buttonText: 'ابدأ الآن' })
+const builderSection = () => newSection('set_builder', { id: 'set-builder', title: 'نسّق مجموعتك', subtitle: 'اختر العطر والمكياج والعناية وشاهد المجموع أولاً بأول', buttonText: 'ابدأ الآن' })
 
 function homeOf(home: Appearance['home'] | undefined, d: Appearance['home']): Appearance['home'] {
   const sections = (home?.sections || d.sections).filter((s) => s.type in HOME_SECTION_TYPES).map((s) => ({ ...newSection(s.type), ...s }))
-  // مظهر محفوظ قبل إضافة «كوّن طقمك»: يُضاف القسم مرة واحدة بعد الأطقم أو الأقسام
+  // مظهر محفوظ قبل إضافة «نسّق مجموعتك»: يُضاف القسم مرة واحدة بعد المجموعات أو الأقسام
   if ((home?.v ?? 1) < HOME_VERSION && sections.length < 30 && !sections.some((s) => s.type === 'set_builder')) {
     const after = ['bundles', 'categories', 'hero'].map((t) => sections.findIndex((s) => s.type === t)).find((i) => i >= 0) ?? -1
     sections.splice(after + 1, 0, builderSection())
@@ -156,8 +155,10 @@ export function defaultAppearance(): Appearance {
   return {
     brand: { name: 'زهر', tagline: 'عطور ومستحضرات تجميل مختارة بعناية', logoId: null, faviconId: null },
     theme: {
-      preset: 'burgundy',
-      colors: { ...THEME_PRESETS[0].colors },
+      mode: 'auto',
+      preset: THEME_PRESETS[1].key,
+      colors: { ...THEME_PRESETS[1].colors },
+      dark: { preset: THEME_PRESETS[0].key, colors: { ...THEME_PRESETS[0].colors } },
       radius: 14,
       fontBody: 'ibm-plex',
       fontHeading: 'ibm-plex',
@@ -170,7 +171,7 @@ export function defaultAppearance(): Appearance {
       enabled: true,
       items: [
         { label: 'الدفع بالتحويل وإرسال السند عبر واتساب بخطوات بسيطة', href: '/pages/how-to-order' },
-        { label: 'أطقم هدايا مع تغليف ورسالة إهداء', href: '/products?type=bundle' },
+        { label: 'مجموعات جاهزة للإهداء', href: '/products?type=bundle' },
       ],
       bg: '#EBD2BD',
       fg: '#541528',
@@ -185,7 +186,7 @@ export function defaultAppearance(): Appearance {
         { label: 'العطور الرجالية', href: '/category/men-perfumes' },
         { label: 'المكياج', href: '/category/makeup' },
         { label: 'العناية', href: '/category/skincare' },
-        { label: 'أطقم الهدايا', href: '/products?type=bundle' },
+        { label: 'المجموعات', href: '/products?type=bundle' },
         { label: 'العروض', href: '/products?sale=1' },
         { label: 'تتبع طلبك', href: '/track' },
       ],
@@ -201,29 +202,18 @@ export function defaultAppearance(): Appearance {
               startsAt: null, endsAt: null,
             },
             {
-              id: 'b2', enabled: true, title: 'هدية لا تُنسى', text: 'أطقم جاهزة مع تغليف أنيق ورسالة إهداء بكلماتك',
-              buttonText: 'شاهد الأطقم', link: '/products?type=bundle', imageDesktopId: null, imageMobileId: null, align: 'start', tone: 'dark',
+              id: 'b2', enabled: true, title: 'هدية لا تُنسى', text: 'مجموعات جاهزة مع رسالة إهداء بكلماتك',
+              buttonText: 'شاهد المجموعات', link: '/products?type=bundle', imageDesktopId: null, imageMobileId: null, align: 'start', tone: 'dark',
               startsAt: null, endsAt: null,
             },
           ],
         }),
         newSection('categories', { id: 'cats', title: 'تسوّق حسب القسم', subtitle: 'عطور ومكياج وعناية في مكان واحد', layout: 'grid' }),
-        newSection('tag_group', { id: 'notes', title: 'اختر حسب الرائحة', subtitle: 'ابدأ من النوتة الأقرب إليك', layout: 'carousel' }),
         newSection('new', { id: 'new', title: 'وصل حديثاً', subtitle: 'أحدث ما أضفناه للمتجر', buttonText: 'عرض الكل', buttonLink: '/products?sort=newest' }),
-        newSection('bundles', { id: 'bundles', title: 'أطقم الهدايا', subtitle: 'هدايا مكتملة بسعر خاص', buttonText: 'كل الأطقم', buttonLink: '/products?type=bundle' }),
+        newSection('bundles', { id: 'bundles', title: 'مجموعات مختارة', subtitle: 'عطور وعناية معاً بسعر أوفر', buttonText: 'كل المجموعات', buttonLink: '/products?type=bundle' }),
         builderSection(),
-        newSection('tag_group', { id: 'occasion', title: 'لكل مناسبة', layout: 'carousel' }),
         newSection('offers', { id: 'offers', title: 'العروض', buttonText: 'كل العروض', buttonLink: '/products?sale=1' }),
         newSection('featured', { id: 'featured', title: 'اخترنا لك', subtitle: 'منتجات نحبها ونرشحها' }),
-        newSection('features', {
-          id: 'features',
-          items: [
-            { icon: 'gift', title: 'تغليف هدايا', text: 'مع رسالة إهداء عند الطلب' },
-            { icon: 'whatsapp', title: 'تواصل مباشر', text: 'نؤكد طلبك عبر واتساب' },
-            { icon: 'transfer', title: 'دفع بالتحويل', text: 'حوّل وأرسل السند بسهولة' },
-            { icon: 'truck', title: 'توصيل للمدن', text: 'رسوم واضحة لكل منطقة' },
-          ],
-        }),
         newSection('recently_viewed', { id: 'recent', title: 'شاهدت مؤخراً' }),
       ],
       v: HOME_VERSION,
@@ -237,7 +227,7 @@ export function defaultAppearance(): Appearance {
           title: 'تسوق',
           links: [
             { label: 'جميع المنتجات', href: '/products' },
-            { label: 'أطقم الهدايا', href: '/products?type=bundle' },
+            { label: 'المجموعات', href: '/products?type=bundle' },
             { label: 'العروض', href: '/products?sale=1' },
             { label: 'المفضلة', href: '/favorites' },
           ],
@@ -261,22 +251,33 @@ export function defaultAppearance(): Appearance {
           ],
         },
       ],
-      social: { instagram: '', tiktok: '', snapchat: '', facebook: '', x: '' },
+      social: { instagram: 'https://www.instagram.com/zohr_had', tiktok: '', snapchat: '', facebook: '', x: '' },
       copyright: 'جميع الحقوق محفوظة',
     },
   }
 }
 
 /** دمج بيانات مظهر محفوظة مع القيم الافتراضية (يحمي من الحقول الناقصة بعد التحديثات) */
+/** نسخ محفوظة قبل المودين كان لها مظهر واحد: يبقى كما هو للزوار، ويوضع في خانة اللايت أو الدارك حسب خلفيته */
+function themeOf(saved: Partial<Appearance['theme']> | undefined, d: Appearance['theme']): Appearance['theme'] {
+  if (!saved) return d
+  if (saved.dark) return { ...d, ...saved, colors: { ...d.colors, ...saved.colors }, dark: { ...d.dark, ...saved.dark, colors: { ...d.dark.colors, ...saved.dark.colors } } }
+  const one = saved.colors as Partial<ThemeColors> | undefined
+  // وقبل ألوان النص على الخلفية: كانت الخلفية تستخدم لون النص العادي
+  const legacy = one?.text && !one.onBg ? { onBg: one.text, onBgMuted: one.muted || one.text } : {}
+  if (one?.bg && !isDark(one.bg)) return { ...d, ...saved, mode: 'light', colors: { ...d.colors, ...legacy, ...one }, dark: d.dark }
+  return { ...d, ...saved, mode: 'dark', preset: d.preset, colors: d.colors, dark: { preset: saved.preset || d.dark.preset, colors: { ...d.dark.colors, ...legacy, ...one } } }
+}
+
+/** ألوان المود المطلوب */
+export const paletteOf = (theme: Appearance['theme'], side: 'light' | 'dark'): ThemeColors => (side === 'dark' ? theme.dark.colors : theme.colors)
+
 export function normalizeAppearance(input: unknown): Appearance {
   const d = defaultAppearance()
   const a = (input && typeof input === 'object' ? input : {}) as Partial<Appearance>
-  const saved = a.theme?.colors as Partial<ThemeColors> | undefined
-  // نسخ محفوظة قبل إضافة ألوان النص على الخلفية: كانت الخلفية تستخدم لون النص العادي
-  const legacy = saved?.text && !saved.onBg ? { onBg: saved.text, onBgMuted: saved.muted || saved.text } : {}
   return {
     brand: { ...d.brand, ...(a.brand || {}) },
-    theme: { ...d.theme, ...(a.theme || {}), colors: { ...d.theme.colors, ...legacy, ...(saved || {}) } },
+    theme: themeOf(a.theme, d.theme),
     announcement: { ...d.announcement, ...(a.announcement || {}) },
     header: { ...d.header, ...(a.header || {}) },
     home: homeOf(a.home, d.home),

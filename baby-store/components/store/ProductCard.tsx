@@ -30,15 +30,15 @@ export function ProductCard({ p, index = 0, priority = false }: { p: Card; index
   const alt = config.productCard.hoverSecondImage ? p.images[1] : undefined
   const fav = hydrated && isFavorite(p.id)
   const discount = p.compareAt && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0
-  // المنتج البسيط يُضاف مباشرة، وما له خيارات يفتح نافذة الاختيار
-  const needsChoice = p.type !== 'simple' || p.personalizationRequired
+  // «+» يضيف مباشرة، وما له خيارات يُضاف بأرخص خيار متوفر. وما يحتاج كتابة من العميل يفتح نافذته
+  const q = p.quickAdd
   const quickAdd = () => {
-    if (needsChoice) return openQuickView(p.id)
+    if (!q) return openQuickView(p.id)
     addToCart(
-      { productId: p.id, variantId: null, qty: 1, bundle: [], personalization: null, name: p.name, image: main?.url || null, unitPrice: p.price, sku: p.sku, optionsText: '', slug: p.slug },
+      { productId: p.id, variantId: q.variantId, qty: 1, bundle: q.bundle, personalization: null, name: p.name, image: main?.url || null, unitPrice: q.price, sku: q.sku, optionsText: q.optionsText, slug: p.slug },
       { silent: true },
     )
-    toast(`أُضيف «${p.name}» إلى السلة`, { action: { label: 'عرض السلة', href: '/cart' } })
+    toast(`أُضيف «${p.name}»${q.variantId ? ` (${q.optionsText})` : ''} إلى السلة`, { action: { label: 'عرض السلة', href: '/cart' } })
     setAdded(true)
     setTimeout(() => setAdded(false), 1600)
   }
@@ -74,7 +74,7 @@ export function ProductCard({ p, index = 0, priority = false }: { p: Card; index
       <div className="pcard__badges">
         {!p.available && <span className="badge badge--out">{L.outOfStock || 'غير متوفر'}</span>}
         {p.available && discount > 0 && <span className="badge badge--sale">{L.saleBadge || 'عرض'} ‎-{discount}%</span>}
-        {p.type === 'bundle' && <span className="badge badge--bundle">{L.bundleBadge || 'باقة'}</span>}
+        {p.type === 'bundle' && <span className="badge badge--bundle">{L.bundleBadge || 'مجموعة'}</span>}
         {p.isNew && p.available && !discount && p.type !== 'bundle' && <span className="badge badge--new">{L.newBadge || 'جديد'}</span>}
       </div>
       <button
@@ -105,7 +105,7 @@ export function ProductCard({ p, index = 0, priority = false }: { p: Card; index
         <div className="pcard__foot">
           <Price price={p.price} compareAt={p.compareAt} from={p.priceFrom} />
           {p.available && (
-            <button type="button" className="pcard__add" aria-label={needsChoice ? `اختر خيارات ${p.name}` : `أضف ${p.name} إلى السلة`} onClick={quickAdd}>
+            <button type="button" className="pcard__add" aria-label={q ? `أضف ${p.name} إلى السلة` : `اختر خيارات ${p.name}`} onClick={quickAdd}>
               {added ? <Check size={20} /> : <Plus size={20} />}
             </button>
           )}

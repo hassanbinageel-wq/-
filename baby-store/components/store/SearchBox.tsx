@@ -8,7 +8,6 @@ import { useStore } from './StoreProvider'
 type Result = {
   products: { id: number; name: string; slug: string; sku: string; price: number; compareAt: number | null; image: string | null; available: boolean }[]
   categories: { id: number; name: string; slug: string }[]
-  tags: { id: number; name: string; slug: string }[]
 }
 
 export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boolean; onNavigate?: () => void }) {
@@ -57,7 +56,7 @@ export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boole
     return () => document.removeEventListener('mousedown', onDoc)
   }, [])
 
-  const items = res ? [...res.products.map((p) => `/product/${encodeURIComponent(p.slug)}`), ...res.categories.map((c) => `/category/${encodeURIComponent(c.slug)}`), ...res.tags.map((t) => `/collection/${encodeURIComponent(t.slug)}`)] : []
+  const items = res ? [...res.products.map((p) => `/product/${encodeURIComponent(p.slug)}`), ...res.categories.map((c) => `/category/${encodeURIComponent(c.slug)}`)] : []
 
   const go = (href: string) => {
     setOpen(false)
@@ -82,7 +81,7 @@ export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boole
     } else if (e.key === 'Escape') setOpen(false)
   }
 
-  const empty = res && !res.products.length && !res.categories.length && !res.tags.length
+  const empty = res && !res.products.length && !res.categories.length
   let idx = -1
   return (
     <div className="search" ref={boxRef}>
@@ -136,7 +135,7 @@ export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boole
               </a>
             )
           })}
-          {(!!res.categories.length || !!res.tags.length) && <div className="suggest__group">الأقسام والتصنيفات</div>}
+          {!!res.categories.length && <div className="suggest__group">الأقسام</div>}
           <div className="suggest__chips">
             {res.categories.map((c) => {
               idx++
@@ -144,15 +143,6 @@ export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boole
               return (
                 <button key={`c${c.id}`} type="button" className={`chip ${active === i ? 'is-on' : ''}`} onClick={() => go(items[i])}>
                   {c.name}
-                </button>
-              )
-            })}
-            {res.tags.map((t) => {
-              idx++
-              const i = idx
-              return (
-                <button key={`t${t.id}`} type="button" className={`chip ${active === i ? 'is-on' : ''}`} onClick={() => go(items[i])}>
-                  {t.name}
                 </button>
               )
             })}

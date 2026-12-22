@@ -99,7 +99,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           )}
         </section>
         <AccountProfile
-          account={{ name: acct.name, phone: acct.phone, country: acct.country || '', city: acct.city || '', area: acct.area || '', address: acct.address || '', landmark: acct.landmark || '', mapUrl: acct.map_url || '' }}
+          account={{ name: acct.name, phone: acct.phone, email: acct.email || '', emailVerified: !!acct.email_verified, country: acct.country || '', city: acct.city || '' }}
           countries={(await shippingOptions()).map((s) => s.country)}
         />
       </div>

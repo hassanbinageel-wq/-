@@ -1,12 +1,15 @@
+import crypto from 'node:crypto'
 import { cookies } from 'next/headers'
-import { db, nowSql } from './db'
+import { db, hmac, nowSql, tx } from './db'
+import { domainProblem, parseEmail } from './email-check'
+import { mailEnabled, sendCode } from './mail'
 import { hashPassword, verifyPassword, randomToken, sha256, rateLimit } from './security'
 import { ApiError } from './errors'
 import { cookieSecure } from './auth'
 import { validatePhone } from '../shared/phone'
 import { syncOrderPoints } from './loyalty'
 
-// حسابات العملاء: الدخول برقم الجوال وكلمة مرور. لا يوجد تحقق برسائل SMS،
+// حسابات العملاء: الدخول برقم الجوال وكلمة مرور، والإيميل يُؤكد برمز عند التسجيل. لا يوجد تحقق من الرقم برسائل SMS،
 // لذلك لا تُربط بالحساب إلا الطلبات التي أُنشئت وهو مسجل، أو التي أنشأها نفس المتصفح بنفس الرقم.
 export const CUSTOMER_COOKIE = cookieSecure() ? '__Host-gh_acct' : 'gh_acct'
 const SESSION_DAYS = 90
@@ -21,15 +24,24 @@ export type Account = {
   address: string | null
   landmark: string | null
   map_url: string | null
+  email: string | null
+  email_verified: number
   created_at: string
 }
 
 type Row = Account & { password_hash: string; active: number; failed_logins: number; locked_until: string | null }
 
-const PUBLIC_COLS = 'a.id, a.phone, a.name, a.country, a.city, a.area, a.address, a.landmark, a.map_url, a.created_at'
+const PUBLIC_COLS = 'a.id, a.phone, a.name, a.country, a.city, a.area, a.address, a.landmark, a.map_url, a.email, a.email_verified, a.created_at'
 
-export function customerPasswordProblem(pw: string): string | null {
-  if (pw.length < 6) return 'كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل'
+const COMMON = new Set(['password', 'passw0rd', 'password1', 'qwertyui', 'qwerty123', 'iloveyou', 'abcd1234', 'abc12345', '1q2w3e4r', 'a1234567', '12341234', '11223344', '12344321', '123123123', '147258369', '987654321'])
+/** own: رقم العميل وإيميله، فلا يكونان كلمة المرور */
+export function customerPasswordProblem(pw: string, own: string[] = []): string | null {
+  if (pw.length < 8) return 'كلمة المرور يجب أن تكون 8 أحرف أو أرقام على الأقل'
+  const low = pw.toLowerCase()
+  const seq = '0123456789012345678909876543210987654321'
+  if (new Set(low).size < 3 || seq.includes(low) || COMMON.has(low)) return 'كلمة المرور سهلة التخمين. اختر غيرها'
+  const digits = (s: string) => s.replace(/\D/g, '').replace(/^0+/, '')
+  if (own.some((o) => o && (o.toLowerCase() === low || o.toLowerCase().split('@')[0] === low || (/^\+?\d+$/.test(pw) && digits(o).length > 6 && digits(pw).endsWith(digits(o)))))) return 'لا تجعل رقمك أو إيميلك كلمة المرور'
   if (pw.length > 200) return 'كلمة المرور طويلة جداً'
   return null
 }
@@ -52,42 +64,144 @@ const clean = (s: string | null | undefined, max = 300) =>
 
 export type Profile = { name: string; country?: string | null; city?: string | null; area?: string | null; address?: string | null; landmark?: string | null; mapUrl?: string | null }
 
+type Registration = { phone: string; name: string; email: string; emailKey: string; passwordHash: string; country: string | null; city: string | null }
+export type RegisterResult = { step: 'done'; token: string; account: Account } | { step: 'verify'; id: string; email: string }
+
+const CODE_MINUTES = 10
+const CODE_TRIES = 5
+const RESEND_SECONDS = 60
+const codeHash = (idHash: string, code: string) => hmac(`email-code:${idHash}:${code}`)
+const minutesFromNow = (m: number) => nowSql(new Date(Date.now() + m * 60_000))
+const EMAIL_TAKEN = 'هذا الإيميل مسجل مسبقاً'
+
+/** الرقم والإيميل لحساب واحد فقط. الإيميل غير المؤكد لا يُحجز على صاحبه الحقيقي متى صار التأكيد مفعّلاً */
+async function assertFree(phone: string, emailKey: string, verifying: boolean) {
+  const d = db()
+  if (await d.prepare('SELECT 1 FROM customer_accounts WHERE phone=?').get(phone)) {
+    throw new ApiError(409, 'يوجد حساب مسجل بهذا الرقم. سجّل الدخول بكلمة المرور، أو تواصل معنا عبر واتساب إن نسيتها', 'EXISTS', {
+      fieldErrors: { phone: 'هذا الرقم مسجل مسبقاً' },
+    })
+  }
+  if (await d.prepare(`SELECT 1 FROM customer_accounts WHERE email_key=?${verifying ? ' AND email_verified=1' : ''}`).get(emailKey)) {
+    throw new ApiError(409, 'يوجد حساب مسجل بهذا الإيميل. سجّل الدخول برقمك وكلمة المرور', 'EXISTS', { fieldErrors: { email: EMAIL_TAKEN } })
+  }
+}
+
+async function insertAccount(r: Registration, verified: boolean): Promise<{ token: string; account: Account }> {
+  const id = await tx(async () => {
+    const d = db()
+    if (verified) await d.prepare('UPDATE customer_accounts SET email=NULL, email_key=NULL WHERE email_key=? AND email_verified=0').run(r.emailKey)
+    // القيود الفريدة في القاعدة هي الحَكَم عند تسجيلين في اللحظة نفسها
+    const row = await d
+      .prepare('INSERT INTO customer_accounts(phone,name,password_hash,country,city,email,email_key,email_verified) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING id')
+      .get<{ id: number }>(r.phone, r.name, r.passwordHash, r.country, r.city, r.email, r.emailKey, verified ? 1 : 0)
+    if (!row) throw new ApiError(409, 'يوجد حساب مسجل بهذا الرقم أو الإيميل. سجّل الدخول بكلمة المرور', 'EXISTS')
+    return row.id
+  })
+  return { token: await newSession(id), account: (await getAccount(id))! }
+}
+
+/** حدود الإرسال: لكل إيميل، ولكل جهاز، وسقف يومي للمتجر كله حتى لا يستهلك روبوت حصة البريد */
+async function issueCode(idHash: string, email: string, emailKey: string, ip: string): Promise<string> {
+  const day = 24 * 60 * 60
+  for (const [key, max, sec] of [[`code-mail:${sha256(emailKey)}`, 5, 3600], [`code-ip:${ip}`, 15, 3600], ['code-all', 400, day]] as const) {
+    if (!(await rateLimit(key, max, sec)).ok) throw new ApiError(429, 'أُرسلت رموز كثيرة. حاول بعد ساعة، ويمكنك إكمال طلبك كزائر')
+  }
+  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
+  try {
+    await sendCode(email, code, CODE_MINUTES)
+  } catch (e) {
+    console.error('[mail] تعذر إرسال رمز التأكيد', (e as { code?: string }).code || '')
+    throw new ApiError(503, 'تعذر إرسال رمز التأكيد الآن. حاول بعد قليل، ويمكنك إكمال طلبك كزائر')
+  }
+  return codeHash(idHash, code)
+}
+
+/**
+ * التسجيل: إن كان البريد مضبوطاً يُرسل رمز ولا يُنشأ الحساب إلا بعد إدخاله،
+ * وإلا يُنشأ الحساب مباشرة ويبقى إيميله «غير مؤكد».
+ */
 export async function registerAccount(
-  input: { phoneCode: string; phone: string; password: string } & Profile,
+  input: { phoneCode: string; phone: string; password: string; email: string; website?: string | null } & Profile,
   ip: string,
-): Promise<{ token: string; account: Account }> {
+): Promise<RegisterResult> {
   const lim = await rateLimit(`acct-reg:${ip}`, 10, 60 * 60)
   if (!lim.ok) throw new ApiError(429, 'محاولات كثيرة من هذا الجهاز. حاول لاحقاً')
+  // حقل مخفي لا يراه الإنسان: من يملؤه روبوت
+  if (input.website) throw new ApiError(400, 'تعذر إنشاء الحساب')
   const fieldErrors: Record<string, string> = {}
   const name = clean(input.name, 80)
   if (name.length < 3) fieldErrors.name = 'يرجى كتابة الاسم الكامل'
   const ph = validatePhone(input.phoneCode, input.phone)
   if (!ph.ok) fieldErrors.phone = ph.error
-  const pw = customerPasswordProblem(input.password || '')
+  const mail = parseEmail(input.email)
+  if (!mail.ok) fieldErrors.email = mail.error
+  const pw = customerPasswordProblem(input.password || '', [input.phone, mail.ok ? mail.email : ''])
   if (pw) fieldErrors.password = pw
-  if (Object.keys(fieldErrors).length) throw new ApiError(422, 'يرجى مراجعة البيانات', 'FIELDS', { fieldErrors })
-  const phone = (ph as { intl: string }).intl
-  if (await db().prepare('SELECT 1 FROM customer_accounts WHERE phone=?').get(phone)) {
-    throw new ApiError(409, 'يوجد حساب مسجل بهذا الرقم. سجّل الدخول بكلمة المرور، أو تواصل معنا عبر واتساب إن نسيتها', 'EXISTS', {
-      fieldErrors: { phone: 'هذا الرقم مسجل مسبقاً' },
-    })
+  if (ph.ok && mail.ok && !pw && !fieldErrors.name) {
+    const bad = await domainProblem(mail.domain)
+    if (bad) fieldErrors.email = bad
   }
-  const row = await db()
-    .prepare('INSERT INTO customer_accounts(phone,name,password_hash,country,city,area,address,landmark,map_url) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(phone) DO NOTHING RETURNING id')
-    .get<{ id: number }>(
-      phone,
-      name,
-      hashPassword(input.password),
-      clean(input.country, 60) || null,
-      clean(input.city, 60) || null,
-      clean(input.area, 120) || null,
-      clean(input.address, 500) || null,
-      clean(input.landmark, 200) || null,
-      clean(input.mapUrl, 500) || null,
-    )
-  if (!row) throw new ApiError(409, 'يوجد حساب مسجل بهذا الرقم. سجّل الدخول بكلمة المرور', 'EXISTS')
-  const token = await newSession(row.id)
-  return { token, account: (await getAccount(row.id))! }
+  if (Object.keys(fieldErrors).length || !ph.ok || !mail.ok) throw new ApiError(422, 'يرجى مراجعة البيانات', 'FIELDS', { fieldErrors })
+  const verifying = await mailEnabled()
+  await assertFree(ph.intl, mail.key, verifying)
+  const reg: Registration = {
+    phone: ph.intl, name, email: mail.email, emailKey: mail.key, passwordHash: hashPassword(input.password),
+    country: clean(input.country, 60) || null, city: clean(input.city, 60) || null,
+  }
+  if (!verifying) return { step: 'done', ...(await insertAccount(reg, false)) }
+  const id = randomToken(24)
+  const idHash = sha256(id)
+  const hash = await issueCode(idHash, reg.email, reg.emailKey, ip)
+  await db()
+    .prepare('INSERT INTO pending_accounts(id_hash,code_hash,data,sent_at,expires_at) VALUES(?,?,?,?,?)')
+    .run(idHash, hash, JSON.stringify(reg), nowSql(), minutesFromNow(CODE_MINUTES))
+  return { step: 'verify', id, email: reg.email }
+}
+
+export async function verifyRegistration(id: string, code: string, ip: string): Promise<{ token: string; account: Account }> {
+  if (!(await rateLimit(`code-try:${ip}`, 40, 15 * 60)).ok) throw new ApiError(429, 'محاولات كثيرة. حاول بعد ربع ساعة')
+  const d = db()
+  const idHash = sha256(id)
+  // تُحسب المحاولة قبل المقارنة وفي عملية واحدة: طلبات متزامنة لا تتجاوز الحد
+  const p = await d
+    .prepare('UPDATE pending_accounts SET attempts=attempts+1 WHERE id_hash=? AND expires_at>? AND attempts<? RETURNING code_hash, data, attempts')
+    .get<{ code_hash: string; data: string; attempts: number }>(idHash, nowSql(), CODE_TRIES)
+  if (!p) throw new ApiError(410, 'انتهت صلاحية الرمز. اطلب رمزاً جديداً', 'CODE_EXPIRED')
+  const given = Buffer.from(await codeHash(idHash, code))
+  const saved = Buffer.from(p.code_hash)
+  if (given.length !== saved.length || !crypto.timingSafeEqual(given, saved)) {
+    const left = CODE_TRIES - p.attempts
+    throw left > 0
+      ? new ApiError(422, 'الرمز غير صحيح', 'FIELDS', { fieldErrors: { code: `الرمز غير صحيح. باقي لك ${left === 1 ? 'محاولة واحدة' : left === 2 ? 'محاولتان' : `${left} محاولات`}` } })
+      : new ApiError(410, 'أدخلت رمزاً خاطئاً عدة مرات. اطلب رمزاً جديداً', 'CODE_EXPIRED')
+  }
+  // الرمز يُستخدم مرة واحدة
+  if (!(await d.prepare('DELETE FROM pending_accounts WHERE id_hash=? RETURNING id_hash').get(idHash))) throw new ApiError(410, 'استُخدم هذا الرمز', 'CODE_EXPIRED')
+  const reg = JSON.parse(p.data) as Registration
+  await assertFree(reg.phone, reg.emailKey, true)
+  return insertAccount(reg, true)
+}
+
+export async function resendCode(id: string, ip: string): Promise<void> {
+  const d = db()
+  const idHash = sha256(id)
+  // يُحجز الإرسال أولاً: ضغطتان متتاليتان لا ترسلان رمزين
+  const p = await d
+    .prepare('UPDATE pending_accounts SET sent_at=? WHERE id_hash=? AND sent_at<=? AND created_at>? RETURNING data')
+    .get<{ data: string }>(nowSql(), idHash, nowSql(new Date(Date.now() - RESEND_SECONDS * 1000)), nowSql(new Date(Date.now() - 60 * 60_000)))
+  if (!p) {
+    const alive = await d.prepare('SELECT 1 FROM pending_accounts WHERE id_hash=? AND created_at>?').get(idHash, nowSql(new Date(Date.now() - 60 * 60_000)))
+    throw alive ? new ApiError(429, 'انتظر دقيقة قبل طلب رمز آخر') : new ApiError(410, 'انتهت مهلة التسجيل. ابدأ من جديد', 'RESTART')
+  }
+  const reg = JSON.parse(p.data) as Registration
+  const hash = await issueCode(idHash, reg.email, reg.emailKey, ip)
+  await d.prepare('UPDATE pending_accounts SET code_hash=?, attempts=0, expires_at=? WHERE id_hash=?').run(hash, minutesFromNow(CODE_MINUTES), idHash)
+}
+
+/** تُحذف التسجيلات التي لم تكتمل خلال ساعة */
+export async function cleanupPendingAccounts() {
+  await db().prepare("DELETE FROM pending_accounts WHERE created_at < datetime('now','-1 hours')").run()
 }
 
 export async function loginAccount(phoneCode: string, phoneLocal: string, password: string, ip: string): Promise<{ token: string; account: Account }> {

@@ -16,7 +16,6 @@ export type ProductInput = {
   shortDescription?: string | null
   description?: string | null
   categoryId?: number | null
-  tagIds?: number[]
   status: 'draft' | 'published' | 'archived'
   price: number
   salePrice?: number | null
@@ -68,7 +67,7 @@ export async function skuTaken(sku: string, exceptProductId?: number | null, exc
   return false
 }
 
-export async function uniqueSlug(base: string, exceptId?: number | null, table: 'products' | 'categories' | 'tags' | 'tag_groups' | 'pages' = 'products'): Promise<string> {
+export async function uniqueSlug(base: string, exceptId?: number | null, table: 'products' | 'categories' | 'pages' = 'products'): Promise<string> {
   const root = slugify(base)
   let slug = root
   let i = 2
@@ -98,7 +97,7 @@ export async function saveProduct(input: ProductInput, actor: Actor): Promise<nu
       throw new ApiError(400, 'سعر التخفيض يجب أن يكون أقل من السعر الأساسي')
     }
     if (input.type === 'bundle' && existing && existing.type !== 'bundle') {
-      // مسموح، لكن نتأكد أنه ليس مكوناً في باقة أخرى
+      // مسموح، لكن نتأكد أنه ليس مكوناً في مجموعة أخرى
     }
 
     let sku = normalizeSkuInput(input.sku)
@@ -261,13 +260,6 @@ export async function saveProduct(input: ProductInput, actor: Actor): Promise<nu
       }
     }
 
-    // الوسوم
-    if (input.tagIds) {
-      await d.prepare('DELETE FROM product_tags WHERE product_id=?').run(id)
-      const ins = d.prepare('INSERT INTO product_tags(product_id,tag_id) VALUES(?,?) ON CONFLICT DO NOTHING')
-      for (const tid of input.tagIds) if (await d.prepare('SELECT 1 FROM tags WHERE id=?').get(tid)) await ins.run(id, tid)
-    }
-
     // المنتجات المرتبطة والمكملة
     for (const [kind, ids] of [['related', input.relatedIds], ['complementary', input.complementaryIds]] as const) {
       if (!ids) continue
@@ -278,17 +270,17 @@ export async function saveProduct(input: ProductInput, actor: Actor): Promise<nu
       }
     }
 
-    // مكونات الباقة
+    // مكونات المجموعة
     if (input.type === 'bundle') {
       const items = (input.bundleItems || []).filter((b) => b.productId && b.qty > 0)
-      if (!items.length) throw new ApiError(400, 'أضف منتجات الباقة (مكون واحد على الأقل)')
+      if (!items.length) throw new ApiError(400, 'أضف منتجات المجموعة (مكون واحد على الأقل)')
       await d.prepare('DELETE FROM bundle_items WHERE bundle_id=?').run(id)
       const ins = d.prepare('INSERT INTO bundle_items(bundle_id,product_id,variant_id,qty,sort) VALUES(?,?,?,?,?)')
       for (const [i, b] of items.slice(0, 20).entries()) {
         const p = await getProductRow(b.productId)
-        if (!p) throw new ApiError(400, 'أحد مكونات الباقة غير موجود')
-        if (p.type === 'bundle') throw new ApiError(400, 'لا يمكن وضع باقة داخل باقة أخرى')
-        if (p.id === id) throw new ApiError(400, 'لا يمكن أن تحتوي الباقة على نفسها')
+        if (!p) throw new ApiError(400, 'أحد مكونات المجموعة غير موجود')
+        if (p.type === 'bundle') throw new ApiError(400, 'لا يمكن وضع مجموعة داخل مجموعة أخرى')
+        if (p.id === id) throw new ApiError(400, 'لا يمكن أن تحتوي المجموعة على نفسها')
         let vid: number | null = null
         if (b.variantId) {
           const v = await d.prepare('SELECT id FROM variants WHERE id=? AND product_id=?').get<{ id: number }>(b.variantId, p.id)
@@ -316,7 +308,6 @@ export async function productToInput(id: number): Promise<ProductInput | null> {
   const images = await d.prepare('SELECT media_id, alt, option_value FROM product_images WHERE product_id=? ORDER BY sort, id').all(id) as {
     media_id: number; alt: string | null; option_value: string | null
   }[]
-  const tags = (await d.prepare('SELECT tag_id FROM product_tags WHERE product_id=?').all(id) as { tag_id: number }[]).map((r) => r.tag_id)
   const rel = await d.prepare('SELECT related_id, kind FROM product_relations WHERE product_id=? ORDER BY sort').all(id) as { related_id: number; kind: string }[]
   const bundle = await d.prepare('SELECT product_id, variant_id, qty FROM bundle_items WHERE bundle_id=? ORDER BY sort, id').all(id) as {
     product_id: number; variant_id: number | null; qty: number
@@ -330,7 +321,6 @@ export async function productToInput(id: number): Promise<ProductInput | null> {
     shortDescription: p.short_description,
     description: p.description,
     categoryId: p.category_id,
-    tagIds: tags,
     status: p.status,
     price: p.price,
     salePrice: p.sale_price,
@@ -430,7 +420,7 @@ export async function deleteDemoData(): Promise<{ products: number }> {
     const ids = demo.map((x) => x.id)
     if (ids.length) {
       const ph = ids.map(() => '?').join(',')
-      // باقات حقيقية تحتوي مكونات تجريبية: نزيل المكون منها
+      // مجموعات حقيقية تحتوي مكونات تجريبية: نزيل المكون منها
       await d.prepare(`DELETE FROM bundle_items WHERE product_id IN (${ph})`).run(...ids)
       await d.prepare(`DELETE FROM products WHERE id IN (${ph}) AND type='bundle'`).run(...ids)
       await d.prepare(`DELETE FROM products WHERE id IN (${ph})`).run(...ids)
@@ -440,7 +430,6 @@ export async function deleteDemoData(): Promise<{ products: number }> {
     await d.prepare('DELETE FROM coupons WHERE is_demo=1').run()
     await d.prepare('DELETE FROM gift_wraps WHERE is_demo=1').run()
     await d.prepare('UPDATE categories SET image_id=NULL WHERE image_id IN (SELECT id FROM media WHERE is_demo=1)').run()
-    await d.prepare('UPDATE tags SET image_id=NULL WHERE image_id IN (SELECT id FROM media WHERE is_demo=1)').run()
     await d.prepare('UPDATE gift_wraps SET image_id=NULL WHERE image_id IN (SELECT id FROM media WHERE is_demo=1)').run()
   })
   // حذف ملفات الصور التجريبية غير المستخدمة

@@ -81,7 +81,7 @@ export function CartDrawer() {
               <b className="num">{quote ? money(quote.subtotal + quote.personalizationTotal) : loading ? '…' : ''}</b>
             </div>
             <p className="small muted" style={{ marginTop: -6 }}>
-              الشحن والتغليف والخصومات تُحسب في الخطوة التالية.
+              الشحن والخصومات تُحسب في الخطوة التالية.
             </p>
             {blocking && <div className="notice notice--danger small" style={{ marginBottom: 8 }}>راجع المنتجات المظللة قبل المتابعة.</div>}
             <div className="row">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Copy, Check, Landmark, Wallet, ArrowLeftRight, CreditCard, RefreshCw, Info } from 'lucide-react'
 import { WhatsAppIcon } from './Deco'
 import { useStore } from './StoreProvider'
@@ -75,16 +75,6 @@ export function PaymentActions({
   const [busy, setBusy] = useState(false)
   const [opened, setOpened] = useState(false)
   const { toast } = useStore()
-
-  useEffect(() => {
-    try {
-      const note = sessionStorage.getItem('gh_account_note')
-      if (note) {
-        sessionStorage.removeItem('gh_account_note')
-        toast(`تم إنشاء الطلب، لكن لم يُنشأ الحساب: ${note}`, { type: 'error' })
-      }
-    } catch {}
-  }, [toast])
 
   const choose = async (id: number) => {
     setSelected(id)

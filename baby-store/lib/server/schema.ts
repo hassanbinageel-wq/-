@@ -755,4 +755,84 @@ export const MIGRATIONS: string[] = [
   UPDATE pages SET content=replace(content, 'تُستخدم البيانات لتجهيز الطلب وتوصيله والتواصل معك بخصوصه فقط.',
     'تُستخدم البيانات لتجهيز الطلب وتوصيله والتواصل معك بخصوصه فقط.' || chr(10) || chr(10) || 'وإن طلبت تنبيهك بتوفر منتج أو تذكيرك بسلتك، نستخدم رقمك لهذه الرسالة ثم نحذفه: خلال 30 يوماً من مراسلتك، وفي كل الأحوال خلال 6 أشهر.') WHERE slug='privacy';
   `,
+  /* 9 */ `
+  -- لم يعد المتجر يعرض التغليف ولا يطلب عنواناً مفصلاً: تصحيح النصوص الافتراضية التي تذكرهما
+  UPDATE pages SET content=replace(content, 'أطقم هدايا جاهزة مع تغليف ورسالة إهداء عند الطلب.', 'أطقم هدايا جاهزة مع رسالة إهداء عند الطلب.') WHERE slug='about';
+  UPDATE pages SET content=replace(content, 'رقم واتساب، عنوان التوصيل، وملاحظات الطلب وبيانات مستلم', 'رقم واتساب، مدينة التوصيل، وبيانات مستلم') WHERE slug='privacy';
+  UPDATE faqs SET answer=replace(answer, 'لإضافة رسالة إهداء وتغليف وبيانات المستلم', 'لإضافة رسالة إهداء وبيانات المستلم');
+  UPDATE categories SET description=replace(description, 'أطقم جاهزة وتغليف للمناسبات', 'أطقم جاهزة للمناسبات');
+  UPDATE appearance_versions SET data=replace(replace(replace(data,
+    '"أطقم هدايا مع تغليف ورسالة إهداء"', '"أطقم هدايا مع رسالة إهداء"'),
+    '"أطقم جاهزة مع تغليف أنيق ورسالة إهداء بكلماتك"', '"أطقم جاهزة مع رسالة إهداء بكلماتك"'),
+    '"تغليف هدايا"', '"هدايا جاهزة"')
+  WHERE status IN ('published','draft');
+  `,
+  /* 10 */ `
+  -- السلة تُحفظ متى كُتب الرقم في صفحة الطلب: سياسة الخصوصية تذكر ذلك
+  UPDATE pages SET content=replace(content, 'وإن طلبت تنبيهك بتوفر منتج أو تذكيرك بسلتك، نستخدم رقمك لهذه الرسالة ثم نحذفه', 'وإن كتبت رقمك في صفحة الطلب ولم تكمله، نحفظ رقمك وسلتك لنذكّرك بها. وإن طلبت تنبيهك بتوفر منتج، نستخدم رقمك لهذه الرسالة. ثم نحذفه') WHERE slug='privacy';
+  `,
+  /* 11 */ `
+  -- الرئيسية بلا «حسب الرائحة» و«لكل مناسبة» وشريط المزايا، وحساب انستقرام أسفل الموقع، ورقم واتساب المتجر الجديد
+  UPDATE appearance_versions SET data=jsonb_set(jsonb_set(data::jsonb,
+    '{home,sections}', COALESCE((SELECT jsonb_agg(s.e ORDER BY s.n) FROM jsonb_array_elements(data::jsonb->'home'->'sections') WITH ORDINALITY AS s(e, n) WHERE s.e->>'id' NOT IN ('notes','occasion','features')), '[]'::jsonb)),
+    '{footer,social,instagram}', '"https://www.instagram.com/zohr_had"'::jsonb)::text
+  WHERE status IN ('published','draft') AND jsonb_typeof(data::jsonb->'home'->'sections')='array' AND jsonb_typeof(data::jsonb->'footer'->'social')='object';
+  UPDATE settings SET value=jsonb_set(value::jsonb, '{whatsappNumber}', '"784385655"'::jsonb)::text WHERE key='store' AND value::jsonb->>'whatsappNumber'='775038900';
+  `,
+  /* 12 */ `
+  -- أُزيل التصنيف حسب الرائحة والمناسبة: إجابة لا تشير إلى قسم غير موجود
+  UPDATE faqs SET answer='اطّلع على النوتات العطرية في صفحة كل عطر. وإن احتجت مساعدة في الاختيار راسلنا عبر واتساب.' WHERE answer='ابدأ من قسم «اختر حسب الرائحة» في الصفحة الرئيسية، واطّلع على النوتات العطرية في صفحة المنتج. وإن احتجت مساعدة راسلنا عبر واتساب.';
+  `,
+  /* 13 */ `
+  -- إيميل واحد لكل حساب، ورمز تأكيد قبل إنشائه (email_key: الإيميل بعد توحيد صيغته)
+  ALTER TABLE customer_accounts ADD COLUMN email TEXT;
+  ALTER TABLE customer_accounts ADD COLUMN email_key TEXT;
+  ALTER TABLE customer_accounts ADD COLUMN email_verified BIGINT NOT NULL DEFAULT 0;
+  CREATE UNIQUE INDEX idx_accounts_email ON customer_accounts(email_key);
+  CREATE TABLE pending_accounts (
+    id_hash TEXT PRIMARY KEY,
+    code_hash TEXT NOT NULL,
+    data TEXT NOT NULL,
+    attempts BIGINT NOT NULL DEFAULT 0,
+    sent_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  UPDATE pages SET content=replace(content, 'وبيانات مستلم الهدية إن وجدت.', 'وبيانات مستلم الهدية إن وجدت. وعند إنشاء حساب نطلب إيميلك لتأكيده وحماية حسابك.') WHERE slug='privacy';
+
+  -- «أطقم الهدايا» صارت «المجموعات»، و«كوّن طقمك» صارت «نسّق مجموعتك»
+  UPDATE categories SET name='المجموعات' WHERE slug='gift-sets' AND name='أطقم الهدايا';
+  UPDATE categories SET description='عطور وعناية معاً بسعر أوفر' WHERE slug='gift-sets' AND description='أطقم جاهزة للمناسبات';
+  UPDATE products SET name='مجموعة عطر ولوشن', description=replace(description, 'طقم جاهز للإهداء', 'مجموعة جاهزة للإهداء') WHERE is_demo=1 AND name='طقم هدية: عطر ولوشن';
+  UPDATE products SET name='مجموعة العناية بالبشرة' WHERE is_demo=1 AND name='طقم العناية بالبشرة';
+  UPDATE products SET search_text=search_text || ' مجموعه المجموعات' WHERE type='bundle';
+  UPDATE pages SET content=replace(content, 'أطقم هدايا جاهزة مع رسالة إهداء عند الطلب.', 'مجموعات جاهزة من العطور والعناية، مع رسالة إهداء عند الطلب.') WHERE slug='about';
+  UPDATE appearance_versions SET data=replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(data,
+    '"title":"أطقم الهدايا"', '"title":"مجموعات مختارة"'),
+    '"title": "أطقم الهدايا"', '"title": "مجموعات مختارة"'),
+    '"أطقم الهدايا"', '"المجموعات"'),
+    '"هدايا مكتملة بسعر خاص"', '"عطور وعناية معاً بسعر أوفر"'),
+    '"كل الأطقم"', '"كل المجموعات"'),
+    '"شاهد الأطقم"', '"شاهد المجموعات"'),
+    '"كوّن طقمك"', '"نسّق مجموعتك"'),
+    '"أطقم هدايا مع رسالة إهداء"', '"مجموعات جاهزة للإهداء"'),
+    '"أطقم جاهزة مع رسالة إهداء بكلماتك"', '"مجموعات جاهزة مع رسالة إهداء بكلماتك"'),
+    '"باقة"', '"مجموعة"')
+  WHERE status IN ('published','draft');
+  `,
+  /* 14 */ `
+  -- مودان للمتجر تلقائياً حسب جهاز الزائر: المظهر المنشور الداكن يصير المود الدارك، واللايت «أبيض بلمسة عنابية»
+  UPDATE appearance_versions AS d SET data=jsonb_set(d.data::jsonb, '{theme}', (d.data::jsonb->'theme') || jsonb_build_object(
+    'mode', 'auto',
+    'dark', jsonb_build_object('preset', p.data::jsonb->'theme'->'preset', 'colors', p.data::jsonb->'theme'->'colors')))::text
+  FROM appearance_versions AS p
+  WHERE d.status='draft' AND p.status='published' AND d.data::jsonb->'theme'->>'preset'='burgundy-light'
+    AND p.data::jsonb->'theme'->>'preset' <> 'burgundy-light' AND d.data::jsonb->'theme'->'dark' IS NULL;
+  UPDATE appearance_versions SET data=jsonb_set(data::jsonb, '{theme}', (data::jsonb->'theme') || jsonb_build_object(
+    'mode', 'auto',
+    'dark', jsonb_build_object('preset', data::jsonb->'theme'->'preset', 'colors', data::jsonb->'theme'->'colors'),
+    'preset', 'burgundy-light',
+    'colors', '{"bg": "#FFFBF8", "onBg": "#35121C", "onBgMuted": "#75565D", "surface": "#FFFFFF", "soft": "#F8EFEA", "text": "#35121C", "muted": "#75565D", "primary": "#541528", "onPrimary": "#FFFFFF", "accent": "#C99A7C", "pink": "#F6E3E1", "blue": "#EFE9E6", "green": "#E4EFE3", "yellow": "#F8ECD8", "border": "#EADCD5", "sale": "#A3243F"}'::jsonb))::text
+  WHERE status='published' AND data::jsonb->'theme'->>'preset' <> 'burgundy-light' AND data::jsonb->'theme'->'dark' IS NULL;
+  `,
 ]

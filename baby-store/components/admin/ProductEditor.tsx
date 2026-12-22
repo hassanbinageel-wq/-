@@ -11,7 +11,6 @@ import { formatDateTime } from '@/lib/shared/dates'
 
 export type EditorRefs = {
   categories: { id: number; name: string }[]
-  tagGroups: { id: number; name: string; tags: { id: number; name: string }[] }[]
   imageUrls: Record<number, string>
   products: Record<number, { name: string; sku: string; image: string | null; type: string; variants: { id: number; label: string; sku: string }[] }>
   movements: { id: number; sku: string; change: number; stock_after: number; reason: string; user_name: string | null; note: string | null; created_at: string; order_id: number | null }[]
@@ -29,7 +28,6 @@ const blank = (type: ProductInput['type']): ProductInput => ({
   shortDescription: '',
   description: '',
   categoryId: null,
-  tagIds: [],
   status: 'draft',
   price: 0,
   salePrice: null,
@@ -122,7 +120,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
   const onPick = (pp: PickedProduct) => {
     setProdInfo((x) => ({ ...x, [pp.id]: { name: pp.name, sku: pp.sku, image: pp.image, type: pp.type, variants: pp.variants.map((v) => ({ id: v.id, label: v.label, sku: v.sku })) } }))
     if (picker === 'bundle') {
-      if (pp.type === 'bundle') return toast('لا يمكن إضافة باقة داخل باقة', 'error')
+      if (pp.type === 'bundle') return toast('لا يمكن إضافة مجموعة داخل مجموعة', 'error')
       set('bundleItems', [...(p.bundleItems || []), { productId: pp.id, variantId: null, qty: 1 }])
     } else if (picker === 'related' && !(p.relatedIds || []).includes(pp.id)) set('relatedIds', [...(p.relatedIds || []), pp.id])
     else if (picker === 'complementary' && !(p.complementaryIds || []).includes(pp.id)) set('complementaryIds', [...(p.complementaryIds || []), pp.id])
@@ -141,7 +139,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
         }
         if (!body.name.trim()) throw new Error('اكتب اسم المنتج')
         if (body.type === 'variable' && !variants.length) throw new Error('أضف الخيارات ثم اضغط «إنشاء التركيبات»')
-        if (body.type === 'bundle' && !(body.bundleItems || []).length) throw new Error('أضف منتجات الباقة')
+        if (body.type === 'bundle' && !(body.bundleItems || []).length) throw new Error('أضف منتجات المجموعة')
         const r = isNew ? await api<{ id: number }>('POST', 'products', body) : await api<{ id: number }>('PUT', `products/${p.id}`, body)
         setDirty(false)
         if (isNew) router.replace(`/admin/products/${r.id}`)
@@ -156,7 +154,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
     <>
       <div className="a-page-head">
         <div>
-          <h1>{isNew ? (p.type === 'bundle' ? 'باقة جديدة' : 'منتج جديد') : p.name || 'تعديل المنتج'}</h1>
+          <h1>{isNew ? (p.type === 'bundle' ? 'مجموعة جديدة' : 'منتج جديد') : p.name || 'تعديل المنتج'}</h1>
           <p>
             {!isNew && (
               <>
@@ -196,7 +194,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                     [
                       ['simple', 'منتج بسيط'],
                       ['variable', 'منتج بخيارات (أحجام/درجات ألوان)'],
-                      ['bundle', 'باقة من عدة منتجات'],
+                      ['bundle', 'مجموعة من عدة منتجات'],
                     ] as const
                   ).map(([t, l]) => (
                     <label key={t} className="a-check" style={{ border: '1px solid var(--a-border)', borderRadius: 10, padding: '0.5rem 0.7rem' }}>
@@ -381,7 +379,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
           )}
 
           {p.type === 'bundle' && (
-            <Card title="مكونات الباقة" hint="يرتبط توفر الباقة بمخزون مكوناتها، وتُخصم الكميات من المكونات فقط عند الطلب (لا يوجد مخزون مستقل للباقة).">
+            <Card title="مكونات المجموعة" hint="يرتبط توفر المجموعة بمخزون مكوناتها، وتُخصم الكميات من المكونات فقط عند الطلب (لا يوجد مخزون مستقل للمجموعة).">
               <div className="a-form">
                 {(p.bundleItems || []).map((b, i) => {
                   const info = prodInfo[b.productId]
@@ -429,7 +427,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                   )
                 })}
                 <button type="button" className="a-btn a-btn--ghost a-btn--sm" style={{ justifySelf: 'start' }} onClick={() => setPicker('bundle')}>
-                  <Plus size={15} /> إضافة منتج للباقة
+                  <Plus size={15} /> إضافة منتج للمجموعة
                 </button>
               </div>
             </Card>
@@ -487,9 +485,8 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
             </div>
           </Card>
 
-          <Card title="التغليف والتخصيص">
+          <Card title="التخصيص">
             <div className="a-form">
-              <Switch checked={p.giftWrapEligible !== false} onChange={(v) => set('giftWrapEligible', v)} label="يمكن تغليف هذا المنتج كهدية" />
               <Switch checked={pers.enabled} onChange={(v) => set('personalization', { ...pers, enabled: v })} label="يدعم التخصيص (مثل كتابة اسم على العلبة)" />
               {pers.enabled && (
                 <div className="a-form a-form--3">
@@ -546,7 +543,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
           <Card title="المخزون والتوفر">
             <div className="a-form">
               {p.type === 'bundle' ? (
-                <Switch checked={p.manualAvailability !== 'out_of_stock'} onChange={(v) => set('manualAvailability', v ? 'in_stock' : 'out_of_stock')} label="الباقة متاحة للبيع (حسب مخزون المكونات)" />
+                <Switch checked={p.manualAvailability !== 'out_of_stock'} onChange={(v) => set('manualAvailability', v ? 'in_stock' : 'out_of_stock')} label="المجموعة متاحة للبيع (حسب مخزون المكونات)" />
               ) : (
                 <>
                   <Switch checked={p.trackStock} onChange={(v) => set('trackStock', v)} label="تتبع المخزون" />
@@ -577,29 +574,6 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                 <NumInput value={p.maxPerOrder} allowEmpty min={1} onChange={(v) => set('maxPerOrder', v)} />
               </Field>
             </div>
-          </Card>
-
-          <Card title="التصنيفات (الرائحة والمناسبة)">
-            {refs.tagGroups.map((g) => (
-              <div key={g.id} style={{ marginBottom: 10 }}>
-                <b className="small">{g.name}</b>
-                <div className="a-form" style={{ gap: 4, marginTop: 4 }}>
-                  {g.tags.map((t) => (
-                    <label key={t.id} className="a-check">
-                      <input
-                        type="checkbox"
-                        checked={(p.tagIds || []).includes(t.id)}
-                        onChange={(e) => set('tagIds', e.target.checked ? [...(p.tagIds || []), t.id] : (p.tagIds || []).filter((x) => x !== t.id))}
-                      />
-                      <span>{t.name}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <Link className="small" href="/admin/tags" style={{ textDecoration: 'underline' }}>
-              إدارة التصنيفات
-            </Link>
           </Card>
 
           <Card title="محركات البحث (اختياري)">
@@ -677,7 +651,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
         {p.price > 0 && <span className="small muted num">{money(p.salePrice ?? p.price)}</span>}
       </div>
 
-      {picker && <ProductPicker componentsOnly={picker === 'bundle'} title={picker === 'bundle' ? 'اختر منتجاً للباقة' : 'اختر منتجاً'} onClose={() => setPicker(null)} onPick={onPick} />}
+      {picker && <ProductPicker componentsOnly={picker === 'bundle'} title={picker === 'bundle' ? 'اختر منتجاً للمجموعة' : 'اختر منتجاً'} onClose={() => setPicker(null)} onPick={onPick} />}
     </>
   )
 }

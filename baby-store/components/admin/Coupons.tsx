@@ -138,7 +138,7 @@ export function Coupons({ initial, categories }: { initial: C[]; categories: { i
                 </button>
               </div>
             </Field>
-            <Switch checked={edit.combineWithSale} onChange={(v) => setEdit({ ...edit, combineWithSale: v })} label="يجمع مع العروض (يطبق على المنتجات المخفضة والباقات)" />
+            <Switch checked={edit.combineWithSale} onChange={(v) => setEdit({ ...edit, combineWithSale: v })} label="يجمع مع العروض (يطبق على المنتجات المخفضة والمجموعات)" />
             <Switch checked={edit.active} onChange={(v) => setEdit({ ...edit, active: v })} label="مفعل" />
           </div>
           <button

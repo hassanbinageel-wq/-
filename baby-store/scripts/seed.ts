@@ -20,8 +20,6 @@ async function main() {
   // الصفحات والأسئلة الشائعة والأقسام وتصنيفات الرائحة والمناسبة تُنشأ تلقائياً مع قاعدة البيانات الجديدة (lib/server/bootstrap.ts)
   const cats: Record<string, number> = {}
   for (const r of await d.prepare('SELECT id, slug FROM categories').all() as { id: number; slug: string }[]) cats[r.slug] = r.id
-  const tags: Record<string, number> = {}
-  for (const r of await d.prepare('SELECT id, slug FROM tags').all() as { id: number; slug: string }[]) tags[r.slug] = r.id
   console.log('✓ هيكل المتجر (الصفحات، الأسئلة، الأقسام، التصنيفات)')
 
   if (!withDemo) return
@@ -55,7 +53,6 @@ async function main() {
 
   const ids: Record<string, number> = {}
   type Def = Parameters<typeof saveProduct>[0] & { key: string; photos: { file: string; opt?: string }[] }
-  const t = (...slugs: string[]) => slugs.map((x) => tags[x]).filter(Boolean)
   const perfume = (sizes: [string, number, number | null][]) => ({
     type: 'variable' as const,
     options: [vol(sizes.map((x) => x[0]))],
@@ -66,7 +63,7 @@ async function main() {
   const defs: Def[] = [
     {
       ...base, ...perfume([['50 مل', 8, null], ['100 مل', 5, Y(24500)]]), key: 'ward', name: 'عطر ورد وياسمين', price: Y(16500),
-      categoryId: cats['women-perfumes'], tagIds: t('note-floral', 'note-musk', 'occ-daily', 'occ-gift', 'for-women'),
+      categoryId: cats['women-perfumes'],
       shortDescription: 'باقة ورد ناعمة بلمسة مسك هادئة، للنهار والمساء.',
       description: 'عطر زهري أنيق يفتتح بنضارة الفواكه، ثم تظهر باقة الورد والياسمين فوق قاعدة من المسك الأبيض.' + note,
       material: 'الافتتاحية: كمثرى وبرغموت — القلب: ورد وياسمين — القاعدة: مسك أبيض وخشب الصندل',
@@ -75,7 +72,7 @@ async function main() {
     },
     {
       ...base, ...perfume([['50 مل', 6, null], ['100 مل', 0, Y(29000)]]), key: 'oud', name: 'عطر عود وعنبر', price: Y(19500),
-      categoryId: cats['men-perfumes'], tagIds: t('note-woody', 'note-amber', 'occ-evening', 'for-men', 'for-all'),
+      categoryId: cats['men-perfumes'],
       shortDescription: 'عود دافئ وعنبر عميق لحضور واثق في السهرات.',
       description: 'عطر شرقي خشبي يجمع العود والعنبر مع لمسة زعفران.' + note,
       material: 'الافتتاحية: زعفران وهيل — القلب: عود — القاعدة: عنبر وجلد',
@@ -83,31 +80,31 @@ async function main() {
     },
     {
       ...base, ...perfume([['50 مل', 9, null], ['100 مل', 7, Y(21000)]]), key: 'citrus', name: 'عطر برغموت وأخشاب', price: Y(15000), salePrice: Y(12000),
-      categoryId: cats['men-perfumes'], tagIds: t('note-citrus', 'note-woody', 'occ-daily', 'for-men'),
+      categoryId: cats['men-perfumes'],
       shortDescription: 'انتعاش حمضي وقاعدة خشبية نظيفة ليومك.', description: 'عطر خفيف للنهار بافتتاحية حمضية واضحة.' + note,
       material: 'الافتتاحية: برغموت وليمون — القلب: لافندر — القاعدة: خشب الأرز',
       photos: [{ file: 'citrus' }],
     },
     {
       ...base, type: 'simple', stock: 12, key: 'musk', name: 'عطر مسك أبيض 75 مل', price: Y(13500),
-      categoryId: cats['women-perfumes'], tagIds: t('note-musk', 'note-floral', 'occ-daily', 'for-all'),
+      categoryId: cats['women-perfumes'],
       shortDescription: 'نقاء المسك الأبيض، رائحة هادئة قريبة من البشرة.', description: 'مسك ناعم مع لمسة زهور بيضاء.' + note,
       photos: [{ file: 'musk' }],
     },
     {
       ...base, type: 'simple', stock: 7, key: 'fruity', name: 'عطر توت وفانيليا 60 مل', price: Y(14500), salePrice: Y(11900),
-      categoryId: cats['women-perfumes'], tagIds: t('note-fruity', 'note-amber', 'occ-evening', 'occ-gift', 'for-women'),
+      categoryId: cats['women-perfumes'],
       shortDescription: 'توت حلو على قاعدة فانيليا دافئة.', description: 'عطر فاكهي مرح بثبات دافئ.' + note,
       photos: [{ file: 'fruity' }],
     },
     {
       ...base, type: 'simple', stock: 20, key: 'travel', name: 'بخاخ عطر للسفر 10 مل', price: Y(4500),
-      categoryId: cats['men-perfumes'], tagIds: t('note-woody', 'occ-daily', 'for-all'),
+      categoryId: cats['men-perfumes'],
       shortDescription: 'حجم صغير يناسب الحقيبة.', description: 'عبوة سفر خفيفة.' + note,
       photos: [{ file: 'travel' }],
     },
     {
-      ...base, type: 'variable', key: 'lipstick', name: 'أحمر شفاه مطفي', price: Y(5500), categoryId: cats['makeup'], tagIds: t('occ-daily', 'occ-evening', 'for-women'),
+      ...base, type: 'variable', key: 'lipstick', name: 'أحمر شفاه مطفي', price: Y(5500), categoryId: cats['makeup'],
       shortDescription: 'لون كامل من أول تمريرة بملمس خفيف.', description: 'أحمر شفاه بتركيبة مطفية مريحة.' + note,
       options: [shade([['أحمر كلاسيكي', '#A3243F'], ['وردي ترابي', '#B96F72'], ['توتي', '#6E1F3A']])],
       variants: ['أحمر كلاسيكي', 'وردي ترابي', 'توتي'].map((v, i) => ({ options: [v], stock: [10, 6, 2][i], active: true })),
@@ -118,45 +115,45 @@ async function main() {
       ],
     },
     {
-      ...base, type: 'simple', stock: 9, key: 'palette', name: 'لوحة ظلال عيون 9 ألوان', price: Y(9500), categoryId: cats['makeup'], tagIds: t('occ-evening', 'occ-gift', 'for-women'),
+      ...base, type: 'simple', stock: 9, key: 'palette', name: 'لوحة ظلال عيون 9 ألوان', price: Y(9500), categoryId: cats['makeup'],
       shortDescription: 'ألوان دافئة مطفية ولامعة لإطلالات النهار والمساء.', description: 'تسع درجات متناسقة مع مرآة.' + note,
       setContents: ['6 درجات مطفية', '3 درجات لامعة', 'مرآة مدمجة'], photos: [{ file: 'palette' }],
     },
     {
-      ...base, type: 'simple', stock: 14, key: 'mascara', name: 'ماسكارا تكثيف الرموش', price: Y(4800), categoryId: cats['makeup'], tagIds: t('occ-daily', 'for-women'),
+      ...base, type: 'simple', stock: 14, key: 'mascara', name: 'ماسكارا تكثيف الرموش', price: Y(4800), categoryId: cats['makeup'],
       shortDescription: 'فرشاة تفصل الرموش وتكثفها.', description: 'ماسكارا سوداء للاستخدام اليومي.' + note, photos: [{ file: 'mascara' }],
     },
     {
-      ...base, type: 'simple', stock: 3, key: 'compact', name: 'بودرة مضغوطة', price: Y(6200), categoryId: cats['makeup'], tagIds: t('occ-daily', 'for-women'),
+      ...base, type: 'simple', stock: 3, key: 'compact', name: 'بودرة مضغوطة', price: Y(6200), categoryId: cats['makeup'],
       shortDescription: 'لمسة ناعمة وثبات للمكياج.', description: 'بودرة مضغوطة مع مرآة.' + note, photos: [{ file: 'compact' }],
     },
     {
-      ...base, type: 'simple', stock: 11, key: 'serum', name: 'سيروم نضارة للوجه 30 مل', price: Y(8900), categoryId: cats['skincare'], tagIds: t('occ-daily', 'for-all'),
+      ...base, type: 'simple', stock: 11, key: 'serum', name: 'سيروم نضارة للوجه 30 مل', price: Y(8900), categoryId: cats['skincare'],
       shortDescription: 'قوام خفيف سريع الامتصاص.', description: 'سيروم يومي قبل المرطب.' + note,
       careInstructions: 'ضع قطرات على بشرة نظيفة صباحاً ومساءً، ثم المرطب.', photos: [{ file: 'serum' }],
     },
     {
-      ...base, type: 'simple', stock: 10, key: 'cream', name: 'كريم مرطب للوجه 50 مل', price: Y(7500), categoryId: cats['skincare'], tagIds: t('occ-daily', 'for-all'),
+      ...base, type: 'simple', stock: 10, key: 'cream', name: 'كريم مرطب للوجه 50 مل', price: Y(7500), categoryId: cats['skincare'],
       shortDescription: 'ترطيب مريح طوال اليوم.', description: 'كريم بملمس غير دهني.' + note, photos: [{ file: 'cream' }],
     },
     {
-      ...base, type: 'simple', stock: 15, key: 'cleanser', name: 'غسول لطيف للبشرة 150 مل', price: Y(5200), salePrice: Y(4400), categoryId: cats['skincare'], tagIds: t('occ-daily', 'for-all'),
+      ...base, type: 'simple', stock: 15, key: 'cleanser', name: 'غسول لطيف للبشرة 150 مل', price: Y(5200), salePrice: Y(4400), categoryId: cats['skincare'],
       shortDescription: 'ينظف دون أن يجفف.', description: 'غسول يومي برغوة خفيفة.' + note, photos: [{ file: 'cleanser' }],
     },
     {
-      ...base, type: 'simple', stock: 8, key: 'lotion', name: 'لوشن جسم بالورد 300 مل', price: Y(5900), categoryId: cats['body-hair'], tagIds: t('note-floral', 'occ-daily', 'for-all'),
+      ...base, type: 'simple', stock: 8, key: 'lotion', name: 'لوشن جسم بالورد 300 مل', price: Y(5900), categoryId: cats['body-hair'],
       shortDescription: 'ترطيب ورائحة ورد خفيفة.', description: 'لوشن يومي للجسم.' + note, photos: [{ file: 'lotion' }],
     },
     {
-      ...base, type: 'simple', stock: 13, key: 'mist', name: 'معطر جسم وشعر 200 مل', price: Y(4900), categoryId: cats['body-hair'], tagIds: t('note-fruity', 'note-musk', 'occ-daily', 'for-women'),
+      ...base, type: 'simple', stock: 13, key: 'mist', name: 'معطر جسم وشعر 200 مل', price: Y(4900), categoryId: cats['body-hair'],
       shortDescription: 'رذاذ خفيف لانتعاش متجدد.', description: 'معطر للجسم والشعر.' + note, photos: [{ file: 'mist' }],
     },
     {
-      ...base, trackStock: false, type: 'bundle', manualAvailability: 'in_stock', key: 'gift-perfume', name: 'طقم هدية: عطر ولوشن', price: Y(18900), categoryId: cats['gift-sets'], tagIds: t('occ-gift', 'occ-eid', 'note-floral', 'for-women'),
-      shortDescription: 'عطر مسك أبيض مع لوشن الورد في علبة هدية.', description: 'طقم جاهز للإهداء بسعر أوفر من شراء القطع منفردة.' + note, photos: [{ file: 'giftperfume' }],
+      ...base, trackStock: false, type: 'bundle', manualAvailability: 'in_stock', key: 'gift-perfume', name: 'مجموعة عطر ولوشن', price: Y(18900), categoryId: cats['gift-sets'],
+      shortDescription: 'عطر مسك أبيض مع لوشن الورد في علبة هدية.', description: 'مجموعة جاهزة للإهداء بسعر أوفر من شراء القطع منفردة.' + note, photos: [{ file: 'giftperfume' }],
     },
     {
-      ...base, trackStock: false, type: 'bundle', manualAvailability: 'in_stock', key: 'gift-care', name: 'طقم العناية بالبشرة', price: Y(18500), categoryId: cats['gift-sets'], tagIds: t('occ-gift', 'for-all'),
+      ...base, trackStock: false, type: 'bundle', manualAvailability: 'in_stock', key: 'gift-care', name: 'مجموعة العناية بالبشرة', price: Y(18500), categoryId: cats['gift-sets'],
       shortDescription: 'غسول وسيروم ومرطب: روتين كامل.', description: 'ثلاث خطوات للعناية اليومية.' + note, photos: [{ file: 'giftcare' }],
     },
   ]

@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { json, readJson, readFile } from '../api'
 import { ApiError } from '../errors'
 import { db, tx } from '../db'
-import { audit } from '../auth'
 import { saveProduct, duplicateProduct, bulkUpdateProducts, productToInput, uniqueSlug, type ProductInput } from '../products'
 import { adjustStock, setStock, StockError } from '../inventory'
 import { invalidateCatalog, refreshSearchText, getProductRow, getVariants } from '../catalog'
@@ -23,7 +22,6 @@ const productSchema = z.object({
   shortDescription: optText(500),
   description: optText(20000),
   categoryId: z.number().int().nullable().optional(),
-  tagIds: z.array(z.number().int()).max(50).optional(),
   status: z.enum(['draft', 'published', 'archived']),
   price: cents,
   salePrice: cents.nullable().optional(),
@@ -111,10 +109,9 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'POST',
     path: 'products',
     perm: 'products',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req, user }) => {
       const b = (await readJson(req, productSchema)) as ProductInput
       const id = await saveProduct(b, actor(user))
-      await audit(user, 'product_create', 'product', id, { name: b.name }, ip)
       return json({ ok: true, id })
     },
   },
@@ -122,10 +119,9 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'PUT',
     path: 'products/:id',
     perm: 'products',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, user, params }) => {
       const b = (await readJson(req, productSchema)) as ProductInput
       const id = await saveProduct({ ...b, id: num(params.id) }, actor(user))
-      await audit(user, 'product_update', 'product', id, { name: b.name, status: b.status }, ip)
       return json({ ok: true, id })
     },
   },
@@ -143,9 +139,8 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'POST',
     path: 'products/:id/duplicate',
     perm: 'products',
-    handler: async ({ user, params, ip }) => {
+    handler: async ({ user, params }) => {
       const id = await duplicateProduct(num(params.id), actor(user))
-      await audit(user, 'product_duplicate', 'product', id, { from: params.id }, ip)
       return json({ ok: true, id })
     },
   },
@@ -153,15 +148,14 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'DELETE',
     path: 'products/:id',
     perm: 'products',
-    handler: async ({ user, params, ip }) => {
+    handler: async ({ params }) => {
       const id = num(params.id)
       const p = await getProductRow(id)
       if (!p) throw new ApiError(404, 'المنتج غير موجود')
-      if (await db().prepare('SELECT 1 FROM bundle_items WHERE product_id=? LIMIT 1').get(id)) throw new ApiError(400, 'المنتج مكون في باقة. أزله من الباقة أولاً أو أرشفه بدلاً من الحذف')
+      if (await db().prepare('SELECT 1 FROM bundle_items WHERE product_id=? LIMIT 1').get(id)) throw new ApiError(400, 'المنتج مكون في مجموعة. أزله من المجموعة أولاً أو أرشفه بدلاً من الحذف')
       if (await db().prepare('SELECT 1 FROM order_items WHERE product_id=? LIMIT 1').get(id)) throw new ApiError(400, 'للمنتج طلبات سابقة. استخدم الأرشفة بدلاً من الحذف للحفاظ على السجل')
       await db().prepare('DELETE FROM products WHERE id=?').run(id)
       await invalidateCatalog()
-      await audit(user, 'product_delete', 'product', id, { name: p.name, sku: p.sku }, ip)
       return json({ ok: true })
     },
   },
@@ -169,7 +163,7 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'POST',
     path: 'products/bulk',
     perm: 'products',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req }) => {
       const b = await readJson(
         req,
         z.object({
@@ -191,7 +185,6 @@ export const CATALOG_ROUTES: Route[] = [
         clearSale: b.clearSale,
         salePercent: b.salePercent,
       })
-      await audit(user, 'products_bulk', 'product', null, b, ip)
       return json({ ok: true })
     },
   },
@@ -254,7 +247,7 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'POST',
     path: 'stock/adjust',
     perm: 'products',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req, user }) => {
       const b = await readJson(
         req,
         z.object({ productId: z.number().int(), variantId: z.number().int().nullable(), mode: z.enum(['add', 'set']), value: z.number().int().min(-100000).max(1000000), note: z.string().max(200).optional() }),
@@ -266,7 +259,6 @@ export const CATALOG_ROUTES: Route[] = [
           b.mode === 'set'
             ? await setStock({ productId: b.productId, variantId: b.variantId, value: b.value, reason: 'manual', actor: actor(user), note: b.note })
             : await adjustStock({ productId: b.productId, variantId: b.variantId, change: b.value, reason: 'manual', actor: actor(user), note: b.note })
-        await audit(user, 'stock_adjust', 'product', b.productId, b, ip)
         return json({ ok: true, stock: after })
       } catch (e) {
         if (e instanceof StockError) throw new ApiError(400, `لا يمكن أن يصبح المخزون سالباً (المتاح ${e.shortages[0]?.available})`)
@@ -279,8 +271,7 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'GET',
     path: 'products/export',
     perm: 'products',
-    handler: async ({ user, ip }) => {
-      await audit(user, 'products_export', 'product', null, null, ip)
+    handler: async () => {
       return new Response(await productsCsv(), {
         headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="products-${new Date().toISOString().slice(0, 10)}.csv"` },
       })
@@ -306,11 +297,10 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'POST',
     path: 'products/import/commit',
     perm: 'products',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req, user }) => {
       const { buf } = await readFile(req)
       try {
         const r = await commitImport(buf.toString('utf8'), actor(user))
-        await audit(user, 'products_import', 'product', null, r, ip)
         return json({ ok: true, ...r })
       } catch (e) {
         if (e instanceof ApiError) throw e
@@ -323,7 +313,7 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'POST',
     path: 'categories',
     perm: 'products',
-    handler: async ({ req, user, ip }) => {
+    handler: async ({ req }) => {
       const b = await readJson(req, categorySchema)
       const slug = await uniqueSlug(b.slug || b.name, null, 'categories')
       const sort = (await db().prepare('SELECT COALESCE(MAX(sort),0)+1 s FROM categories').get() as { s: number }).s
@@ -334,7 +324,6 @@ export const CATALOG_ROUTES: Route[] = [
           .lastInsertRowid,
       )
       await invalidateCatalog()
-      await audit(user, 'category_create', 'category', id, { name: b.name }, ip)
       return json({ ok: true, id })
     },
   },
@@ -342,7 +331,7 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'PUT',
     path: 'categories/:id',
     perm: 'products',
-    handler: async ({ req, user, params, ip }) => {
+    handler: async ({ req, params }) => {
       const b = await readJson(req, categorySchema)
       const id = num(params.id)
       const slug = await uniqueSlug(b.slug || b.name, id, 'categories')
@@ -351,7 +340,17 @@ export const CATALOG_ROUTES: Route[] = [
         .run(b.name, slug, b.description || null, b.imageId || null, b.visible ? 1 : 0, JSON.stringify(b.hiddenFilters), b.seoTitle || null, b.seoDescription || null, id)
       for (const p of await db().prepare('SELECT id FROM products WHERE category_id=?').all(id) as { id: number }[]) await refreshSearchText(p.id)
       await invalidateCatalog()
-      await audit(user, 'category_update', 'category', id, { name: b.name }, ip)
+      return json({ ok: true })
+    },
+  },
+  {
+    method: 'PUT',
+    path: 'categories/:id/visible',
+    perm: 'products',
+    handler: async ({ req, params }) => {
+      const b = await readJson(req, z.object({ visible: z.boolean() }))
+      await db().prepare("UPDATE categories SET visible=?, updated_at=datetime('now') WHERE id=?").run(b.visible ? 1 : 0, num(params.id))
+      await invalidateCatalog()
       return json({ ok: true })
     },
   },
@@ -359,13 +358,12 @@ export const CATALOG_ROUTES: Route[] = [
     method: 'DELETE',
     path: 'categories/:id',
     perm: 'products',
-    handler: async ({ user, params, ip }) => {
+    handler: async ({ params }) => {
       const id = num(params.id)
       const n = (await db().prepare('SELECT COUNT(*) n FROM products WHERE category_id=?').get(id) as { n: number }).n
       if (n > 0) throw new ApiError(400, `القسم يحتوي ${n} منتج. انقل المنتجات لقسم آخر أو أخفِ القسم بدلاً من حذفه`)
       await db().prepare('DELETE FROM categories WHERE id=?').run(id)
       await invalidateCatalog()
-      await audit(user, 'category_delete', 'category', id, null, ip)
       return json({ ok: true })
     },
   },
@@ -376,91 +374,6 @@ export const CATALOG_ROUTES: Route[] = [
     handler: async ({ req }) => {
       const { ids } = await readJson(req, z.object({ ids: z.array(z.number().int()).max(500) }))
       await reorder('categories', ids)
-      return json({ ok: true })
-    },
-  },
-  // ===== مجموعات التصنيف والتصنيفات =====
-  {
-    method: 'POST',
-    path: 'tag-groups',
-    perm: 'products',
-    handler: async ({ req, user, ip }) => {
-      const b = await readJson(req, z.object({ name: z.string().min(1).max(60), kind: z.enum(['occasion', 'custom']), showInFilters: z.boolean() }))
-      const id = Number(
-        (await db().prepare('INSERT INTO tag_groups(name,slug,kind,show_in_filters,sort) VALUES(?,?,?,?,(SELECT COALESCE(MAX(sort),0)+1 FROM tag_groups))').run(b.name, await uniqueSlug(b.name, null, 'tag_groups'), b.kind, b.showInFilters ? 1 : 0))
-          .lastInsertRowid,
-      )
-      await audit(user, 'tag_group_create', 'tag_group', id, b, ip)
-      return json({ ok: true, id })
-    },
-  },
-  {
-    method: 'PUT',
-    path: 'tag-groups/:id',
-    perm: 'products',
-    handler: async ({ req, params }) => {
-      const b = await readJson(req, z.object({ name: z.string().min(1).max(60), kind: z.enum(['occasion', 'custom']), showInFilters: z.boolean() }))
-      await db().prepare('UPDATE tag_groups SET name=?, kind=?, show_in_filters=? WHERE id=?').run(b.name, b.kind, b.showInFilters ? 1 : 0, num(params.id))
-      await invalidateCatalog()
-      return json({ ok: true })
-    },
-  },
-  {
-    method: 'DELETE',
-    path: 'tag-groups/:id',
-    perm: 'products',
-    handler: async ({ params, user, ip }) => {
-      await db().prepare('DELETE FROM tag_groups WHERE id=?').run(num(params.id))
-      await invalidateCatalog()
-      await audit(user, 'tag_group_delete', 'tag_group', params.id, null, ip)
-      return json({ ok: true })
-    },
-  },
-  {
-    method: 'POST',
-    path: 'tags',
-    perm: 'products',
-    handler: async ({ req }) => {
-      const b = await readJson(req, z.object({ groupId: z.number().int(), name: z.string().min(1).max(60), description: optText(300), imageId: z.number().int().nullable().optional(), visible: z.boolean() }))
-      const id = Number(
-        (await db()
-          .prepare('INSERT INTO tags(group_id,name,slug,description,image_id,visible,sort) VALUES(?,?,?,?,?,?,(SELECT COALESCE(MAX(sort),0)+1 FROM tags))')
-          .run(b.groupId, b.name, await uniqueSlug(b.name, null, 'tags'), b.description || null, b.imageId || null, b.visible ? 1 : 0)).lastInsertRowid,
-      )
-      await invalidateCatalog()
-      return json({ ok: true, id })
-    },
-  },
-  {
-    method: 'PUT',
-    path: 'tags/:id',
-    perm: 'products',
-    handler: async ({ req, params }) => {
-      const b = await readJson(req, z.object({ groupId: z.number().int(), name: z.string().min(1).max(60), description: optText(300), imageId: z.number().int().nullable().optional(), visible: z.boolean() }))
-      const id = num(params.id)
-      await db().prepare('UPDATE tags SET group_id=?, name=?, description=?, image_id=?, visible=? WHERE id=?').run(b.groupId, b.name, b.description || null, b.imageId || null, b.visible ? 1 : 0, id)
-      for (const p of await db().prepare('SELECT product_id FROM product_tags WHERE tag_id=?').all(id) as { product_id: number }[]) await refreshSearchText(p.product_id)
-      await invalidateCatalog()
-      return json({ ok: true })
-    },
-  },
-  {
-    method: 'DELETE',
-    path: 'tags/:id',
-    perm: 'products',
-    handler: async ({ params }) => {
-      await db().prepare('DELETE FROM tags WHERE id=?').run(num(params.id))
-      await invalidateCatalog()
-      return json({ ok: true })
-    },
-  },
-  {
-    method: 'POST',
-    path: 'tags/reorder',
-    perm: 'products',
-    handler: async ({ req }) => {
-      const { ids } = await readJson(req, z.object({ ids: z.array(z.number().int()).max(500) }))
-      await reorder('tags', ids)
       return json({ ok: true })
     },
   },

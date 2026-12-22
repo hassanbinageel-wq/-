@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { MailForm, type MailState } from './MailForm'
 import { api, useAction, PageHead, Field, Switch, NumInput, Tabs } from './ui'
 import { formatMoney, convertMoney } from '@/lib/shared/money'
 import type { AllSettings } from '@/lib/shared/types'
@@ -21,7 +22,7 @@ function DeletePasswordForm({ isSet }: { isSet: boolean }) {
         <h2 style={{ margin: 0 }}>كلمة سر حذف الطلبات والعملاء</h2>
         <span className={`a-badge ${isSet ? 'a-badge--ok' : 'a-badge--warn'}`}>{isSet ? 'معيّنة' : 'غير معيّنة'}</span>
       </div>
-      <p style={{ margin: 0 }}>تُطلب في كل مرة تحذف فيها طلباً أو عميلاً. الحذف متاح لمالك المتجر فقط، ويُسجل في «سجل الإجراءات».</p>
+      <p style={{ margin: 0 }}>تُطلب في كل مرة تحذف فيها طلباً أو عميلاً. الحذف متاح لمالك المتجر فقط.</p>
       <div className="a-form a-form--2">
         <Field label={isSet ? 'كلمة سر جديدة للحذف' : 'كلمة سر الحذف'} hint="6 أحرف أو أرقام على الأقل، ومختلفة عن كلمة مرور حسابك">
           <input className="a-input" dir="ltr" type="password" autoComplete="new-password" value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} />
@@ -40,7 +41,7 @@ function DeletePasswordForm({ isSet }: { isSet: boolean }) {
   )
 }
 
-export function SettingsForm({ initial, tab: tab0, demo, hasDeletePassword }: { hasDeletePassword: boolean; initial: AllSettings; tab: string; demo: { products: number; zones: number; coupons: number; wraps: number } }) {
+export function SettingsForm({ initial, tab: tab0, demo, hasDeletePassword, mail }: { hasDeletePassword: boolean; mail: MailState; initial: AllSettings; tab: string; demo: { products: number; zones: number; coupons: number } }) {
   const [tab, setTab] = useState(tab0)
   const [s, setS] = useState(initial)
   const { run, busy } = useAction()
@@ -61,6 +62,7 @@ export function SettingsForm({ initial, tab: tab0, demo, hasDeletePassword }: { 
           { key: 'orders', label: 'الطلبات والحجز' },
           { key: 'inventory', label: 'المخزون' },
           { key: 'maintenance', label: 'وضع الصيانة' },
+          { key: 'mail', label: 'إيميل التأكيد' },
           { key: 'delete', label: 'كلمة سر الحذف' },
           { key: 'demo', label: 'البيانات التجريبية' },
         ]}
@@ -218,9 +220,6 @@ export function SettingsForm({ initial, tab: tab0, demo, hasDeletePassword }: { 
             <Field label="أقصى كمية للمنتج في الطلب">
               <NumInput value={ch.maxQtyPerLine} min={1} max={999} onChange={(v) => setCh({ maxQtyPerLine: v || 20 })} />
             </Field>
-            <Field label="أقصى طول لملاحظات الطلب">
-              <NumInput value={ch.notesMax} min={50} max={2000} onChange={(v) => setCh({ notesMax: v || 500 })} />
-            </Field>
           </div>
           <button type="button" className="a-btn" style={{ marginTop: 12 }} disabled={busy} onClick={() => save('checkout')}>
             حفظ
@@ -253,12 +252,13 @@ export function SettingsForm({ initial, tab: tab0, demo, hasDeletePassword }: { 
           </button>
         </div>
       )}
+      {tab === 'mail' && <MailForm key={`${mail.on}:${mail.user}`} state={mail} />}
       {tab === 'delete' && <DeletePasswordForm isSet={hasDeletePassword} />}
       {tab === 'demo' && (
         <div className="a-card a-form">
           <h2 style={{ margin: 0 }}>حذف البيانات التجريبية</h2>
           <p style={{ margin: 0 }}>
-            المتبقي: <b>{demo.products}</b> منتج تجريبي، <b>{demo.zones}</b> منطقة توصيل تجريبية، <b>{demo.coupons}</b> كوبون تجريبي، <b>{demo.wraps}</b> خيار تغليف تجريبي.
+            المتبقي: <b>{demo.products}</b> منتج تجريبي، <b>{demo.zones}</b> منطقة توصيل تجريبية، <b>{demo.coupons}</b> كوبون تجريبي.
           </p>
           <div className="a-notice a-notice--warn">لن تُحذف الطلبات (تبقى أسماء المنتجات محفوظة فيها). أضف مناطق توصيلك الحقيقية قبل الحذف حتى لا يتوقف التوصيل.</div>
           <Field label="اكتب «حذف» للتأكيد">

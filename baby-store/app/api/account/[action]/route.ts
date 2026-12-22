@@ -10,8 +10,10 @@ import {
   loginAccount,
   logoutAccount,
   registerAccount,
+  resendCode,
   sessionCookie,
   updateProfile,
+  verifyRegistration,
 } from '@/lib/server/customer-auth'
 
 const str = (max: number) => z.string().max(max).optional().nullable()
@@ -31,12 +33,25 @@ export const POST = publicRoute<{ action: string }>(async ({ req, ip, params }) 
 
   switch (params.action) {
     case 'register': {
-      const b = await readJson(req, z.object({ ...profile, phoneCode: z.string().max(6), phone: z.string().max(30), password: z.string().max(200) }))
+      const b = await readJson(req, z.object({ ...profile, phoneCode: z.string().max(6), phone: z.string().max(30), password: z.string().max(200), email: z.string().max(200), website: z.string().max(200).optional() }))
       const r = await registerAccount(b, ip)
+      if (r.step === 'verify') return json({ ok: true, step: r.step, id: r.id, email: r.email })
       await claimOwnedOrders(r.account, owned)
       const res = json({ ok: true, name: r.account.name })
       res.cookies.set(sessionCookie(r.token))
       return res
+    }
+    case 'verify': {
+      const b = await readJson(req, z.object({ id: z.string().max(100), code: z.string().max(12) }))
+      const r = await verifyRegistration(b.id, b.code, ip)
+      await claimOwnedOrders(r.account, owned)
+      const res = json({ ok: true, name: r.account.name })
+      res.cookies.set(sessionCookie(r.token))
+      return res
+    }
+    case 'resend': {
+      await resendCode((await readJson(req, z.object({ id: z.string().max(100) }))).id, ip)
+      return json({ ok: true })
     }
     case 'login': {
       const b = await readJson(req, z.object({ phoneCode: z.string().max(6), phone: z.string().max(30), password: z.string().max(200) }))

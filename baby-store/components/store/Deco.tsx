@@ -94,3 +94,17 @@ export function SocialIcon({ name, size = 18 }: { name: 'instagram' | 'tiktok' |
       )
   }
 }
+
+export type Logos = { light: string; dark: string }
+
+/** شعار المتجر: نسخة لكل مود، ويُظهر CSS المناسبة منهما */
+export function StoreLogo({ logos, name }: { logos: Logos; name: string }) {
+  /* eslint-disable @next/next/no-img-element */
+  if (logos.light === logos.dark) return <img src={logos.light} alt={name} />
+  return (
+    <>
+      <img className="if-light" src={logos.light} alt={name} />
+      <img className="if-dark" src={logos.dark} alt={name} />
+    </>
+  )
+}

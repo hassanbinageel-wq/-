@@ -2,11 +2,15 @@ import Link from 'next/link'
 import { Mail, MapPin, Phone, Clock } from 'lucide-react'
 import type { Appearance } from '@/lib/shared/types'
 import type { StoreSettings } from '@/lib/shared/types'
-import { WhatsAppIcon, SocialIcon, Bloom } from './Deco'
-import { formatIntl } from '@/lib/shared/phone'
+import { WhatsAppIcon, SocialIcon, Bloom, StoreLogo, type Logos } from './Deco'
 
-export function Footer({ a, store, whatsapp, logoUrl }: { logoUrl: string | null; a: Appearance; store: StoreSettings; whatsapp: string }) {
-  const social = (Object.entries(a.footer.social) as [keyof Appearance['footer']['social'], string][]).filter(([, v]) => v && /^https?:\/\//.test(v))
+const isUrl = (v: string) => /^https?:\/\//.test(v)
+/** اسم الحساب من رابطه */
+const handle = (url: string) => url.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop() || 'انستقرام'
+
+export function Footer({ a, store, whatsapp, logos }: { logos: Logos; a: Appearance; store: StoreSettings; whatsapp: string }) {
+  const social = (Object.entries(a.footer.social) as [keyof Appearance['footer']['social'], string][]).filter(([k, v]) => k !== 'instagram' && isUrl(v))
+  const instagram = isUrl(a.footer.social.instagram) ? a.footer.social.instagram : null
   const year = new Date().getFullYear()
   return (
     <footer className="footer">
@@ -15,16 +19,22 @@ export function Footer({ a, store, whatsapp, logoUrl }: { logoUrl: string | null
         <div className="footer__grid">
           <div>
             <Link href="/" className="logo" style={{ marginBottom: '0.6rem' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {logoUrl ? <img src={logoUrl} alt={a.brand.name} /> : a.brand.name}
+              <StoreLogo logos={logos} name={a.brand.name} />
             </Link>
             <p className="muted small" style={{ maxWidth: 360 }}>
               {a.footer.about}
             </p>
-            <div className="stack small" style={{ marginTop: '0.8rem' }}>
-              <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="row" style={{ gap: 8 }}>
-                <WhatsAppIcon size={18} /> <bdi className="num">{formatIntl(whatsapp)}</bdi>
+            <div className="footer__contact">
+              {instagram && (
+                <a href={instagram} target="_blank" rel="noopener noreferrer" aria-label={`انستقرام ${handle(instagram)}`}>
+                  <SocialIcon name="instagram" size={22} /> <bdi dir="ltr">{handle(instagram)}</bdi>
+                </a>
+              )}
+              <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label={`واتساب ${store.whatsappNumber}`}>
+                <WhatsAppIcon size={22} /> <bdi className="num">{store.whatsappNumber}</bdi>
               </a>
+            </div>
+            <div className="stack small footer__info" style={{ marginTop: '0.8rem' }}>
               {store.phone && (
                 <a href={`tel:${store.phone.replace(/[^\d+]/g, '')}`} className="row" style={{ gap: 8 }}>
                   <Phone size={17} /> <bdi className="num">{store.phone}</bdi>

@@ -1,18 +1,15 @@
 'use client'
 
-import { Check, Gift, ShoppingBag, Shuffle, X } from 'lucide-react'
+import { Check, ShoppingBag, Shuffle, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { defaultPick, pickPrice, setTotal, type SetPick, type SetShelf, type SetWrap } from '@/lib/shared/set-builder'
+import { defaultPick, pickPrice, setTotal, type SetPick, type SetShelf } from '@/lib/shared/set-builder'
 import { useStore } from './StoreProvider'
 import { Carousel } from './Carousel'
 import { Bloom } from './Deco'
-import { presetGiftWrap } from './checkout-storage'
 
-export function SetBuilder({ shelves, wraps }: { shelves: SetShelf[]; wraps: SetWrap[] }) {
+export function SetBuilder({ shelves }: { shelves: SetShelf[] }) {
   const { money, addToCart, setCartOpen } = useStore()
   const [picks, setPicks] = useState<Record<string, SetPick>>({})
-  const [wrapId, setWrapId] = useState<number | null>(null)
-  const wrap = wraps.find((w) => w.id === wrapId) || null
   const [suggested, setSuggested] = useState(0)
   const root = useRef<HTMLDivElement>(null)
   // بعد الاقتراح نمرر كل رف حتى تظهر القطعة المختارة
@@ -25,7 +22,7 @@ export function SetBuilder({ shelves, wraps }: { shelves: SetShelf[]; wraps: Set
       if (c.left < t.left || c.right > t.right) track.scrollBy({ left: c.left + c.width / 2 - (t.left + t.width / 2), behavior: 'smooth' })
     })
   }, [suggested])
-  const total = setTotal(shelves, picks, wrap?.price)
+  const total = setTotal(shelves, picks)
   const chosen = shelves.flatMap((s) => {
     const p = picks[s.key]
     const item = p && s.items.find((i) => i.id === p.itemId)
@@ -56,9 +53,7 @@ export function SetBuilder({ shelves, wraps }: { shelves: SetShelf[]; wraps: Set
         },
         { silent: true },
       )
-    if (wrap) presetGiftWrap(wrap.id)
     setPicks({})
-    setWrapId(null)
     setCartOpen(true)
   }
 
@@ -66,7 +61,7 @@ export function SetBuilder({ shelves, wraps }: { shelves: SetShelf[]; wraps: Set
     <div className="setb" ref={root}>
       <div className="setb__shelves">
         <button type="button" className="btn btn--ghost setb__suggest" onClick={suggest}>
-          <Shuffle size={18} /> اقترح لي طقماً
+          <Shuffle size={18} /> اقترح لي مجموعة
         </button>
         {shelves.map((s) => (
           <section key={s.key} className="setb__shelf" aria-labelledby={`shelf-${s.key}`}>
@@ -103,28 +98,10 @@ export function SetBuilder({ shelves, wraps }: { shelves: SetShelf[]; wraps: Set
             </Carousel>
           </section>
         ))}
-        {wraps.length > 0 && (
-          <section className="setb__shelf" aria-labelledby="shelf-wrap">
-            <h2 id="shelf-wrap">التغليف</h2>
-            <div className="setb__wraps">
-              {wraps.map((w) => (
-                <button key={w.id} type="button" className="set-wrap" aria-pressed={wrapId === w.id} onClick={() => setWrapId(wrapId === w.id ? null : w.id)}>
-                  <span className="set-wrap__img">{w.image ? <img src={w.image} alt="" loading="lazy" /> : <Gift size={24} />}</span>
-                  <span className="set-wrap__text">
-                    <b>{w.name}</b>
-                    {w.description && <small>{w.description}</small>}
-                    <span className="num">{w.price ? money(w.price) : 'مجاناً'}</span>
-                  </span>
-                  {wrapId === w.id && <Check size={20} className="set-wrap__check" />}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
       </div>
 
-      <aside className="set-tray" aria-label="طقمك">
-        <h2>طقمك</h2>
+      <aside className="set-tray" aria-label="مجموعتك">
+        <h2>مجموعتك</h2>
         <ul>
           {shelves.map((s) => {
             const c = chosen.find((x) => x.shelf.key === s.key)
@@ -136,25 +113,13 @@ export function SetBuilder({ shelves, wraps }: { shelves: SetShelf[]; wraps: Set
                   <small>{c ? <><span className="num">{money(c.price)}</span>{c.choice && ` · ${c.choice.label}`}</> : 'لم تختر بعد'}</small>
                 </span>
                 {c && (
-                  <button type="button" className="icon-btn" aria-label={`إزالة ${c.item.name} من الطقم`} onClick={() => drop(s.key)}>
+                  <button type="button" className="icon-btn" aria-label={`إزالة ${c.item.name} من المجموعة`} onClick={() => drop(s.key)}>
                     <X size={18} />
                   </button>
                 )}
               </li>
             )
           })}
-          {wrap && (
-            <li>
-              <span className="set-tray__img"><Gift size={20} /></span>
-              <span className="set-tray__text">
-                <b>{wrap.name}</b>
-                <small><span className="num">{wrap.price ? money(wrap.price) : 'مجاناً'}</span> · يُضاف في صفحة إتمام الطلب</small>
-              </span>
-              <button type="button" className="icon-btn" aria-label={`إزالة ${wrap.name}`} onClick={() => setWrapId(null)}>
-                <X size={18} />
-              </button>
-            </li>
-          )}
         </ul>
         <div className="set-tray__buy">
           <div className="set-tray__total" aria-live="polite">
@@ -162,7 +127,7 @@ export function SetBuilder({ shelves, wraps }: { shelves: SetShelf[]; wraps: Set
             <b className="num">{money(total)}</b>
           </div>
           <button type="button" className="btn btn--lg" disabled={!chosen.length} onClick={addAll}>
-            <ShoppingBag size={20} /> أضف الطقم للسلة
+            <ShoppingBag size={20} /> أضف المجموعة للسلة
           </button>
         </div>
       </aside>

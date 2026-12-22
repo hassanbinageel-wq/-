@@ -579,8 +579,6 @@ export function OrderDetail(p: Props) {
                 <Gift size={18} /> تفاصيل الهدية
               </h2>
               <dl className="a-kv">
-                <dt>التغليف</dt>
-                <dd>{o.gift_wrap_name || 'بدون'}</dd>
                 {o.gift_message && (
                   <>
                     <dt>رسالة الإهداء</dt>

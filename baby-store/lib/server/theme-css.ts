@@ -1,5 +1,5 @@
-import type { Appearance } from '../shared/types'
-import { FONTS, contrastRatio, isDark } from '../shared/theme'
+import type { Appearance, ThemeColors } from '../shared/types'
+import { FONTS, contrastRatio, isDark, paletteOf } from '../shared/theme'
 import { getMedia } from './media'
 
 const ARABIC_RANGE =
@@ -34,6 +34,25 @@ function familyOf(key: string, a: Appearance): string {
   return `'${FONTS.find((f) => f.key === key)?.family || 'IBM Plex Sans Arabic'}'`
 }
 
+function palette(raw: ThemeColors, side: 'light' | 'dark'): string {
+  const c = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, HEX.test(v) ? v : '#888888'])) as ThemeColors
+  // على خلفية داكنة يصبح اللون الفاتح لون الأزرار والروابط، وداخل البطاقات البيضاء يبقى اللون الأساسي
+  const dark = isDark(c.bg)
+  const onAccent = contrastRatio(c.bg, c.accent) >= 4.5 ? c.bg : c.text
+  const ground = dark
+    ? { primary: c.accent, onPrimary: onAccent, sale: c.accent }
+    : { primary: c.primary, onPrimary: c.onPrimary, sale: c.sale }
+  return `
+  --if-light:${side === 'light' ? 'inline-flex' : 'none'};--if-dark:${side === 'dark' ? 'inline-flex' : 'none'};
+  --c-bg:${c.bg};--c-surface:${c.surface};--c-accent:${c.accent};--c-on-accent:${onAccent};
+  --c-pink:${c.pink};--c-blue:${c.blue};--c-green:${c.green};--c-yellow:${c.yellow};
+  --s-soft:${c.soft};--s-text:${c.text};--s-muted:${c.muted};--s-primary:${c.primary};--s-on-primary:${c.onPrimary};--s-border:${c.border};--s-sale:${c.sale};
+  --g-soft:color-mix(in srgb,${c.bg} 88%,${c.onBg});--g-text:${c.onBg};--g-muted:${c.onBgMuted};--g-primary:${ground.primary};--g-on-primary:${ground.onPrimary};--g-border:color-mix(in srgb,${c.accent} 32%,${c.bg});--g-sale:${ground.sale};
+  --c-deep:${dark ? `color-mix(in srgb,${c.bg} 82%,#000)` : c.soft};
+  --g-accent:${dark ? c.accent : c.primary};${dark ? '--hero-mask:initial;--hero-text-gap:initial;--hero-h:initial;--hero-pad:initial;--hero-radius:initial;' : '--hero-mask:none;--hero-text-gap:1.2rem;--hero-h:47svh;--hero-pad:1.6rem 3.2rem;--hero-radius:var(--radius-lg);'}
+`
+}
+
 /** CSS للهوية: الخطوط والألوان (تُضمن داخل <style> في رأس الصفحة) */
 export async function themeCss(a: Appearance): Promise<string> {
   const parts: string[] = []
@@ -46,21 +65,16 @@ export async function themeCss(a: Appearance): Promise<string> {
     const src = [`local('${name}')`, m && m.kind === 'public' ? `url(/media/${m.path}.${m.ext}) format('${fmt}')` : null].filter(Boolean).join(', ')
     parts.push(`@font-face{font-family:'StoreCustomFont';font-style:normal;font-weight:100 900;font-display:swap;src:${src}}`)
   }
-  const raw = a.theme.colors
-  const c = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, HEX.test(v) ? v : '#888888'])) as typeof raw
   const medium = a.theme.fontHeading === 'custom' || a.theme.fontHeading === 'ibm-plex'
-  // على خلفية داكنة يصبح اللون الفاتح لون الأزرار والروابط، وداخل البطاقات البيضاء يبقى اللون الأساسي
-  const dark = isDark(c.bg)
-  const onAccent = contrastRatio(c.bg, c.accent) >= 4.5 ? c.bg : c.text
-  const ground = dark
-    ? { primary: c.accent, onPrimary: onAccent, sale: c.accent }
-    : { primary: c.primary, onPrimary: c.onPrimary, sale: c.sale }
+  const light = palette(paletteOf(a.theme, 'light'), 'light')
+  const dark = palette(paletteOf(a.theme, 'dark'), 'dark')
+  // للشاشة فقط: الطباعة لها ألوانها الفاتحة في globals.css. واختيار الزائر (data-mode) يغلب إعداد جهازه
+  parts.push(
+    a.theme.mode === 'auto'
+      ? `@media screen{:root{${light}}:root[data-mode=dark]{${dark}}}@media screen and (prefers-color-scheme:dark){:root:not([data-mode=light]){${dark}}}`
+      : `@media screen{:root{${a.theme.mode === 'dark' ? dark : light}}}`,
+  )
   parts.push(`:root{
-  --c-bg:${c.bg};--c-surface:${c.surface};--c-accent:${c.accent};--c-on-accent:${onAccent};
-  --c-pink:${c.pink};--c-blue:${c.blue};--c-green:${c.green};--c-yellow:${c.yellow};
-  --s-soft:${c.soft};--s-text:${c.text};--s-muted:${c.muted};--s-primary:${c.primary};--s-on-primary:${c.onPrimary};--s-border:${c.border};--s-sale:${c.sale};
-  --g-soft:color-mix(in srgb,${c.bg} 88%,${c.onBg});--g-text:${c.onBg};--g-muted:${c.onBgMuted};--g-primary:${ground.primary};--g-on-primary:${ground.onPrimary};--g-border:color-mix(in srgb,${c.accent} 32%,${c.bg});--g-sale:${ground.sale};
-  --c-deep:${dark ? `color-mix(in srgb,${c.bg} 82%,#000)` : c.soft};
   --radius:${Math.max(0, Math.min(32, a.theme.radius))}px;
   --font-body:${familyOf(a.theme.fontBody, a)}, system-ui, sans-serif;
   --font-heading:${familyOf(a.theme.fontHeading, a)}, system-ui, sans-serif;

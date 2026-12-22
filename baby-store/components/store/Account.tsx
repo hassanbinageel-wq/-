@@ -1,15 +1,15 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
-import { AlertCircle, LogOut } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { AlertCircle, LogOut, MailCheck } from 'lucide-react'
 import { useStore } from './StoreProvider'
 import { formatIntl, PHONE_CODES } from '@/lib/shared/phone'
 
 async function post(path: string, body: unknown) {
   const r = await fetch(`/api/account/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   const d = await r.json().catch(() => ({}))
-  if (!r.ok) throw Object.assign(new Error(d.error || 'تعذر إتمام العملية'), { fieldErrors: (d.fieldErrors || {}) as Record<string, string> })
+  if (!r.ok) throw Object.assign(new Error(d.error || 'تعذر إتمام العملية'), { code: d.code as string | undefined, fieldErrors: (d.fieldErrors || {}) as Record<string, string> })
   return d
 }
 
@@ -21,6 +21,111 @@ function Err({ text }: { text?: string }) {
   ) : null
 }
 
+type Pending = { id: string; email: string }
+const WAIT = 60
+
+/** إدخال رمز التأكيد الواصل على الإيميل. لا يُنشأ الحساب قبله */
+function VerifyCode({ pending, onDone, onBack }: { pending: Pending; onDone: () => void; onBack: () => void }) {
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
+  const [wait, setWait] = useState(WAIT)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    input.current?.focus()
+  }, [])
+  useEffect(() => {
+    if (wait <= 0) return
+    const t = setTimeout(() => setWait((w) => w - 1), 1000)
+    return () => clearTimeout(t)
+  }, [wait])
+
+  const send = async (value: string) => {
+    if (busy || value.length !== 6) return
+    setBusy(true)
+    setError(null)
+    setInfo(null)
+    try {
+      await post('verify', { id: pending.id, code: value })
+      onDone()
+    } catch (err) {
+      const e = err as Error & { fieldErrors?: Record<string, string> }
+      setError(e.fieldErrors?.code || e.message)
+      setCode('')
+      setBusy(false)
+      setTimeout(() => input.current?.focus(), 30)
+    }
+  }
+  const resend = async () => {
+    setBusy(true)
+    setError(null)
+    setInfo(null)
+    try {
+      await post('resend', { id: pending.id })
+      setInfo('أرسلنا رمزاً جديداً. الرمز السابق لم يعد صالحاً')
+      setWait(WAIT)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form
+      className="card stack verify"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault()
+        send(code)
+      }}
+    >
+      <span className="verify__icon"><MailCheck size={26} /></span>
+      <div>
+        <h2>اكتب رمز التأكيد</h2>
+        <p className="muted">
+          أرسلنا رمزاً من 6 أرقام إلى <bdi dir="ltr">{pending.email}</bdi>
+        </p>
+      </div>
+      <div className="field">
+        <label htmlFor="acc-code" className="sr-only">رمز التأكيد</label>
+        <input
+          ref={input}
+          id="acc-code"
+          className="input verify__code num"
+          dir="ltr"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={12}
+          placeholder="••••••"
+          value={code}
+          aria-invalid={!!error}
+          onChange={(e) => {
+            const v = e.target.value.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '').slice(0, 6)
+            setCode(v)
+            if (v.length === 6) send(v)
+          }}
+        />
+        <Err text={error || undefined} />
+        {info && <span className="hint" role="status">{info}</span>}
+      </div>
+      <button type="submit" className="btn btn--lg btn--block" disabled={busy || code.length !== 6}>
+        {busy ? <span className="spinner" style={{ width: 18, height: 18 }} /> : 'تأكيد وإنشاء الحساب'}
+      </button>
+      <div className="verify__more">
+        <button type="button" className="btn btn--ghost btn--sm" disabled={busy || wait > 0} onClick={resend}>
+          {wait > 0 ? <>إعادة الإرسال بعد <span className="num">{wait}</span> ثانية</> : 'أرسل رمزاً جديداً'}
+        </button>
+        <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={onBack}>
+          تعديل بياناتي
+        </button>
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>لم يصلك؟ تأكد من مجلد الرسائل غير المرغوبة (Spam).</p>
+    </form>
+  )
+}
+
 export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; defaultPhoneCode: string }) {
   const router = useRouter()
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -28,9 +133,17 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
+  const [email, setEmail] = useState('')
+  const [website, setWebsite] = useState('')
+  const [pending, setPending] = useState<Pending | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+
+  const finish = () => {
+    router.replace(next || '/account')
+    router.refresh()
+  }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -40,15 +153,23 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
     setFieldErrors({})
     try {
       if (mode === 'login') await post('login', { phoneCode, phone, password })
-      else await post('register', { phoneCode, phone, password, name })
-      router.replace(next || '/account')
-      router.refresh()
+      else {
+        const r = await post('register', { phoneCode, phone, password, name, email, website })
+        if (r.step === 'verify') {
+          setPending({ id: r.id, email: r.email })
+          setBusy(false)
+          return
+        }
+      }
+      finish()
     } catch (err) {
       setError((err as Error).message)
       setFieldErrors((err as { fieldErrors?: Record<string, string> }).fieldErrors || {})
       setBusy(false)
     }
   }
+
+  if (pending) return <VerifyCode pending={pending} onDone={finish} onBack={() => setPending(null)} />
 
   return (
     <div className="card stack">
@@ -87,6 +208,19 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
           </div>
           <Err text={fieldErrors.phone} />
         </div>
+        {mode === 'register' && (
+          <div className="field">
+            <label htmlFor="acc-email">الإيميل</label>
+            <input id="acc-email" className="input" type="email" dir="ltr" autoComplete="email" placeholder="name@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Err text={fieldErrors.email} />
+          </div>
+        )}
+        {mode === 'register' && (
+          <div className="sr-only" aria-hidden="true">
+            <label htmlFor="acc-website">اترك هذا الحقل فارغاً</label>
+            <input id="acc-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+          </div>
+        )}
         <div className="field">
           <label htmlFor="acc-pass">كلمة المرور</label>
           <input
@@ -98,7 +232,7 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          {mode === 'register' && !fieldErrors.password && <span className="hint">6 أحرف أو أرقام على الأقل</span>}
+          {mode === 'register' && !fieldErrors.password && <span className="hint">8 أحرف أو أرقام على الأقل</span>}
           <Err text={fieldErrors.password} />
         </div>
         <button type="submit" className="btn btn--lg btn--block" disabled={busy}>
@@ -118,7 +252,7 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
   )
 }
 
-type Profile = { name: string; phone: string; country: string; city: string; area: string; address: string; landmark: string; mapUrl: string }
+type Profile = { name: string; phone: string; email: string; emailVerified: boolean; country: string; city: string }
 
 export function AccountProfile({ account, countries }: { account: Profile; countries: string[] }) {
   const router = useRouter()
@@ -126,7 +260,7 @@ export function AccountProfile({ account, countries }: { account: Profile; count
   const [p, setP] = useState(account)
   const [busy, setBusy] = useState(false)
   const [pw, setPw] = useState({ current: '', next: '' })
-  const set = (k: keyof Profile, v: string) => setP((x) => ({ ...x, [k]: v }))
+  const set = (k: 'name' | 'country' | 'city', v: string) => setP((x) => ({ ...x, [k]: v }))
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     if (busy) return
@@ -142,14 +276,10 @@ export function AccountProfile({ account, countries }: { account: Profile; count
     }
   }
 
-  const input = (k: keyof Profile, label: string, opts: { ltr?: boolean; area?: boolean } = {}) => (
+  const input = (k: 'name' | 'country' | 'city', label: string) => (
     <div className="field">
       <label htmlFor={`p-${k}`}>{label}</label>
-      {opts.area ? (
-        <textarea id={`p-${k}`} className="textarea" rows={2} value={p[k]} onChange={(e) => set(k, e.target.value)} />
-      ) : (
-        <input id={`p-${k}`} className="input" dir={opts.ltr ? 'ltr' : undefined} value={p[k]} onChange={(e) => set(k, e.target.value)} />
-      )}
+      <input id={`p-${k}`} className="input" value={p[k]} onChange={(e) => set(k, e.target.value)} />
     </div>
   )
 
@@ -159,12 +289,17 @@ export function AccountProfile({ account, countries }: { account: Profile; count
         <h2 style={{ fontSize: '1.15rem', margin: 0 }}>بياناتي</h2>
         <p className="small muted" style={{ margin: 0 }}>
           رقم واتساب: <b dir="ltr">{formatIntl(p.phone)}</b>
+          {p.email && (
+            <span style={{ display: 'block', overflowWrap: 'anywhere' }}>
+              الإيميل: <b dir="ltr">{p.email}</b>{p.emailVerified && ' (مؤكد)'}
+            </span>
+          )}
         </p>
         <form
           className="stack"
           onSubmit={(e) => {
             e.preventDefault()
-            run(() => post('profile', { ...p }), 'تم حفظ بياناتك')
+            run(() => post('profile', { name: p.name, country: p.country, city: p.city }), 'تم حفظ بياناتك')
           }}
         >
           {input('name', 'الاسم الكامل')}
@@ -184,10 +319,6 @@ export function AccountProfile({ account, countries }: { account: Profile; count
             )}
           </div>
           {input('city', 'المدينة')}
-          {input('area', 'المنطقة أو الحي')}
-          {input('address', 'العنوان بالتفصيل', { area: true })}
-          {input('landmark', 'أقرب معلم (اختياري)')}
-          {input('mapUrl', 'رابط الموقع على الخريطة (اختياري)', { ltr: true })}
           <button type="submit" className="btn" disabled={busy}>
             حفظ البيانات
           </button>

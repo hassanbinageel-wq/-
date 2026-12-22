@@ -31,7 +31,7 @@ export function validatePhone(countryCode: string, local: string): PhoneCheck {
   return { ok: true, intl }
 }
 
-/** عرض الرقم الدولي بشكل مقروء: +967 775 038 900 */
+/** عرض الرقم الدولي بشكل مقروء: +967 784 385 655 */
 export function formatIntl(intl: string, cc?: string): string {
   const d = digitsOnly(intl)
   if (!d) return ''

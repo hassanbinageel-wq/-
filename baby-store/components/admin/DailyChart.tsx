@@ -12,72 +12,79 @@ function niceMax(v: number) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p
 }
 
+const DAY = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const dayName = (d: string) => DAY.format(new Date(`${d}T00:00:00Z`))
+
 /** أعمدة يومية لقيمة الطلبات (سلسلة واحدة) — الزمن يتجه من اليمين لليسار بما يناسب RTL */
 export function DailyChart({ data }: { data: Point[] }) {
   const { money } = useAdmin()
   const [hover, setHover] = useState<number | null>(null)
-  const W = 720
-  const H = 220
-  const padTop = 16
-  const padBottom = 28
-  const padSide = 8
-  const plotH = H - padTop - padBottom
-  const max = niceMax(Math.max(...data.map((d) => d.value), 0))
-  const slot = (W - padSide * 2) / Math.max(1, data.length)
-  const bw = Math.max(2, Math.min(24, slot - 2))
-  const x = (i: number) => W - padSide - slot * (i + 1) + (slot - bw) / 2
-  const y = (v: number) => padTop + plotH - (v / max) * plotH
-  const ticks = [0, max / 2, max]
-  const maxIdx = data.reduce((m, d, i) => (d.value > (data[m]?.value ?? -1) ? i : m), 0)
+  const n = data.length
+  const top = Math.max(...data.map((d) => d.value), 0)
+  const max = niceMax(top)
+  const maxIdx = data.findIndex((d) => d.value === top)
   const h = hover != null ? data[hover] : null
+  // حتى 5 تواريخ موزعة بالتساوي، والجوال يعرض الأول والأوسط والأخير
+  const marks = n <= 5 ? data.map((_, i) => i) : [0, 1, 2, 3, 4].map((k) => Math.round((k * (n - 1)) / 4))
+  /** توسيط نص بعرض w فوق اليوم i دون أن يخرج عن الرسم */
+  const at = (i: number, w: number) => ({ width: w, right: `clamp(0px, calc(${((i + 0.5) / n) * 100}% - ${w / 2}px), calc(100% - ${w}px))` })
+  const pick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    setHover(Math.max(0, Math.min(n - 1, Math.floor(((r.right - e.clientX) / r.width) * n))))
+  }
+  const onKey = (e: React.KeyboardEvent) => {
+    const step = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0
+    if (!step) return
+    e.preventDefault()
+    setHover((v) => Math.max(0, Math.min(n - 1, v == null ? 0 : v + step)))
+  }
   return (
-    <div style={{ position: 'relative' }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="group" aria-label="قيمة الطلبات اليومية" style={{ display: 'block', overflow: 'visible' }} onMouseLeave={() => setHover(null)}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={padSide} x2={W - padSide} y1={y(t)} y2={y(t)} stroke="#ece8ef" strokeWidth={1} />
-            <text x={W - padSide} y={y(t) - 4} textAnchor="end" fontSize="11" fill="#6b6472">
-              {money(t)}
-            </text>
-          </g>
-        ))}
-        {data.map((d, i) => {
-          const bh = Math.max(d.value > 0 ? 2 : 0, (d.value / max) * plotH)
-          const bx = x(i)
-          const by = padTop + plotH - bh
-          const r = Math.min(4, bh, bw / 2)
-          const path = bh > 0 ? `M${bx},${by + bh} L${bx},${by + r} Q${bx},${by} ${bx + r},${by} L${bx + bw - r},${by} Q${bx + bw},${by} ${bx + bw},${by + r} L${bx + bw},${by + bh} Z` : ''
-          return (
-            <g key={d.date} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} tabIndex={0} role="img" aria-label={`${d.date}: ${money(d.value)}`}>
-              <rect x={W - padSide - slot * (i + 1)} y={padTop} width={slot} height={plotH} fill="transparent" />
-              {path && <path d={path} fill="#8a3f5f" opacity={hover == null || hover === i ? 1 : 0.55} />}
-              {i === maxIdx && d.value > 0 && hover == null && (
-                <text x={bx + bw / 2} y={by - 5} textAnchor="middle" fontSize="11" fill="#2d2733">
-                  {money(d.value)}
-                </text>
+    <div>
+      {top > 0 ? (
+        <>
+          <div className="dchart__info" aria-live="polite">
+            {h ? (
+              <>
+                <b>{dayName(h.date)}</b>
+                <span>القيمة <b>{money(h.value)}</b></span>
+                <span>الطلبات <b>{h.orders}</b></span>
+                <span>المحصل <b>{money(h.collected)}</b></span>
+              </>
+            ) : (
+              <span className="muted">مرّر على أي يوم أو المسه لعرض تفاصيله</span>
+            )}
+          </div>
+          <div className="dchart">
+            <div className="dchart__y" aria-hidden="true">
+              {[max, max / 2, 0].map((t) => (
+                <span key={t}>{money(t)}</span>
+              ))}
+            </div>
+            <div className="dchart__plot" tabIndex={0} role="group" aria-label="قيمة الطلبات اليومية، تنقل بين الأيام بالأسهم" onPointerMove={pick} onPointerDown={pick} onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(null)} onKeyDown={onKey}>
+              <i style={{ top: 0 }} />
+              <i style={{ top: '50%' }} />
+              {data.map((d, i) => (
+                <div key={d.date} className={`dchart__day ${hover === i ? 'is-on' : ''}`}>
+                  {d.value > 0 && <span style={{ height: `${(d.value / max) * 100}%` }} />}
+                </div>
+              ))}
+              {hover == null && (
+                <b className="dchart__peak" style={{ ...at(maxIdx, 88), bottom: `calc(${(top / max) * 100}% + 4px)` }}>
+                  {money(top)}
+                </b>
               )}
-            </g>
-          )
-        })}
-        <line x1={padSide} x2={W - padSide} y1={padTop + plotH} y2={padTop + plotH} stroke="#d9d3dd" strokeWidth={1} />
-        {data.length > 0 && (
-          <>
-            <text x={W - padSide} y={H - 8} textAnchor="end" fontSize="11" fill="#6b6472">
-              {data[0].date}
-            </text>
-            <text x={padSide} y={H - 8} textAnchor="start" fontSize="11" fill="#6b6472">
-              {data[data.length - 1].date}
-            </text>
-          </>
-        )}
-      </svg>
-      {h && (
-        <div className="a-card small" style={{ position: 'absolute', top: 0, insetInlineStart: 0, padding: '0.4rem 0.6rem', pointerEvents: 'none', boxShadow: '0 6px 20px rgb(0 0 0 / 10%)' }}>
-          <b>{h.date}</b>
-          <div>قيمة الطلبات: {money(h.value)}</div>
-          <div>عدد الطلبات: {h.orders}</div>
-          <div>المحصل المسجل: {money(h.collected)}</div>
-        </div>
+            </div>
+            <div className="dchart__x" aria-hidden="true">
+              {marks.map((i, k) => (
+                <span key={i} className={marks.length === 5 && k % 2 ? 'is-extra' : undefined} style={at(i, 76)}>
+                  {dayName(data[i].date)}
+                </span>
+              ))}
+            </div>
+          </div>
+        </>
+      ) : (
+        <p className="muted" style={{ margin: '0.5rem 0' }}>لا توجد طلبات في هذه الفترة.</p>
       )}
       <details style={{ marginTop: 8 }}>
         <summary className="small" style={{ cursor: 'pointer' }}>

@@ -17,9 +17,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const cats = await db().prepare('SELECT id, name FROM categories ORDER BY sort').all() as { id: number; name: string }[]
   return (
     <>
-      <PageHead title="المنتجات والباقات" subtitle={<span className="num">{r.total} منتج</span>}>
+      <PageHead title="المنتجات والمجموعات" subtitle={<span className="num">{r.total} منتج</span>}>
         <Link className="a-btn a-btn--ghost" href="/admin/products/new?type=bundle">
-          <Gift size={16} /> باقة جديدة
+          <Gift size={16} /> مجموعة جديدة
         </Link>
         <Link className="a-btn" href="/admin/products/new">
           <Plus size={16} /> منتج جديد
@@ -30,7 +30,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <SearchInput placeholder="ابحث بالاسم أو رقم المنتج" />
           <SelectFilter param="status" label="المنشور والمسودات" options={[{ value: 'published', label: 'منشور' }, { value: 'draft', label: 'مسودة' }, { value: 'archived', label: 'مؤرشف' }]} />
           <SelectFilter param="category" label="كل الأقسام" options={cats.map((c) => ({ value: String(c.id), label: c.name }))} />
-          <SelectFilter param="type" label="كل الأنواع" options={[{ value: 'simple', label: 'بسيط' }, { value: 'variable', label: 'بخيارات' }, { value: 'bundle', label: 'باقة' }]} />
+          <SelectFilter param="type" label="كل الأنواع" options={[{ value: 'simple', label: 'بسيط' }, { value: 'variable', label: 'بخيارات' }, { value: 'bundle', label: 'مجموعة' }]} />
           <SelectFilter param="stock" label="كل المخزون" options={[{ value: 'low', label: 'منخفض' }, { value: 'out', label: 'نفد' }]} />
         </Toolbar>
       </Suspense>

@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  LayoutDashboard, ShoppingBag, Users, Package, FolderTree, Tags, Boxes, FileSpreadsheet, BarChart3, TicketPercent, Landmark,
-  Truck, Gift, Palette, FileText, MessageCircle, Settings, ShieldCheck, History, DatabaseBackup, UserCog, Menu, Bell, BellRing, Volume2, VolumeX, LogOut, ExternalLink, Plug, HeartHandshake,
+  LayoutDashboard, ShoppingBag, Users, Package, FolderTree, Boxes, FileSpreadsheet, BarChart3, TicketPercent, Landmark,
+  Truck, Gift, Palette, FileText, MessageCircle, Settings, ShieldCheck, DatabaseBackup, UserCog, Menu, Bell, BellRing, Volume2, VolumeX, LogOut, ExternalLink, Plug, HeartHandshake,
 } from 'lucide-react'
 import { api, useAdmin } from './ui'
 import type { Permission } from '@/lib/shared/constants'
@@ -34,9 +34,8 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
     {
       title: 'الكتالوج',
       items: [
-        { href: '/admin/products', label: 'المنتجات والباقات', icon: Package, perm: 'products' },
+        { href: '/admin/products', label: 'المنتجات والمجموعات', icon: Package, perm: 'products' },
         { href: '/admin/categories', label: 'الأقسام', icon: FolderTree, perm: 'products' },
-        { href: '/admin/tags', label: 'الروائح والمناسبات', icon: Tags, perm: 'products' },
         { href: '/admin/inventory', label: 'المخزون وسجل الحركة', icon: Boxes, perm: 'products' },
         { href: '/admin/import', label: 'استيراد وتصدير CSV', icon: FileSpreadsheet, perm: 'products' },
       ],
@@ -59,7 +58,6 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
         { href: '/admin/settings', label: 'الإعدادات', icon: Settings, perm: 'owner' },
         { href: '/admin/shayyek', label: 'ربط شيّك', icon: Plug, perm: 'owner' },
         { href: '/admin/users', label: 'المستخدمون والصلاحيات', icon: ShieldCheck, perm: 'owner' },
-        { href: '/admin/audit', label: 'سجل الإجراءات', icon: History, perm: 'owner' },
         { href: '/admin/backups', label: 'النسخ الاحتياطي', icon: DatabaseBackup, perm: 'owner' },
         { href: '/admin/account', label: 'حسابي', icon: UserCog },
       ],

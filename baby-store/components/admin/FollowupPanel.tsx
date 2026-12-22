@@ -28,12 +28,12 @@ export function FollowupSettingsCard({ kind, initial }: { kind: 'alerts' | 'cart
   const alerts = kind === 'alerts'
   return (
     <div className="a-card a-form" style={{ maxWidth: 720 }}>
-      <h2 style={{ margin: 0 }}>{alerts ? 'إعدادات التنبيه' : 'إعدادات التذكير'}</h2>
+      <h2 style={{ margin: 0 }}>{alerts ? 'إعدادات التنبيه' : 'إعدادات السلات المتروكة'}</h2>
       {alerts ? (
         <Switch checked={v.alertsEnabled} onChange={(x) => setV({ ...v, alertsEnabled: x })} label="إظهار «أعلمني إذا توفّر» على المنتجات التي نفدت" />
       ) : (
         <>
-          <Switch checked={v.cartsEnabled} onChange={(x) => setV({ ...v, cartsEnabled: x })} label="إظهار خيار التذكير في صفحة الطلب" />
+          <Switch checked={v.cartsEnabled} onChange={(x) => setV({ ...v, cartsEnabled: x })} label="متابعة السلات المتروكة" />
           <Field label="تُعد السلة متروكة بعد (دقيقة)" hint="من 15 دقيقة إلى 3 أيام">
             <NumInput value={v.cartDelayMinutes} min={15} max={4320} onChange={(n) => setV({ ...v, cartDelayMinutes: n || 60 })} />
           </Field>

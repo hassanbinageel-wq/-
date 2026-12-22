@@ -19,25 +19,21 @@ export type CheckoutProps = {
   pickupEnabled: boolean
   pickupAddress: string
   pickupNotes: string
-  notesMax: number
   reservationMinutes: number
-  gifts: { giftOrderEnabled: boolean; giftWrapEnabled: boolean; giftMessageEnabled: boolean; giftMessageMax: number; recipientEnabled: boolean; hidePricesEnabled: boolean }
-  wraps: { id: number; name: string; description: string | null; price: number; image: string | null }[]
+  gifts: { giftOrderEnabled: boolean; giftMessageEnabled: boolean; giftMessageMax: number; recipientEnabled: boolean; hidePricesEnabled: boolean }
   defaultCountry: string
   defaultPhoneCode: string
-  /** عرض خيار «ذكّروني على واتساب إذا لم أكمل الطلب» */
-  remind: boolean
+  /** حفظ سلة من كتب رقمه ولم يكمل طلبه، ليتابعه المالك */
+  saveCart: boolean
   /** بيانات الحساب المسجل لتعبئة النموذج تلقائياً */
-  account: { name: string; phone: string; country: string | null; city: string | null; area: string | null; address: string | null; landmark: string | null; mapUrl: string | null } | null
+  account: { name: string; phone: string; country: string | null; city: string | null } | null
 }
 
 type Form = {
   name: string; phoneCode: string; phone: string; fulfillment: 'delivery' | 'pickup'
-  country: string; city: string; cityOther: string; area: string; address: string; landmark: string; mapUrl: string; notes: string
-  isGift: boolean; wrapId: number | null; giftMessage: string; hidePrices: boolean; toRecipient: boolean
-  rName: string; rPhoneCode: string; rPhone: string; rCountry: string; rCity: string; rCityOther: string; rArea: string; rAddress: string
-  remember: boolean
-  remind: boolean
+  country: string; city: string; cityOther: string
+  isGift: boolean; giftMessage: string; hidePrices: boolean; toRecipient: boolean
+  rName: string; rPhoneCode: string; rPhone: string; rCountry: string; rCity: string; rCityOther: string
 }
 
 const K_KEY = 'gh_checkout_key'
@@ -52,18 +48,18 @@ function randomHex() {
 }
 const newKey = () => 'ck_' + randomHex()
 
-/** معرّف عشوائي للسلة المحفوظة للتذكير */
-function cartRef(create: boolean): string | null {
+/** معرّف عشوائي للسلة المحفوظة للمتابعة */
+function cartRef(): string | null {
   try {
     let ref = localStorage.getItem(K_REF)
-    if (!ref && create) localStorage.setItem(K_REF, (ref = randomHex()))
+    if (!ref) localStorage.setItem(K_REF, (ref = randomHex()))
     return ref
   } catch {
     return null
   }
 }
 
-const sendRemind = (body: unknown) => fetch('/api/cart/remind', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {})
+const sendCart = (body: unknown) => fetch('/api/cart/remind', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {})
 
 function Field({ id, label, error, hint, children, optional }: { id: string; label: string; error?: string; hint?: string; children: React.ReactNode; optional?: boolean }) {
   return (
@@ -89,10 +85,8 @@ export function CheckoutForm(props: CheckoutProps) {
   const initial: Form = {
     name: '', phoneCode: props.defaultPhoneCode, phone: '', fulfillment: defaultFulfillment,
     country: props.shipping.find((s) => s.country === props.defaultCountry)?.country || props.shipping[0]?.country || '', city: '', cityOther: '',
-    area: '', address: '', landmark: '', mapUrl: '', notes: '',
-    isGift: false, wrapId: null, giftMessage: '', hidePrices: false, toRecipient: false,
-    rName: '', rPhoneCode: props.defaultPhoneCode, rPhone: '', rCountry: '', rCity: '', rCityOther: '', rArea: '', rAddress: '',
-    remember: true, remind: false,
+    isGift: false, giftMessage: '', hidePrices: false, toRecipient: false,
+    rName: '', rPhoneCode: props.defaultPhoneCode, rPhone: '', rCountry: '', rCity: '', rCityOther: '',
   }
   const [f, setF] = useState<Form>(initial)
   const [step, setStep] = useState<'info' | 'review'>('info')
@@ -102,18 +96,15 @@ export function CheckoutForm(props: CheckoutProps) {
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const [serverQuote, setServerQuote] = useState<Quote | null>(null)
   const [loaded, setLoaded] = useState(false)
-  // إنشاء حساب مع الطلب (لا تُحفظ كلمة المرور في المتصفح)
-  const [makeAccount, setMakeAccount] = useState(false)
-  const [accountPassword, setAccountPassword] = useState('')
   const [usePoints, setUsePoints] = useState(false)
   const honeypot = useRef<HTMLInputElement>(null)
 
-  // استعادة البيانات أثناء التنقل (sessionStorage) أو من «تذكر بياناتي» (localStorage)
+  // استعادة البيانات أثناء التنقل. لا تبقى بيانات العميل على الجهاز بعد إغلاق المتصفح
   useEffect(() => {
     try {
-      const raw = sessionStorage.getItem(K_FORM) || localStorage.getItem(K_FORM)
-      // من سبق أن طلب التذكير بهذه السلة يبقى خياره ظاهراً حتى يلغيه أو يكمل طلبه
-      setF((x) => ({ ...x, ...(raw ? JSON.parse(raw) : {}), remind: !!cartRef(false) }))
+      const raw = sessionStorage.getItem(K_FORM)
+      localStorage.removeItem(K_FORM)
+      if (raw) setF((x) => ({ ...x, ...JSON.parse(raw) }))
     } catch {}
     const a = props.account
     if (a) {
@@ -128,13 +119,9 @@ export function CheckoutForm(props: CheckoutProps) {
           name: x.name || a.name,
           phoneCode: x.phone ? x.phoneCode : ph.code || x.phoneCode,
           phone: x.phone || ph.local,
-          country: x.address ? x.country : (sameCountry && a.country) || x.country,
-          city: x.address ? x.city : a.city ? (cityKnown ? a.city : OTHER) : x.city,
-          cityOther: x.address ? x.cityOther : a.city && !cityKnown ? a.city : x.cityOther,
-          area: x.area || a.area || '',
-          address: x.address || a.address || '',
-          landmark: x.landmark || a.landmark || '',
-          mapUrl: x.mapUrl || a.mapUrl || '',
+          country: x.city ? x.country : (sameCountry && a.country) || x.country,
+          city: x.city || (a.city ? (cityKnown ? a.city : OTHER) : ''),
+          cityOther: x.city ? x.cityOther : a.city && !cityKnown ? a.city : x.cityOther,
         }
       })
     }
@@ -144,37 +131,27 @@ export function CheckoutForm(props: CheckoutProps) {
     if (!loaded) return
     try {
       sessionStorage.setItem(K_FORM, JSON.stringify(f))
-      if (f.remember) {
-        const { giftMessage, notes, ...keep } = f
-        void giftMessage
-        void notes
-        localStorage.setItem(K_FORM, JSON.stringify({ ...keep, isGift: false, toRecipient: false, remind: false }))
-      } else localStorage.removeItem(K_FORM)
     } catch {}
   }, [f, loaded])
 
-  // السلة تُحفظ للتذكير بعد موافقة العميل فقط، وتُحذف فور إلغائها
-  const remindOn = props.remind && f.remind
+  // تُحفظ السلة متى كتب العميل رقماً صحيحاً، ويحذفها الخادم عند إكمال الطلب. الخروج السريع لا يُضيع آخر تعديل
   useEffect(() => {
-    if (!loaded || !hydrated || submitting || !remindOn || !cart.length || !validatePhone(f.phoneCode, f.phone).ok) return
-    const t = setTimeout(() => {
-      const ref = cartRef(true)
+    if (!loaded || !hydrated || submitting || !props.saveCart || !cart.length || !validatePhone(f.phoneCode, f.phone).ok) return
+    const send = () => {
+      stop()
+      const ref = cartRef()
       if (!ref) return
       const lines = cart.map(({ key, productId, variantId, qty, bundle, personalization }) => ({ key, productId, variantId, qty, bundle, personalization }))
-      sendRemind({ ref, phoneCode: f.phoneCode, phone: f.phone, name: f.name, lines, couponCode: coupon })
-    }, 1200)
-    return () => clearTimeout(t)
-  }, [loaded, hydrated, submitting, remindOn, f.phoneCode, f.phone, f.name, cart, coupon])
-
-  const setRemind = (on: boolean) => {
-    set('remind', on)
-    const ref = on ? null : cartRef(false)
-    if (!ref) return
-    try {
-      localStorage.removeItem(K_REF)
-    } catch {}
-    sendRemind({ ref, remove: true })
-  }
+      sendCart({ ref, phoneCode: f.phoneCode, phone: f.phone, name: f.name, lines, couponCode: coupon })
+    }
+    const t = setTimeout(send, 1000)
+    const stop = () => {
+      clearTimeout(t)
+      window.removeEventListener('pagehide', send)
+    }
+    window.addEventListener('pagehide', send)
+    return stop
+  }, [loaded, hydrated, submitting, props.saveCart, f.phoneCode, f.phone, f.name, cart, coupon])
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
     setF((x) => ({ ...x, [k]: v }))
@@ -198,10 +175,9 @@ export function CheckoutForm(props: CheckoutProps) {
       country: f.fulfillment === 'delivery' ? locCountry : null,
       city: f.fulfillment === 'delivery' ? locCity : null,
       isGift: giftOn,
-      giftWrapId: giftOn && props.gifts.giftWrapEnabled ? f.wrapId : null,
       usePoints,
     }),
-    [usePoints, coupon, f.fulfillment, locCountry, locCity, giftOn, f.wrapId, props.gifts.giftWrapEnabled],
+    [usePoints, coupon, f.fulfillment, locCountry, locCity, giftOn],
   )
   const { quote: liveQuote, loading } = useQuote(cart, quoteOpts, hydrated)
   const quote = serverQuote || liveQuote
@@ -230,12 +206,7 @@ export function CheckoutForm(props: CheckoutProps) {
     if (f.fulfillment === 'delivery' && !recipientOn) {
       if (!f.country) e.country = 'يرجى اختيار الدولة'
       if (!resolvedCity(f.city, f.cityOther)) e.city = 'يرجى اختيار المدينة'
-      if (!f.area.trim()) e.area = 'يرجى كتابة المنطقة أو الحي'
-      if (f.address.trim().length < 6) e.address = 'يرجى كتابة العنوان بالتفصيل (الشارع، المبنى، الشقة)'
     }
-    if (f.mapUrl.trim() && !/^https?:\/\/\S+$/.test(f.mapUrl.trim())) e.mapUrl = 'الصق رابط الموقع كاملاً يبدأ بـ https://'
-    if (!props.account && makeAccount && accountPassword.length < 6) e.accountPassword = 'كلمة المرور 6 أحرف أو أرقام على الأقل'
-    if (f.notes.length > props.notesMax) e.notes = `الحد الأقصى ${props.notesMax} حرفاً`
     if (giftOn) {
       if (props.gifts.giftMessageEnabled && f.giftMessage.length > props.gifts.giftMessageMax) e.giftMessage = `الحد الأقصى ${props.gifts.giftMessageMax} حرفاً`
       if (recipientOn) {
@@ -245,8 +216,6 @@ export function CheckoutForm(props: CheckoutProps) {
         if (f.fulfillment === 'delivery') {
           if (!(f.rCountry || f.country)) e.rCountry = 'اختر الدولة'
           if (!resolvedCity(f.rCity, f.rCityOther)) e.rCity = 'اختر مدينة المستلم'
-          if (!f.rArea.trim()) e.rArea = 'اكتب منطقة المستلم'
-          if (f.rAddress.trim().length < 6) e.rAddress = 'اكتب عنوان المستلم بالتفصيل'
         }
       }
     }
@@ -298,26 +267,19 @@ export function CheckoutForm(props: CheckoutProps) {
         name: f.name, phoneCode: f.phoneCode, phone: f.phone,
         country: f.fulfillment === 'delivery' ? f.country : null,
         city: f.fulfillment === 'delivery' ? resolvedCity(f.city, f.cityOther) || null : null,
-        area: f.fulfillment === 'delivery' ? f.area : null,
-        address: f.fulfillment === 'delivery' ? f.address : null,
-        landmark: f.fulfillment === 'delivery' ? f.landmark : null,
-        mapUrl: f.fulfillment === 'delivery' ? f.mapUrl : null,
-        notes: f.notes,
       },
       gift: giftOn
         ? {
             isGift: true,
-            wrapId: props.gifts.giftWrapEnabled ? f.wrapId : null,
             message: props.gifts.giftMessageEnabled ? f.giftMessage : null,
             hidePrices: props.gifts.hidePricesEnabled && f.hidePrices,
             toRecipient: recipientOn,
             recipient: recipientOn
-              ? { name: f.rName, phoneCode: f.rPhoneCode, phone: f.rPhone, country: f.rCountry || f.country, city: resolvedCity(f.rCity, f.rCityOther), area: f.rArea, address: f.rAddress }
+              ? { name: f.rName, phoneCode: f.rPhoneCode, phone: f.rPhone, country: f.rCountry || f.country, city: resolvedCity(f.rCity, f.rCityOther) }
               : null,
           }
         : null,
       website: honeypot.current?.value || '',
-      accountPassword: !props.account && makeAccount ? accountPassword : null,
     }
     try {
       const r = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -352,15 +314,12 @@ export function CheckoutForm(props: CheckoutProps) {
         localStorage.setItem(K_ORDERS, JSON.stringify([{ number: d.number, token: d.token, at: Date.now() }, ...list.filter((x: { token: string }) => x.token !== d.token)].slice(0, 10)))
         sessionStorage.removeItem(K_KEY)
         localStorage.removeItem(K_REF)
-        const { giftMessage, notes, ...rest } = f
+        const { giftMessage, ...rest } = f
         void giftMessage
-        void notes
-        sessionStorage.setItem(K_FORM, JSON.stringify({ ...rest, isGift: false, toRecipient: false, remind: false }))
+        sessionStorage.setItem(K_FORM, JSON.stringify({ ...rest, isGift: false, toRecipient: false }))
       } catch {}
       clearCart()
-      if (d.accountNote) sessionStorage.setItem('gh_account_note', d.accountNote)
       router.replace(`/order/${d.token}/payment`)
-      if (d.accountCreated) router.refresh()
     } catch {
       setServerError('تعذر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة — لن يتكرر الطلب عند إعادة الضغط.')
       setSubmitting(false)
@@ -466,12 +425,6 @@ export function CheckoutForm(props: CheckoutProps) {
               <dd className="num">{money(quote.personalizationTotal)}</dd>
             </>
           )}
-          {giftOn && quote?.wrap && (
-            <>
-              <dt>التغليف ({quote.wrap.name})</dt>
-              <dd className="num">{money(quote.wrapFee)}</dd>
-            </>
-          )}
           <dt>{f.fulfillment === 'pickup' ? 'الاستلام من المحل' : `الشحن${zone ? `: ${zone.name}` : ''}`}</dt>
           <dd className="num">{f.fulfillment === 'pickup' ? 'مجاناً' : zone ? (quote!.shipping.free ? 'مجاني' : money(quote!.shippingFee)) : <span className="small muted" style={{ fontWeight: 400 }}>اختر المدينة</span>}</dd>
           <dt className="total">الإجمالي</dt>
@@ -481,7 +434,7 @@ export function CheckoutForm(props: CheckoutProps) {
           <p className="small row" style={{ margin: 0, gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
             <Coins size={16} aria-hidden style={{ flex: 'none', marginTop: 3 }} />
             <span>
-              {quote.points.loggedIn || makeAccount ? 'تكسب' : 'أنشئ حساباً مع الطلب وتكسب'} <b className="num">{quote.points.earn}</b> نقطة بعد استلام طلبك
+              {quote.points.loggedIn ? 'تكسب' : <><Link href="/account?next=/checkout" className="link">سجّل دخولك</Link> وتكسب</>} <b className="num">{quote.points.earn}</b> نقطة بعد استلام طلبك
             </span>
           </p>
         )}
@@ -567,12 +520,6 @@ export function CheckoutForm(props: CheckoutProps) {
                     </div>
                   </Field>
                 </div>
-                {props.remind && (
-                  <label className="check" style={{ marginTop: 12 }}>
-                    <input type="checkbox" checked={f.remind} onChange={(e) => setRemind(e.target.checked)} />
-                    <span className="small">ذكّروني على واتساب إذا لم أكمل الطلب</span>
-                  </label>
-                )}
               </div>
 
               {props.deliveryEnabled && props.pickupEnabled && (
@@ -628,22 +575,6 @@ export function CheckoutForm(props: CheckoutProps) {
                         </select>
                       </Field>
                       {cityPicker('')}
-                      <Field id="area" label="المنطقة / الحي" error={errors.area}>
-                        <input id="area" className="input" value={f.area} onChange={(e) => set('area', e.target.value)} aria-invalid={!!errors.area} />
-                      </Field>
-                      <Field id="landmark" label="أقرب معلم بارز" optional>
-                        <input id="landmark" className="input" value={f.landmark} onChange={(e) => set('landmark', e.target.value)} />
-                      </Field>
-                      <div className="span-2">
-                        <Field id="address" label="العنوان بالتفصيل" error={errors.address} hint="الشارع، اسم المبنى، رقم الشقة أو المنزل">
-                          <textarea id="address" className="textarea" rows={2} value={f.address} onChange={(e) => set('address', e.target.value)} aria-invalid={!!errors.address} autoComplete="street-address" />
-                        </Field>
-                      </div>
-                      <div className="span-2">
-                        <Field id="mapUrl" label="رابط موقع التوصيل على الخريطة" optional error={errors.mapUrl} hint="من خرائط جوجل: اضغط مطولاً على الموقع ثم «مشاركة» وانسخ الرابط">
-                          <input id="mapUrl" className="input" dir="ltr" value={f.mapUrl} onChange={(e) => set('mapUrl', e.target.value)} placeholder="https://maps.app.goo.gl/..." aria-invalid={!!errors.mapUrl} />
-                        </Field>
-                      </div>
                     </div>
                   </div>
                 )
@@ -657,35 +588,11 @@ export function CheckoutForm(props: CheckoutProps) {
                       <b style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                         <Gift size={18} /> هذا الطلب هدية
                       </b>
-                      <span className="small muted">أضف تغليفاً ورسالة إهداء أو أرسله مباشرة لمستلم آخر</span>
+                      <span className="small muted">أضف رسالة إهداء أو أرسله مباشرة لمستلم آخر</span>
                     </span>
                   </label>
                   {giftOn && (
                     <div className="stack" style={{ marginTop: '1rem' }}>
-                      {props.gifts.giftWrapEnabled && props.wraps.length > 0 && (
-                        <div>
-                          <div className="label" style={{ marginBottom: 6 }}>تغليف الهدية</div>
-                          <div className="choice-cards choice-cards--2">
-                            <label className="choice">
-                              <input type="radio" name="wrap" checked={!f.wrapId} onChange={() => set('wrapId', null)} />
-                              <span>بدون تغليف</span>
-                            </label>
-                            {props.wraps.map((w) => (
-                              <label className="choice" key={w.id}>
-                                <input type="radio" name="wrap" checked={f.wrapId === w.id} onChange={() => set('wrapId', w.id)} />
-                                {w.image && <img src={w.image} alt="" />}
-                                <span>
-                                  <b>{w.name}</b> <span className="num small">+{money(w.price)}</span>
-                                  {w.description && <span className="small muted" style={{ display: 'block' }}>{w.description}</span>}
-                                </span>
-                              </label>
-                            ))}
-                          </div>
-                          {quote && quote.lines.some((l) => !l.giftWrapEligible) && (
-                            <p className="small muted" style={{ marginTop: 6 }}>بعض المنتجات في السلة غير قابلة للتغليف وستُرسل كما هي.</p>
-                          )}
-                        </div>
-                      )}
                       {props.gifts.giftMessageEnabled && (
                         <Field id="giftMessage" label="رسالة الإهداء" optional error={errors.giftMessage} hint={`${f.giftMessage.length}/${props.gifts.giftMessageMax}`}>
                           <textarea id="giftMessage" className="textarea" rows={3} maxLength={props.gifts.giftMessageMax} value={f.giftMessage} onChange={(e) => set('giftMessage', e.target.value)} placeholder="مثال: كل عام وأنت بخير، أتمنى أن ينال العطر إعجابك" />
@@ -700,7 +607,7 @@ export function CheckoutForm(props: CheckoutProps) {
                       {props.gifts.recipientEnabled && (
                         <label className="check">
                           <input type="checkbox" checked={f.toRecipient} onChange={(e) => set('toRecipient', e.target.checked)} />
-                          <span>إرسال الهدية إلى مستلم آخر (اسم ورقم وعنوان مختلف)</span>
+                          <span>إرسال الهدية إلى مستلم آخر (اسم ورقم ومدينة مختلفة)</span>
                         </label>
                       )}
                       {recipientOn && (
@@ -732,14 +639,6 @@ export function CheckoutForm(props: CheckoutProps) {
                                 </select>
                               </Field>
                               {cityPicker('r')}
-                              <Field id="rArea" label="المنطقة / الحي" error={errors.rArea}>
-                                <input id="rArea" className="input" value={f.rArea} onChange={(e) => set('rArea', e.target.value)} aria-invalid={!!errors.rArea} />
-                              </Field>
-                              <div className="span-2">
-                                <Field id="rAddress" label="عنوان المستلم بالتفصيل" error={errors.rAddress}>
-                                  <textarea id="rAddress" className="textarea" rows={2} value={f.rAddress} onChange={(e) => set('rAddress', e.target.value)} aria-invalid={!!errors.rAddress} />
-                                </Field>
-                              </div>
                             </>
                           )}
                         </div>
@@ -749,43 +648,6 @@ export function CheckoutForm(props: CheckoutProps) {
                 </div>
               )}
 
-              <div className="card">
-                <Field id="notes" label="ملاحظات الطلب" optional error={errors.notes}>
-                  <textarea id="notes" className="textarea" rows={2} maxLength={props.notesMax} value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder="مثل: الوقت المناسب للتوصيل" />
-                </Field>
-                <label className="check" style={{ marginTop: 12 }}>
-                  <input type="checkbox" checked={f.remember} onChange={(e) => set('remember', e.target.checked)} />
-                  <span className="small">تذكر بياناتي على هذا الجهاز للطلبات القادمة</span>
-                </label>
-                {!props.account && (
-                  <>
-                    <label className="check" style={{ marginTop: 8 }}>
-                      <input type="checkbox" checked={makeAccount} onChange={(e) => setMakeAccount(e.target.checked)} />
-                      <span className="small">أنشئ لي حساباً برقم واتساب لحفظ بياناتي ومتابعة طلباتي السابقة</span>
-                    </label>
-                    {makeAccount && (
-                      <Field id="accountPassword" label="اختر كلمة مرور للحساب" error={errors.accountPassword} hint="6 أحرف أو أرقام على الأقل. ستدخل لاحقاً برقم واتساب وهذه الكلمة">
-                        <input
-                          id="accountPassword"
-                          className="input"
-                          type="password"
-                          dir="ltr"
-                          autoComplete="new-password"
-                          value={accountPassword}
-                          onChange={(e) => {
-                            setAccountPassword(e.target.value)
-                            setErrors((x) => {
-                              const n = { ...x }
-                              delete n.accountPassword
-                              return n
-                            })
-                          }}
-                        />
-                      </Field>
-                    )}
-                  </>
-                )}
-              </div>
               <div className="row" style={{ marginTop: '1rem' }}>
                 <Link href="/cart" className="btn btn--ghost">
                   <ChevronRight size={18} /> السلة
@@ -817,24 +679,22 @@ export function CheckoutForm(props: CheckoutProps) {
                   <p style={{ margin: 0 }}>
                     {f.rName} — <bdi className="num">+{f.rPhoneCode} {f.rPhone}</bdi>
                     <br />
-                    {[f.rCountry || f.country, resolvedCity(f.rCity, f.rCityOther), f.rArea, f.rAddress].filter(Boolean).join('، ')}
+                    {[f.rCountry || f.country, resolvedCity(f.rCity, f.rCityOther)].filter(Boolean).join('، ')}
                   </p>
                 ) : (
                   <p style={{ margin: 0 }}>
-                    {[f.country, resolvedCity(f.city, f.cityOther), f.area, f.address].filter(Boolean).join('، ')}
-                    {f.landmark && <><br />أقرب معلم: {f.landmark}</>}
-                    {f.mapUrl && <><br /><a className="link" href={f.mapUrl} target="_blank" rel="noopener noreferrer">رابط الموقع</a></>}
+                    {[f.country, resolvedCity(f.city, f.cityOther)].filter(Boolean).join('، ')}
                   </p>
                 )}
                 {zone?.eta && f.fulfillment === 'delivery' && <p className="small muted" style={{ margin: 0 }}>مدة التوصيل التقريبية: {zone.eta}</p>}
               </div>
-              {giftOn && (
+              {giftOn && (f.giftMessage || f.hidePrices) && (
                 <div className="review-block">
                   <h3>تفاصيل الهدية</h3>
                   <p style={{ margin: 0 }}>
-                    التغليف: {quote?.wrap ? `${quote.wrap.name} (${money(quote.wrapFee)})` : 'بدون تغليف'}
-                    {f.giftMessage && <><br />رسالة الإهداء: «{f.giftMessage}»</>}
-                    {f.hidePrices && <><br />سيتم إخفاء الأسعار من الورقة المرفقة</>}
+                    {f.giftMessage && <>رسالة الإهداء: «{f.giftMessage}»</>}
+                    {f.giftMessage && f.hidePrices && <br />}
+                    {f.hidePrices && <>سيتم إخفاء الأسعار من الورقة المرفقة</>}
                   </p>
                 </div>
               )}
@@ -855,12 +715,6 @@ export function CheckoutForm(props: CheckoutProps) {
                   </ul>
                 </div>
               )}
-              {f.notes && (
-                <div className="review-block">
-                  <h3>ملاحظات</h3>
-                  <p style={{ margin: 0 }}>{f.notes}</p>
-                </div>
-              )}
               <div className="notice notice--info" style={{ marginTop: 12 }}>
                 <AlertCircle size={18} />
                 <span>
@@ -871,7 +725,7 @@ export function CheckoutForm(props: CheckoutProps) {
                 <button type="button" className="btn btn--ghost" onClick={() => setStep('info')} disabled={submitting}>
                   <ChevronRight size={18} /> تعديل البيانات
                 </button>
-                <button type="button" className="btn btn--lg grow" onClick={submit} disabled={submitting || !quote || quote.hasBlockingErrors}>
+                <button type="button" className="btn btn--lg grow" style={{ flexBasis: 'max-content', whiteSpace: 'nowrap' }} onClick={submit} disabled={submitting || !quote || quote.hasBlockingErrors}>
                   {submitting ? <span className="spinner" /> : <Lock size={18} />} {config.labels.placeOrder || 'تأكيد الطلب'}
                   {quote && <span className="num">— {money(quote.total)}</span>}
                 </button>

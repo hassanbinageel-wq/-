@@ -1,5 +1,6 @@
 import { db } from './db'
 import { releaseExpiredReservations } from './inventory'
+import { cleanupPendingAccounts } from './customer-auth'
 import { cleanupRateLimits } from './security'
 import { cleanupVisits } from './visits'
 import { cleanupDeliveries, deliverQuietly } from './shayyek'
@@ -22,6 +23,7 @@ export async function runMaintenance(): Promise<{ ran: boolean }> {
   try {
     await releaseExpiredReservations()
     await cleanupRateLimits()
+    await cleanupPendingAccounts()
     await cleanupVisits()
     await cleanupDeliveries()
     await sweepFollowupQuietly()

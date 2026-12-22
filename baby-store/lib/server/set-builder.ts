@@ -1,13 +1,11 @@
 import { catalogIndex, variantAvailable, variantPrice, getVariants } from './catalog'
 import { visibleCategories } from './storefront'
-import { activeWraps } from './gift-wraps'
-import { getSetting } from './settings'
-import { shelfFor, type SetItem, type SetShelf, type SetWrap } from '../shared/set-builder'
+import { shelfFor, type SetItem, type SetShelf } from '../shared/set-builder'
 import type { ProductOption } from '../shared/types'
 
 const PER_SHELF = 24
 
-/** رفوف «كوّن طقمك»: المنتجات المتوفرة فقط، دون الباقات وما يحتاج نص تخصيص إلزامي */
+/** رفوف «نسّق مجموعتك»: المنتجات المتوفرة فقط، دون المجموعات وما يحتاج نص تخصيص إلزامي */
 export async function setShelves(): Promise<SetShelf[]> {
   const idx = await catalogIndex()
   const shelves: SetShelf[] = []
@@ -40,9 +38,4 @@ export async function setShelves(): Promise<SetShelf[]> {
     }
   }
   return shelves.filter((s) => s.items.length)
-}
-
-export async function setWraps(): Promise<SetWrap[]> {
-  const g = await getSetting('gifts')
-  return g.giftOrderEnabled && g.giftWrapEnabled ? activeWraps() : []
 }

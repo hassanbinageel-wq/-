@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, EyeOff } from 'lucide-react'
+import { Plus, Pencil, Trash2, Eye, EyeOff } from 'lucide-react'
 import { api, useAction, PageHead, SortableList, Modal, Field, Switch, ImageUpload, confirmAction } from './ui'
 
 type Cat = { id: number; name: string; slug: string; description: string; imageId: number | null; imageUrl: string | null; visible: boolean; hiddenFilters: string[]; seoTitle: string; seoDescription: string; count: number }
 
-export function CategoriesManager({ initial, groups }: { initial: Cat[]; groups: { slug: string; name: string }[] }) {
+export function CategoriesManager({ initial }: { initial: Cat[] }) {
   const [items, setItems] = useState(initial)
   const [edit, setEdit] = useState<Cat | null>(null)
   const { run } = useAction()
@@ -15,11 +15,10 @@ export function CategoriesManager({ initial, groups }: { initial: Cat[]; groups:
     { key: 'color', label: 'اللون' },
     { key: 'price', label: 'السعر' },
     { key: 'stock', label: 'التوفر والعروض' },
-    ...groups.map((g) => ({ key: `tag:${g.slug}`, label: g.name })),
   ]
   return (
     <>
-      <PageHead title="الأقسام" subtitle="اسحب لإعادة الترتيب. الترتيب يظهر في القائمة والرئيسية.">
+      <PageHead title="الأقسام" subtitle="اسحب لإعادة الترتيب، واضغط العين لإخفاء القسم من المتجر أو إظهاره.">
         <button type="button" className="a-btn" onClick={() => setEdit({ id: 0, name: '', slug: '', description: '', imageId: null, imageUrl: null, visible: true, hiddenFilters: [], seoTitle: '', seoDescription: '', count: 0 })}>
           <Plus size={16} /> قسم جديد
         </button>
@@ -33,15 +32,24 @@ export function CategoriesManager({ initial, groups }: { initial: Cat[]; groups:
             run(() => api('POST', 'categories/reorder', { ids: next.map((c) => c.id) }), 'تم حفظ الترتيب', { refresh: false })
           }}
           render={(c, handle) => (
-            <div className="a-sortable-item">
+            <div className="a-sortable-item" style={c.visible ? undefined : { background: 'var(--a-bg)' }}>
               {handle}
-              {c.imageUrl ? <img src={c.imageUrl} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8 }} /> : <span style={{ width: 44 }} />}
+              {c.imageUrl ? <img src={c.imageUrl} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8 }} /> : null}
               <span className="a-grow">
-                <b>{c.name}</b> {!c.visible && <span className="a-badge"><EyeOff size={12} /> مخفي</span>}
+                <b>{c.name}</b> {!c.visible && <span className="a-badge">مخفي</span>}
                 <div className="small muted">
-                  {c.count} منتج · /category/{c.slug}
+                  {c.count} منتج<span className="a-wide"> · <bdi dir="ltr">/category/{c.slug}</bdi></span>
                 </div>
               </span>
+              <button
+                type="button"
+                className="a-icon-btn"
+                aria-label={c.visible ? `إخفاء «${c.name}» من المتجر` : `إظهار «${c.name}» في المتجر`}
+                title={c.visible ? 'ظاهر في المتجر، اضغط لإخفائه' : 'مخفي، اضغط لإظهاره'}
+                onClick={() => run(() => api('PUT', `categories/${c.id}/visible`, { visible: !c.visible }).then(() => setItems((x) => x.map((y) => (y.id === c.id ? { ...y, visible: !c.visible } : y)))), c.visible ? `أُخفي «${c.name}» من المتجر` : `ظهر «${c.name}» في المتجر`, { refresh: false })}
+              >
+                {c.visible ? <Eye size={16} /> : <EyeOff size={16} />}
+              </button>
               <button type="button" className="a-icon-btn" aria-label="تعديل" onClick={() => setEdit(c)}>
                 <Pencil size={16} />
               </button>

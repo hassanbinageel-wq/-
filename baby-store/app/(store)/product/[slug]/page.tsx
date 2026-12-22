@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ChevronDown, Clock, Gift, Layers, PenLine, Package } from 'lucide-react'
+import { ChevronDown, Clock, Layers, PenLine, Package } from 'lucide-react'
 import { getProductDetailBySlug, relatedCards } from '@/lib/server/catalog'
 import { getStoreContext } from '@/lib/server/storefront'
 import { getSetting } from '@/lib/server/settings'
@@ -50,7 +50,6 @@ export default async function ProductPage({ params }: Props) {
   const notes = parseNotes(p.material)
   const material = notes ? notes.rest : p.material
   const prep = days(p.prepDaysMin, p.prepDaysMax)
-  const gifts = await getSetting('gifts')
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -90,13 +89,8 @@ export default async function ProductPage({ params }: Props) {
         <span>
           رقم المنتج: <bdi className="num">{p.sku}</bdi>
         </span>
-        {p.type === 'bundle' && <span className="badge badge--bundle">باقة</span>}
+        {p.type === 'bundle' && <span className="badge badge--bundle">مجموعة</span>}
         {p.isDemo && <span className="badge badge--demo">منتج تجريبي</span>}
-        {p.tags.slice(0, 3).map((t) => (
-          <Link key={t.id} className="badge" href={`/collection/${encodeURIComponent(t.slug)}`} style={{ background: 'var(--c-soft)' }}>
-            {t.name}
-          </Link>
-        ))}
       </div>
       {p.shortDescription && <p className="pdp__short" style={{ marginTop: '0.6rem' }}>{p.shortDescription}</p>}
     </>
@@ -106,7 +100,6 @@ export default async function ProductPage({ params }: Props) {
     p.piecesCount ? { icon: Layers, text: `${p.piecesCount} قطع` } : null,
     prep ? { icon: Clock, text: `التجهيز: ${prep}` } : null,
     p.personalization ? { icon: PenLine, text: `يدعم كتابة ${p.personalization.label}` } : null,
-    p.giftWrapEligible && gifts.giftOrderEnabled && gifts.giftWrapEnabled ? { icon: Gift, text: 'متاح تغليف الهدايا' } : null,
   ].filter(Boolean) as { icon: typeof Clock; text: string }[]
 
   const details = (
@@ -149,7 +142,7 @@ export default async function ProductPage({ params }: Props) {
         {p.type === 'bundle' && p.components.length > 0 && (
           <details>
             <summary>
-              مكونات الباقة <ChevronDown size={18} />
+              مكونات المجموعة <ChevronDown size={18} />
             </summary>
             <div className="acc-body">
               <ul className="prose" style={{ margin: 0 }}>

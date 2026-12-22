@@ -1,8 +1,8 @@
 import { db } from './db'
-import { DEFAULT_CATEGORIES, DEFAULT_FAQS, DEFAULT_PAGES, DEFAULT_TAG_GROUPS } from './default-content'
+import { DEFAULT_CATEGORIES, DEFAULT_FAQS, DEFAULT_PAGES } from './default-content'
 
 /**
- * هيكل المتجر الأساسي (الصفحات، الأسئلة الشائعة، الأقسام، تصنيفات الرائحة والمناسبة)
+ * هيكل المتجر الأساسي (الصفحات، الأسئلة الشائعة، الأقسام)
  * يُضاف مرة واحدة فقط لقاعدة البيانات الجديدة، فلا يعود ما يحذفه المالك لاحقاً.
  * لا يضيف منتجات أو بيانات تجريبية (تلك عبر npm run db:seed).
  * يُستدعى داخل معاملة الترحيل.
@@ -22,12 +22,6 @@ export async function bootstrapContent() {
   if (await empty('categories')) {
     const ins = d.prepare('INSERT INTO categories(name,slug,description,sort) VALUES(?,?,?,?)')
     for (const [i, c] of DEFAULT_CATEGORIES.entries()) await ins.run(c.name, c.slug, c.description, i)
-  }
-  if (await empty('tag_groups')) {
-    for (const [gi, g] of DEFAULT_TAG_GROUPS.entries()) {
-      const gid = (await d.prepare('INSERT INTO tag_groups(name,slug,kind,sort) VALUES(?,?,?,?)').run(g.name, g.slug, g.kind, gi)).lastInsertRowid
-      for (const [ti, [name, slug]] of g.tags.entries()) await d.prepare('INSERT INTO tags(group_id,name,slug,sort) VALUES(?,?,?,?)').run(gid, name, slug, ti)
-    }
   }
   await d.prepare("INSERT INTO meta(key,value) VALUES('bootstrapped',datetime('now'))").run()
 }

@@ -6,7 +6,7 @@ import { getSetting, siteUrl, storeWhatsapp } from './settings'
 import { currentUser, can } from './auth'
 import { imageRefById } from './media'
 import { releaseExpiredReservations } from './inventory'
-import { isDark, isScheduledActive } from '../shared/theme'
+import { isDark, isScheduledActive, paletteOf } from '../shared/theme'
 import type { Appearance, ImageRef } from '../shared/types'
 import type { StoreConfig } from '@/components/store/StoreProvider'
 import { storeCurrencies, pickCurrency, CURRENCY_COOKIE } from './currency'
@@ -67,6 +67,13 @@ export async function visibleCategories() {
       .all() as { id: number; name: string; slug: string; description: string | null; image_id: number | null; count: number }[]
 }
 
+/** يميّز روابط الأقسام المخفية حتى لا تبقى في القائمة والفوتر والرئيسية وتقود لصفحة غير موجودة */
+export async function linkFilter() {
+  const hidden = await db().prepare('SELECT slug FROM categories WHERE visible=0').all<{ slug: string }>()
+  const off = new Set(hidden.flatMap((c) => [`/category/${c.slug}`, ...(c.slug === 'gift-sets' ? ['/products?type=bundle'] : [])]))
+  return (href: string) => !off.has(decodeURI(href))
+}
+
 export function announcementFor(a: Appearance) {
   const an = a.announcement
   if (!an.enabled || !an.items.length || !isScheduledActive(an.startsAt, an.endsAt)) return null
@@ -74,8 +81,11 @@ export function announcementFor(a: Appearance) {
 }
 
 /** الشعار المرفوع من لوحة التحكم، وإلا شعار زهر المناسب للون الخلفية */
-export async function logoUrl(a: Appearance): Promise<string | null> {
-  return (await imageRefById(a.brand.logoId, a.brand.name, 640))?.url || (isDark(a.theme.colors.bg) ? '/brand/zuhr-logo.svg' : '/brand/zuhr-logo-dark.svg')
+export async function logoUrls(a: Appearance): Promise<{ light: string; dark: string }> {
+  const own = (await imageRefById(a.brand.logoId, a.brand.name, 640))?.url
+  const of = (side: 'light' | 'dark') => own || (isDark(paletteOf(a.theme, side).bg) ? '/brand/zuhr-logo.svg' : '/brand/zuhr-logo-dark.svg')
+  const { mode } = a.theme
+  return { light: of(mode === 'dark' ? 'dark' : 'light'), dark: of(mode === 'light' ? 'light' : 'dark') }
 }
 
 /** مهمة دورية خفيفة عند الطلبات: تحرير الحجوزات المنتهية (مرة كل دقيقة على الأكثر) */

@@ -164,7 +164,6 @@ export type HomeSection = {
   buttonText: string
   buttonLink: string
   productIds: number[]
-  tagGroupId: number | null
   banners: Banner[]
   body: string
   items: { icon: string; title: string; text: string }[]
@@ -180,8 +179,13 @@ export type Appearance = {
     faviconId: number | null
   }
   theme: {
+    /** auto: حسب جهاز الزائر مع زر تبديل، أو مود واحد دائماً */
+    mode: 'auto' | 'light' | 'dark'
+    /** المود اللايت */
     preset: string
     colors: ThemeColors
+    /** المود الدارك */
+    dark: { preset: string; colors: ThemeColors }
     radius: number
     fontBody: string
     fontHeading: string
@@ -251,6 +255,8 @@ export type ProductCard = {
   isDemo: boolean
   categoryName: string | null
   personalizationRequired: boolean
+  /** ما يضيفه زر «+» في البطاقة: أرخص خيار متوفر. null إن كان المنتج يحتاج كتابة من العميل */
+  quickAdd: { variantId: number | null; bundle: { itemId: number; variantId: number }[]; price: number; sku: string; optionsText: string } | null
 }
 
 export type VariantPublic = {
@@ -298,7 +304,6 @@ export type ProductDetail = ProductCard & {
   components: BundleComponentPublic[]
   bundleValue: number | null
   category: { id: number; name: string; slug: string } | null
-  tags: { id: number; name: string; slug: string; group: string }[]
   seoTitle: string
   seoDescription: string
   status: 'draft' | 'published' | 'archived'

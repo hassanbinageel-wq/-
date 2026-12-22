@@ -95,12 +95,13 @@ test('الطلب يحفظ عملة العرض وسعر الصرف وقته، و�
 })
 
 test('حساب العميل: التسجيل والدخول وحفظ العنوان وربط الطلبات', async () => {
-  const reg = await m.accounts.registerAccount({ name: 'منى علي', phoneCode: '967', phone: '0775700001', password: 'secret1' }, '1.1.1.1')
+  const reg = await m.accounts.registerAccount({ name: 'منى علي', phoneCode: '967', phone: '0775700001', password: 'ward-7788', email: 'mona@gmail.com' }, '1.1.1.1')
+  assert.ok(reg.step === 'done')
   assert.equal(reg.account.phone, '967775700001')
   assert.ok(await m.accounts.accountFromToken(reg.token))
-  await assert.rejects(() => m.accounts.registerAccount({ name: 'شخص آخر', phoneCode: '967', phone: '775700001', password: 'secret2' }, '1.1.1.2'), (e: { code?: string }) => e.code === 'EXISTS')
+  await assert.rejects(() => m.accounts.registerAccount({ name: 'شخص آخر', phoneCode: '967', phone: '775700001', password: 'ward-7788', email: 'other@gmail.com' }, '1.1.1.2'), (e: { code?: string }) => e.code === 'EXISTS')
   await assert.rejects(() => m.accounts.loginAccount('967', '775700001', 'wrong-pass', '1.1.1.3'), (e: { status?: number }) => e.status === 401)
-  const login = await m.accounts.loginAccount('967', '775700001', 'secret1', '1.1.1.3')
+  const login = await m.accounts.loginAccount('967', '775700001', 'ward-7788', '1.1.1.3')
   assert.equal(login.account.id, reg.account.id)
 
   // طلب وهو مسجل يُربط بالحساب ويُحفظ عنوانه

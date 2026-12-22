@@ -25,17 +25,9 @@ export async function parseListParams(sp: SP): Promise<ListFilters> {
     const c = await db().prepare('SELECT id FROM categories WHERE slug=?').get(catSlug) as { id: number } | undefined
     categoryId = c?.id ?? null
   }
-  let tagIds: number[] | undefined
-  const scopeTag = one(sp.scope_tag)
-  if (scopeTag) {
-    const t = await db().prepare('SELECT id FROM tags WHERE slug=?').get(scopeTag) as { id: number } | undefined
-    tagIds = t ? [t.id] : [-1]
-  }
   return {
     q: one(sp.q).slice(0, 80) || undefined,
     categoryId,
-    tagIds,
-    filterTags: many(sp.t),
     sizes: many(sp.size),
     colors: many(sp.color),
     min: num('min'),

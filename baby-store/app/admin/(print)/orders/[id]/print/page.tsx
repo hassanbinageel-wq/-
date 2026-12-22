@@ -76,13 +76,12 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
             {o.is_gift ? (
               <>
                 <b>الهدية</b>
-                <div>التغليف: {o.gift_wrap_name || 'بدون'}</div>
                 {o.recipient_name && (
                   <div>
                     المستلم: {o.recipient_name} (<bdi>{o.recipient_phone ? formatIntl(o.recipient_phone) : ''}</bdi>)
                   </div>
                 )}
-                {o.recipient_address && <div>{[o.recipient_city, o.recipient_area, o.recipient_address].filter(Boolean).join('، ')}</div>}
+                {o.recipient_city && <div>{[o.recipient_country, o.recipient_city, o.recipient_area, o.recipient_address].filter(Boolean).join('، ')}</div>}
                 {o.gift_message && <div>الرسالة: «{o.gift_message}»</div>}
                 {o.hide_prices ? <div><b>إخفاء الأسعار من ورقة الهدية</b></div> : null}
               </>

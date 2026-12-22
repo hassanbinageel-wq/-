@@ -38,7 +38,6 @@ test('قاعدة بيانات جديدة تحتوي هيكل المتجر الأ
   assert.equal(await n('SELECT COUNT(*) n FROM categories'), 6)
   assert.equal(await n("SELECT COUNT(*) n FROM pages WHERE slug IN ('privacy','shipping','returns') AND status='published'"), 3)
   assert.ok(await n('SELECT COUNT(*) n FROM faqs') > 0)
-  assert.ok(await n("SELECT COUNT(*) n FROM tags t JOIN tag_groups g ON g.id=t.group_id WHERE g.slug='notes'") > 0)
   assert.equal(await n('SELECT COUNT(*) n FROM products'), 0)
   assert.equal(await n('SELECT COUNT(*) n FROM transfer_methods'), 0)
   // لا يعاد إنشاء ما يحذفه المالك

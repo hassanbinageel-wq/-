@@ -103,7 +103,7 @@ export function CartView() {
                   <dd className="num">{money(quote.personalizationTotal)}</dd>
                 </>
               )}
-              <dt>الشحن والتغليف</dt>
+              <dt>الشحن</dt>
               <dd className="small muted" style={{ fontWeight: 400 }}>
                 يُحسب عند إتمام الطلب
               </dd>

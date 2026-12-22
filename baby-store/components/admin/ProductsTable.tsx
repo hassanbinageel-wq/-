@@ -11,7 +11,7 @@ type Row = {
 }
 
 const STATUS: Record<string, [string, string]> = { published: ['منشور', 'a-badge--ok'], draft: ['مسودة', ''], archived: ['مؤرشف', 'a-badge--danger'] }
-const TYPE: Record<string, string> = { simple: 'بسيط', variable: 'بخيارات', bundle: 'باقة' }
+const TYPE: Record<string, string> = { simple: 'بسيط', variable: 'بخيارات', bundle: 'مجموعة' }
 
 export function ProductsTable({ rows, categories }: { rows: Row[]; categories: { id: number; name: string }[] }) {
   const { money } = useAdmin()

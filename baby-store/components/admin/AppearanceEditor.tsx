@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Eye, Upload, RotateCcw, History, Plus, Trash2, Monitor, Smartphone, ChevronDown, ChevronUp, X } from 'lucide-react'
+import { Eye, Upload, RotateCcw, History, Plus, Trash2, Monitor, Moon, Smartphone, Sun, ChevronDown, ChevronUp, X } from 'lucide-react'
 import { api, useAction, useAdmin, Field, Switch, NumInput, DateTimeInput, ImageUpload, SortableList, Modal, Tabs, ProductPicker, confirmAction } from './ui'
 import { THEME_PRESETS, COLOR_LABELS, FONTS, LABEL_NAMES, DEFAULT_LABELS, contrastRatio, newSection } from '@/lib/shared/theme'
 import { HOME_SECTION_TYPES, type HomeSectionType } from '@/lib/shared/constants'
@@ -16,8 +16,23 @@ type Props = {
   versions: { id: number; status: string; note: string | null; created_by_name: string | null; created_at: string; published_at: string | null }[]
   urls: Record<number, string>
   products: Record<number, string>
-  tagGroups: { id: number; name: string }[]
   fontFile: string | null
+}
+
+type Side = 'light' | 'dark'
+const SIDES = [
+  { key: 'light', label: 'المود اللايت', Icon: Sun },
+  { key: 'dark', label: 'المود الدارك', Icon: Moon },
+] as const
+
+function Dots({ colors: c }: { colors: ThemeColors }) {
+  return (
+    <span className="look__dots" aria-hidden="true">
+      {[c.bg, c.soft, c.primary, c.accent].map((col, i) => (
+        <i key={i} style={{ background: col }} />
+      ))}
+    </span>
+  )
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10)
@@ -129,6 +144,9 @@ export function AppearanceEditor(p: Props) {
   const [products, setProducts] = useState(p.products)
   const [preview, setPreview] = useState<null | 'mobile' | 'desktop'>(null)
   const [frameKey, setFrameKey] = useState(0)
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [side, setSide] = useState<Side>(p.initial.theme.mode === 'dark' ? 'dark' : 'light')
+  const [previewSide, setPreviewSide] = useState<Side>('light')
   const [open, setOpen] = useState<string | null>(null)
   const [versions, setVersions] = useState(false)
   const [picker, setPicker] = useState<string | null>(null)
@@ -140,8 +158,10 @@ export function AppearanceEditor(p: Props) {
     setDirty(true)
   }
   const setUrl = (id: number, url: string) => setUrls((u) => ({ ...u, [id]: url }))
-  const c = a.theme.colors
-  const setColor = (k: keyof ThemeColors, v: string) => up((x) => ({ ...x, theme: { ...x.theme, preset: 'custom', colors: { ...x.theme.colors, [k]: v } } }))
+  const lookOf = (x: Appearance, s: Side) => (s === 'dark' ? x.theme.dark : x.theme)
+  const setLook = (s: Side, preset: string, colors: ThemeColors) =>
+    up((x) => ({ ...x, theme: s === 'dark' ? { ...x.theme, dark: { preset, colors } } : { ...x.theme, preset, colors } }))
+  const c = lookOf(a, side).colors
   const setSection = (id: string, patch: Partial<HomeSection>) => up((x) => ({ ...x, home: { sections: x.home.sections.map((s) => (s.id === id ? { ...s, ...patch } : s)) } }))
 
   const saveDraft = async () => {
@@ -151,15 +171,22 @@ export function AppearanceEditor(p: Props) {
     setFrameKey((k) => k + 1)
   }
 
-  const contrasts: [string, string, string][] = [
-    ['النص على الخلفية', c.onBg, c.bg],
-    ['النص الثانوي على الخلفية', c.onBgMuted, c.bg],
-    ['النص داخل البطاقات', c.text, c.surface],
-    ['النص الثانوي داخل البطاقات', c.muted, c.surface],
-    ['نص الأزرار على لونها', c.onPrimary, c.primary],
-    ['سعر التخفيض على البطاقة', c.sale, c.surface],
-  ]
-  const weak = contrasts.filter(([, f, b]) => contrastRatio(f, b) < 4.5)
+  const weakIn = (c: ThemeColors) =>
+    ([
+      ['النص على الخلفية', c.onBg, c.bg],
+      ['النص الثانوي على الخلفية', c.onBgMuted, c.bg],
+      ['النص داخل البطاقات', c.text, c.surface],
+      ['النص الثانوي داخل البطاقات', c.muted, c.surface],
+      ['نص الأزرار على لونها', c.onPrimary, c.primary],
+      ['سعر التخفيض على البطاقة', c.sale, c.surface],
+    ] as [string, string, string][]).filter(([, f, b]) => contrastRatio(f, b) < 4.5)
+  const weak = weakIn(c)
+  const auto = a.theme.mode === 'auto'
+  const applyMode = () => {
+    const root = frame.current?.contentDocument?.documentElement
+    if (root && auto) root.dataset.mode = previewSide
+  }
+  useEffect(applyMode)
 
   return (
     <>
@@ -220,6 +247,11 @@ export function AppearanceEditor(p: Props) {
               <button type="button" className="a-btn a-btn--ghost a-btn--sm" onClick={() => run(saveDraft, 'تم تحديث المعاينة', { refresh: false })}>
                 تحديث المعاينة
               </button>
+              {auto && SIDES.map(({ key, label, Icon }) => (
+                <button key={key} type="button" className={`a-btn a-btn--sm ${previewSide === key ? '' : 'a-btn--ghost'}`} aria-pressed={previewSide === key} onClick={() => setPreviewSide(key)}>
+                  <Icon size={15} /> {label}
+                </button>
+              ))}
             </div>
             <button type="button" className="a-icon-btn" aria-label="إغلاق المعاينة" onClick={() => setPreview(null)}>
               <X size={18} />
@@ -228,11 +260,13 @@ export function AppearanceEditor(p: Props) {
           <p className="small muted" style={{ marginTop: 0 }}>المعاينة تعرض المسودة المحفوظة لك فقط؛ الزوار يرون النسخة المنشورة حتى تضغط «نشر».</p>
           <div style={{ overflow: 'hidden', height: preview === 'mobile' ? 760 : 640 }}>
             {preview === 'mobile' ? (
-              <iframe key={frameKey} title="معاينة الجوال" src="/api/admin/preview?to=/" className="a-preview-frame" style={{ width: 390, height: 740, display: 'block' }} />
+              <iframe key={frameKey} ref={frame} onLoad={applyMode} title="معاينة الجوال" src="/api/admin/preview?to=/" className="a-preview-frame" style={{ width: 390, height: 740, display: 'block' }} />
             ) : (
               <div style={{ width: '100%', height: 640, position: 'relative' }}>
                 <iframe
                   key={frameKey}
+                  ref={frame}
+                  onLoad={applyMode}
                   title="معاينة الكمبيوتر"
                   src="/api/admin/preview?to=/"
                   className="a-preview-frame"
@@ -266,7 +300,7 @@ export function AppearanceEditor(p: Props) {
           <Field label="الشعار النصي (يظهر تحت الاسم وفي العنوان)">
             <input className="a-input" value={a.brand.tagline} onChange={(e) => up((x) => ({ ...x, brand: { ...x.brand, tagline: e.target.value } }))} />
           </Field>
-          <Field label="الشعار (صورة)" hint="PNG بخلفية شفافة. يظهر فوق الخلفية العنابية، فاختر نسخة فاتحة من شعارك. بدونه يظهر شعار زهر">
+          <Field label="الشعار (صورة)" hint="PNG بخلفية شفافة. يظهر في المودين، فاختر نسخة واضحة على الخلفية الفاتحة والداكنة. بدونه يظهر شعار زهر">
             <ImageUpload value={a.brand.logoId} url={a.brand.logoId ? urls[a.brand.logoId] : null} purpose="logo" onChange={(id, url) => { if (id && url) setUrl(id, url); up((x) => ({ ...x, brand: { ...x.brand, logoId: id } })) }} />
           </Field>
           <Field label="أيقونة المتصفح" hint="صورة مربعة (512×512)">
@@ -277,30 +311,42 @@ export function AppearanceEditor(p: Props) {
 
       {tab === 'theme' && (
         <div className="a-grid">
-          <div className="a-card">
-            <h2>قوالب ألوان</h2>
-            <div className="a-row">
-              {THEME_PRESETS.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  className="a-btn a-btn--ghost"
-                  aria-pressed={a.theme.preset === t.key}
-                  style={a.theme.preset === t.key ? { borderColor: 'var(--a-primary)', boxShadow: '0 0 0 2px var(--a-primary-soft)' } : undefined}
-                  onClick={() => up((x) => ({ ...x, theme: { ...x.theme, preset: t.key, colors: { ...t.colors } } }))}
-                >
-                  <span style={{ display: 'inline-flex', gap: 2 }}>
-                    {[t.colors.bg, t.colors.soft, t.colors.primary, t.colors.accent].map((col) => (
-                      <i key={col} style={{ width: 14, height: 14, borderRadius: 99, background: col, border: '1px solid #ddd', display: 'inline-block' }} />
-                    ))}
-                  </span>
-                  {t.name}
-                </button>
-              ))}
+          <div className="a-card a-form">
+            <Field label="مود المتجر للعملاء">
+              <select className="a-select" style={{ maxWidth: 460 }} value={a.theme.mode} onChange={(e) => up((x) => ({ ...x, theme: { ...x.theme, mode: e.target.value as Appearance['theme']['mode'] } }))}>
+                <option value="auto">الاثنين: حسب جهاز العميل، ومعه زر تبديل</option>
+                <option value="light">لايت دائماً</option>
+                <option value="dark">دارك دائماً</option>
+              </select>
+            </Field>
+            <div className="looks">
+              {SIDES.map(({ key, label, Icon }) => {
+                const off = !auto && a.theme.mode !== key
+                return (
+                  <section key={key} className="look" aria-labelledby={`look-${key}`}>
+                    <h2 id={`look-${key}`}>
+                      <Icon size={18} /> {label} {off && <span className="a-badge">غير مستخدم</span>}
+                    </h2>
+                    <div className="look__list">
+                      {THEME_PRESETS.map((t) => (
+                        <button key={t.key} type="button" className="look__item" aria-pressed={lookOf(a, key).preset === t.key} onClick={() => { setLook(key, t.key, { ...t.colors }); setSide(key) }}>
+                          <Dots colors={t.colors} /> {t.name}
+                        </button>
+                      ))}
+                      {!THEME_PRESETS.some((t) => t.key === lookOf(a, key).preset) && (
+                        <button type="button" className="look__item" aria-pressed onClick={() => setSide(key)}>
+                          <Dots colors={lookOf(a, key).colors} /> ألوانك المخصصة
+                        </button>
+                      )}
+                    </div>
+                  </section>
+                )
+              })}
             </div>
           </div>
           <div className="a-card">
             <h2>تخصيص الألوان</h2>
+            <Tabs tabs={SIDES.map((x) => ({ key: x.key, label: x.label }))} active={side} onChange={(k) => setSide(k as Side)} />
             {weak.length > 0 && (
               <div className="a-notice a-notice--warn" style={{ marginBottom: 10 }}>
                 تباين ضعيف قد يصعّب القراءة: {weak.map(([n, f, b]) => `${n} (${contrastRatio(f, b)}:1)`).join('، ')} — يُنصح بـ 4.5:1 على الأقل.
@@ -308,7 +354,7 @@ export function AppearanceEditor(p: Props) {
             )}
             <div className="a-form a-form--3">
               {(Object.keys(COLOR_LABELS) as (keyof ThemeColors)[]).map((k) => (
-                <ColorInput key={k} label={COLOR_LABELS[k]} value={c[k]} onChange={(v) => setColor(k, v)} />
+                <ColorInput key={side + k} label={COLOR_LABELS[k]} value={c[k]} onChange={(v) => setLook(side, 'custom', { ...c, [k]: v })} />
               ))}
             </div>
           </div>
@@ -404,18 +450,6 @@ export function AppearanceEditor(p: Props) {
                           <input className="a-input" dir="ltr" value={s.buttonLink} onChange={(e) => setSection(s.id, { buttonLink: e.target.value })} />
                         </Field>
                       </div>
-                    )}
-                    {s.type === 'tag_group' && (
-                      <Field label="مجموعة التصنيف">
-                        <select className="a-select" value={s.tagGroupId ?? ''} onChange={(e) => setSection(s.id, { tagGroupId: e.target.value ? Number(e.target.value) : null })}>
-                          <option value="">اختر</option>
-                          {p.tagGroups.map((g) => (
-                            <option key={g.id} value={g.id}>
-                              {g.name}
-                            </option>
-                          ))}
-                        </select>
-                      </Field>
                     )}
                     {s.type === 'featured' && (
                       <Field label="المنتجات المميزة (بالترتيب)">

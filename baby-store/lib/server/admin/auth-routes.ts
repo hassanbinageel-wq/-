@@ -4,7 +4,7 @@ import type { NextResponse } from 'next/server'
 import { json, readJson } from '../api'
 import { ApiError } from '../errors'
 import { db } from '../db'
-import { attemptLogin, audit, cookieSecure, hasAnyUser, SESSION_COOKIE } from '../auth'
+import { attemptLogin, cookieSecure, hasAnyUser, SESSION_COOKIE } from '../auth'
 import { hashPassword, passwordProblem, rateLimit } from '../security'
 import type { Route } from './router'
 
@@ -21,10 +21,8 @@ export const PUBLIC_ROUTES: Route[] = [
       const { username, password } = await readJson(req, z.object({ username: z.string().min(1).max(60), password: z.string().min(1).max(200) }))
       const r = await attemptLogin(username, password, ip, req.headers.get('user-agent') || '')
       if (!r.ok) {
-        await audit(null, 'login_failed', 'user', null, { username: username.slice(0, 60) }, ip)
         throw new ApiError(401, r.error)
       }
-      await audit(r.user, 'login', 'user', r.user.id, null, ip)
       const res = json({ ok: true })
       sessionCookie(res, r.token)
       return res
@@ -49,12 +47,9 @@ export const PUBLIC_ROUTES: Route[] = [
       if (!/^[a-zA-Z0-9_.-]+$/.test(body.username)) throw new ApiError(400, 'اسم المستخدم يقبل الحروف الإنجليزية والأرقام فقط')
       const pw = passwordProblem(body.password)
       if (pw) throw new ApiError(400, pw)
-      const id = Number(
-        (await db()
-          .prepare("INSERT INTO admin_users(username,name,password_hash,permissions) VALUES(?,?,?,'[\"owner\"]')")
-          .run(body.username, body.name, hashPassword(body.password))).lastInsertRowid,
-      )
-      await audit({ id, name: body.name }, 'owner_created', 'user', id, null, ip)
+      await db()
+        .prepare("INSERT INTO admin_users(username,name,password_hash,permissions) VALUES(?,?,?,'[\"owner\"]')")
+        .run(body.username, body.name, hashPassword(body.password))
       const r = await attemptLogin(body.username, body.password, ip, req.headers.get('user-agent') || '')
       const res = json({ ok: true })
       if (r.ok) sessionCookie(res, r.token)

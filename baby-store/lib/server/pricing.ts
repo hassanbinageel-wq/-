@@ -277,13 +277,13 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
       const pr = productPrice(p, now)
       base.unitPrice = pr.price
       base.compareAt = pr.compareAt
-      if (p.manual_availability !== 'in_stock') lineErrors.push('هذه الباقة غير متوفرة حالياً')
+      if (p.manual_availability !== 'in_stock') lineErrors.push('هذه المجموعة غير متوفرة حالياً')
       const items = await getBundleItems(p.id)
-      if (!items.length) lineErrors.push('هذه الباقة غير مكتملة')
+      if (!items.length) lineErrors.push('هذه المجموعة غير مكتملة')
       for (const it of items) {
         const cp = await getProductRow(it.product_id)
         if (!cp || cp.status === 'archived') {
-          lineErrors.push('أحد مكونات الباقة لم يعد متاحاً')
+          lineErrors.push('أحد مكونات المجموعة لم يعد متاحاً')
           continue
         }
         const copts = parseJson<ProductOption[]>(cp.options, [])
@@ -291,7 +291,7 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
           const chosenId = it.variant_id || li.bundle?.find((b) => Number(b.itemId) === it.id)?.variantId
           const v = chosenId ? (await getVariants(cp.id)).find((x) => x.id === Number(chosenId)) : undefined
           if (!v || !v.active) {
-            lineErrors.push(`يرجى اختيار خيارات «${cp.name}» داخل الباقة`)
+            lineErrors.push(`يرجى اختيار خيارات «${cp.name}» داخل المجموعة`)
             continue
           }
           base.components.push({ name: cp.name, sku: v.sku, qty: it.qty, options: optionPairs(copts, [v.option1, v.option2, v.option3]) })

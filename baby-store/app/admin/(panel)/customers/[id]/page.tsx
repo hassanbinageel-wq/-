@@ -24,7 +24,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   if (!c) notFound()
   const orders = await db().prepare('SELECT * FROM orders WHERE customer_id=? ORDER BY id DESC').all(id) as OrderRow[]
   const store = await getSetting('store')
-  const account = await db().prepare('SELECT id, created_at, last_login_at FROM customer_accounts WHERE phone=?').get<{ id: number; created_at: string; last_login_at: string | null }>(c.phone)
+  const account = await db().prepare('SELECT id, email, email_verified, created_at, last_login_at FROM customer_accounts WHERE phone=?').get<{ id: number; email: string | null; email_verified: number; created_at: string; last_login_at: string | null }>(c.phone)
   const loyalty = await getSetting('loyalty')
   const points = account ? { balance: await pointsBalance(account.id), history: await pointsHistory(account.id, 10) } : null
   const m = (v: number) => formatMoney(v, store.currency)
@@ -67,8 +67,6 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             <dl className="a-kv">
               <dt>المدينة</dt>
               <dd>{[c.country, c.city, c.area].filter(Boolean).join('، ') || '—'}</dd>
-              <dt>آخر عنوان</dt>
-              <dd>{c.address || '—'}</dd>
               <dt>قيمة الطلبات</dt>
               <dd className="num">{m(totalValue)}</dd>
               <dt>أول طلب</dt>
@@ -85,7 +83,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           )}
           <CustomerNotes id={c.id} notes={c.notes || ''} />
           <CustomerAccountBox
-            account={account ? { id: account.id, created: formatDateTime(account.created_at, store.timezone), lastLogin: account.last_login_at ? formatDateTime(account.last_login_at, store.timezone) : null } : null}
+            account={account ? { id: account.id, email: account.email, verified: !!account.email_verified, created: formatDateTime(account.created_at, store.timezone), lastLogin: account.last_login_at ? formatDateTime(account.last_login_at, store.timezone) : null } : null}
           />
         </div>
       </div>

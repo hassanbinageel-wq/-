@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next'
+import { cookies } from 'next/headers'
 import './globals.css'
 import { getPublishedAppearance } from '@/lib/server/appearance'
 import { getMedia } from '@/lib/server/media'
 import { siteUrl } from '@/lib/server/settings'
+import { paletteOf } from '@/lib/shared/theme'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,14 +35,34 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-export async function generateViewport(): Promise<Viewport> {
-  const a = await getPublishedAppearance()
-  return { width: 'device-width', initialScale: 1, themeColor: /^#[0-9a-f]{3,8}$/i.test(a.theme.colors.bg) ? a.theme.colors.bg : '#ffffff' }
+/** المود الذي اختاره الزائر بنفسه، إن وجد */
+async function chosenMode() {
+  const v = (await cookies()).get('zh_mode')?.value
+  return v === 'light' || v === 'dark' ? v : undefined
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export async function generateViewport(): Promise<Viewport> {
+  const a = await getPublishedAppearance()
+  const bg = (side: 'light' | 'dark') => {
+    const v = paletteOf(a.theme, side).bg
+    return /^#[0-9a-f]{3,8}$/i.test(v) ? v : '#ffffff'
+  }
+  const one = a.theme.mode === 'auto' ? await chosenMode() : a.theme.mode
+  return {
+    width: 'device-width',
+    initialScale: 1,
+    themeColor: one
+      ? bg(one)
+      : [
+          { media: '(prefers-color-scheme: light)', color: bg('light') },
+          { media: '(prefers-color-scheme: dark)', color: bg('dark') },
+        ],
+  }
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" data-mode={await chosenMode()}>
       <body>{children}</body>
     </html>
   )

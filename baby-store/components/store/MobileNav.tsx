@@ -11,7 +11,7 @@ const HIDDEN = /^\/(product|build|cart|checkout|order)(\/|$)/
 const ITEMS = [
   { href: '/', label: 'الرئيسية', icon: Home, match: /^\/$/ },
   { href: '/products', label: 'المنتجات', icon: LayoutGrid, match: /^\/(products|category|collection)(\/|$)/ },
-  { href: '/build', label: 'كوّن طقمك', icon: Gift, match: /^\/build/ },
+  { href: '/build', label: 'مجموعتك', icon: Gift, match: /^\/build/ },
   { href: '/favorites', label: 'المفضلة', icon: Heart, match: /^\/favorites/ },
   { href: '/track', label: 'طلبي', icon: PackageSearch, match: /^\/track/ },
 ]

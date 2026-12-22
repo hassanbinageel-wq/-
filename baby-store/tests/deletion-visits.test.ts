@@ -92,7 +92,7 @@ test('حذف طلب: يزول مع سنداته وإشعاراته، وتعود 
 test('حذف عميل: طلباته تبقى افتراضياً، وتُحذف معه عند الاختيار، ويُحذف حسابه', async () => {
   const cid = (id: number) => num('SELECT customer_id n FROM orders WHERE id=?', id)
   const keep = await order('775600002')
-  await m.accounts.registerAccount({ name: 'سارة', phoneCode: '967', phone: '775600002', password: 'secret1' }, '1.1.1.1')
+  await m.accounts.registerAccount({ name: 'سارة', phoneCode: '967', phone: '775600002', password: 'ward-7788', email: 'sara@gmail.com' }, '1.1.1.1')
   await m.del.deleteCustomers([await cid(keep)], false, actor)
   assert.equal(await num('SELECT COUNT(*) n FROM orders WHERE id=? AND customer_id IS NULL', keep), 1)
   assert.equal(await num("SELECT COUNT(*) n FROM customer_accounts WHERE phone='967775600002'"), 0)

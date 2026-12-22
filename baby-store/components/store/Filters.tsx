@@ -45,7 +45,6 @@ function FilterBody({ facets, categories, showCategories }: { facets: Facets; ca
     setMin(sp.get('min') || '')
     setMax(sp.get('max') || '')
   }, [sp])
-  const tags = list('t')
   const sizes = list('size')
   const colors = list('color')
 
@@ -65,22 +64,6 @@ function FilterBody({ facets, categories, showCategories }: { facets: Facets; ca
           </div>
         </details>
       )}
-      {facets.tagGroups
-        .filter((g) => !hidden.has(`tag:${g.slug}`))
-        .map((g) => (
-          <details className="filter-group" open key={g.id}>
-            <summary>
-              {g.name} <ChevronDown size={18} />
-            </summary>
-            <div className="filter-opts">
-              {g.tags.map((t) => (
-                <button type="button" key={t.id} className="chip" aria-pressed={tags.includes(t.slug)} onClick={() => toggle('t', t.slug)}>
-                  {t.name} <span className="count num">{t.count}</span>
-                </button>
-              ))}
-            </div>
-          </details>
-        ))}
       {!hidden.has('size') && facets.sizes.length > 0 && (
         <details className="filter-group" open>
           <summary>
@@ -154,11 +137,9 @@ function FilterBody({ facets, categories, showCategories }: { facets: Facets; ca
 export function ActiveFilters({ facets }: { facets: Facets }) {
   const { sp, toggle, set, push } = useParamsState()
   const { money } = useStore()
-  const tagName = new Map(facets.tagGroups.flatMap((g) => g.tags.map((t) => [t.slug, t.name] as const)))
   const chips: { label: string; remove: () => void }[] = []
   const q = sp.get('q')
   if (q) chips.push({ label: `بحث: ${q}`, remove: () => set('q', null) })
-  for (const t of (sp.get('t') || '').split(',').filter(Boolean)) chips.push({ label: tagName.get(t) || t, remove: () => toggle('t', t) })
   for (const s of (sp.get('size') || '').split(',').filter(Boolean)) chips.push({ label: `الحجم: ${s}`, remove: () => toggle('size', s) })
   for (const c of (sp.get('color') || '').split(',').filter(Boolean)) chips.push({ label: `اللون: ${c}`, remove: () => toggle('color', c) })
   const min = sp.get('min')
@@ -174,7 +155,7 @@ export function ActiveFilters({ facets }: { facets: Facets }) {
     })
   if (sp.get('stock') === '1') chips.push({ label: 'المتوفر فقط', remove: () => set('stock', null) })
   if (sp.get('sale') === '1') chips.push({ label: 'العروض فقط', remove: () => set('sale', null) })
-  if (sp.get('type') === 'bundle') chips.push({ label: 'الباقات فقط', remove: () => set('type', null) })
+  if (sp.get('type') === 'bundle') chips.push({ label: 'المجموعات فقط', remove: () => set('type', null) })
   if (!chips.length) return null
   return (
     <div className="active-filters" aria-label="الفلاتر المستخدمة">

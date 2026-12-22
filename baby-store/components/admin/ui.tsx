@@ -231,6 +231,9 @@ export function MoneyInput({ value, onChange, id, placeholder, allowEmpty }: { v
 }
 
 export function NumInput({ value, onChange, min = 0, max, id, allowEmpty, placeholder }: { value: number | null | undefined; onChange: (n: number | null) => void; min?: number; max?: number; id?: string; allowEmpty?: boolean; placeholder?: string }) {
+  // ما يُكتب يبقى كما هو أثناء الكتابة، ويُضبط على الحدود عند مغادرة الحقل
+  const [draft, setDraft] = useState<string | null>(null)
+  const clamp = (n: number) => (max != null ? Math.min(max, Math.max(min, n)) : Math.max(min, n))
   return (
     <input
       id={id}
@@ -241,12 +244,15 @@ export function NumInput({ value, onChange, min = 0, max, id, allowEmpty, placeh
       min={min}
       max={max}
       placeholder={placeholder}
-      value={value ?? ''}
+      value={draft ?? value ?? ''}
       onChange={(e) => {
-        if (e.target.value === '') return onChange(allowEmpty ? null : min)
-        const n = Math.floor(Number(e.target.value))
-        if (!Number.isNaN(n)) onChange(max != null ? Math.min(max, Math.max(min, n)) : Math.max(min, n))
+        const raw = e.target.value
+        setDraft(raw)
+        const n = Math.floor(Number(raw))
+        if (raw === '') onChange(allowEmpty ? null : min)
+        else if (!Number.isNaN(n)) onChange(clamp(n))
       }}
+      onBlur={() => setDraft(null)}
     />
   )
 }
@@ -545,7 +551,7 @@ export function ProductPicker({ onPick, onClose, componentsOnly, title = 'اخت
             <span className="a-grow">
               <b style={{ display: 'block' }}>{p.name}</b>
               <span className="small muted">
-                <bdi>{p.sku}</bdi> · {p.type === 'variable' ? `${p.variants.length} خيارات` : p.type === 'bundle' ? 'باقة' : 'بسيط'}
+                <bdi>{p.sku}</bdi> · {p.type === 'variable' ? `${p.variants.length} خيارات` : p.type === 'bundle' ? 'مجموعة' : 'بسيط'}
               </span>
             </span>
           </button>
@@ -557,8 +563,14 @@ export function ProductPicker({ onPick, onClose, componentsOnly, title = 'اخت
 }
 
 export function Tabs({ tabs, active, onChange }: { tabs: { key: string; label: ReactNode }[]; active: string; onChange: (k: string) => void }) {
+  // على الجوال قد يكون التبويب المفتوح خارج الشاشة
+  const bar = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // بأقواس: المتصفحات الحديثة تعيد Promise من scrollIntoView، وReact يعدّ القيمة المعادة دالة تنظيف
+    bar.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [active])
   return (
-    <div className="a-tabs" role="tablist">
+    <div className="a-tabs" role="tablist" ref={bar}>
       {tabs.map((t) => (
         <button key={t.key} type="button" role="tab" aria-selected={active === t.key} onClick={() => onChange(t.key)}>
           {t.label}
