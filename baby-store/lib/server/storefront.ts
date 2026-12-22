@@ -51,6 +51,8 @@ export const getStoreContext = cache(async (): Promise<StoreContext> => {
       decorations: a.theme.decorations,
       siteUrl: origin,
       freeShipping: { enabled: shipping.freeShippingEnabled, threshold: shipping.freeShippingThreshold },
+      stockAlerts: (await getSetting('followup')).alertsEnabled,
+      defaultPhoneCode: store.defaultPhoneCode,
     },
   }
 })

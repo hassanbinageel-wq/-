@@ -10,6 +10,7 @@ export type QuoteOpts = {
   city?: string | null
   isGift?: boolean
   giftWrapId?: number | null
+  usePoints?: boolean
 }
 
 export type QuoteResponse = { quote: Quote; suggestions: import('@/lib/shared/types').ProductCard[] }
@@ -26,6 +27,7 @@ export async function fetchQuote(lines: CartLineSnapshot[], opts: QuoteOpts, wit
       city: opts.city || null,
       isGift: !!opts.isGift,
       giftWrapId: opts.giftWrapId || null,
+      usePoints: !!opts.usePoints,
       suggestions: withSuggestions,
     }),
   })

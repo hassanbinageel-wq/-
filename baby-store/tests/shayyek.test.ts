@@ -3,6 +3,7 @@ import { test, before, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 
 process.env.PGLITE_DIR = 'memory://'
+process.env.SITE_URL = 'https://zuhr.test'
 delete process.env.SHAYYEK_API_KEY
 
 type M = {
@@ -191,4 +192,94 @@ test('الإرسال المتزامن لا يكرر الحدث، والسجل 20
   reply = () => new Response('{"error":{"code":"x","message":"مفتاح خاطئ"}}', { status: 401 })
   assert.deepEqual(await m.sh.sendTest(), { ok: false, status: 401, result: 'مفتاح خاطئ' })
   assert.ok(!('payload' in log[0]))
+})
+
+// ===== المنتجات =====
+const events = () => calls.filter((c) => c.body.product).map((c) => c.body)
+
+test('المنتجات: تُرسل مرة واحدة، ثم ما تغيّر فقط، ثم الإخفاء والحذف', async () => {
+  const a = { id: 1, name: 'المالك' }
+  await m.sh.saveKey(KEY)
+  const draft = await m.products.saveProduct({ type: 'simple', name: 'مسودة', status: 'draft', price: 1000, trackStock: true, stock: 5 }, a)
+  const id = await m.products.saveProduct({ type: 'simple', name: 'عطر العود', status: 'published', price: 12050, trackStock: true, stock: 3 }, a)
+  await m.sh.deliverQuietly()
+  const first = events().find((e) => e.product.id === String(id))!
+  assert.equal(first.event, 'product.created')
+  assert.match(first.event_id, /^[0-9a-f-]{36}$/)
+  assert.deepEqual(first.product, {
+    id: String(id), name: 'عطر العود', url: `https://zuhr.test/product/${encodeURIComponent('عطر-العود')}`, image_url: null, price: 120.5, currency: 'SAR', quantity: 3, in_stock: true, status: 'active',
+  })
+  assert.ok(!events().some((e) => e.product.id === String(draft)), 'المسودة لا تُرسل')
+  assert.ok((await m.sh.productSync()).synced >= 2)
+  assert.equal((await m.sh.recentDeliveries()).length, 0, 'المنتجات لا تزاحم سجل الطلبات')
+
+  calls = []
+  await m.sh.deliverQuietly()
+  assert.equal(calls.length, 0, 'لا تغيير فلا إرسال')
+
+  await m.inv.setStock({ productId: id, variantId: null, value: 0, reason: 'manual', actor: a })
+  await m.sh.deliverQuietly()
+  assert.deepEqual(events().map((e) => [e.event, e.product.id, e.product.quantity, e.product.in_stock]), [['product.updated', String(id), 0, false]])
+
+  calls = []
+  await m.products.bulkUpdateProducts([id], { status: 'draft' })
+  await m.sh.deliverQuietly()
+  assert.deepEqual(events().map((e) => e.product), [{ id: String(id), in_stock: false, status: 'hidden' }])
+
+  calls = []
+  await d().prepare('DELETE FROM products WHERE id=?').run(id)
+  await m.sh.deliverQuietly()
+  assert.deepEqual(events().map((e) => [e.event, e.product.id]), [['product.deleted', String(id)]])
+  calls = []
+  await m.sh.deliverQuietly()
+  assert.equal(calls.length, 0)
+})
+
+test('طلب جديد يرسل كمية المنتج الجديدة، والطلب قبل المنتج', async () => {
+  await m.sh.deliverQuietly()
+  calls = []
+  await order()
+  await m.sh.deliverQuietly()
+  assert.deepEqual(calls.map((c) => c.body.event), ['order.created', 'product.updated'])
+  assert.match(calls[0].body.order.number, /^\d{5,}$/, 'رقم الطلب أرقام فقط')
+})
+
+test('تعذر الإرسال: أحدث حالة للمنتج فقط تنتظر، وبعد الفشل النهائي يُعاد إرساله', async () => {
+  const a = { id: 1, name: 'المالك' }
+  await m.sh.deliverQuietly()
+  reply = () => new Response('x', { status: 500 })
+  const set = (value: number) => m.inv.setStock({ productId, variantId: null, value, reason: 'manual', actor: a })
+  await set(50); await m.sh.syncProducts()
+  await set(51); await m.sh.syncProducts()
+  assert.equal((await rows()).filter((r) => r.status === 'pending').length, 1)
+  await m.sh.deliverDue()
+  await set(52); await m.sh.deliverQuietly()
+  assert.equal((await m.sh.productSync()).pending, 1)
+  assert.equal((await m.sh.productSync()).problem!.http_status, 500)
+  await d().prepare("UPDATE webhook_deliveries SET first_attempt_at=datetime('now','-24 hours'), next_attempt_at=datetime('now','-1 minutes') WHERE status='pending' AND attempts>0").run()
+  await m.sh.deliverDue()
+  reply = () => new Response('{}', { status: 200 })
+  calls = []
+  await d().prepare("UPDATE webhook_deliveries SET next_attempt_at=datetime('now','-1 minutes') WHERE status='pending'").run()
+  await m.sh.deliverQuietly()
+  assert.equal(events().at(-1)!.product.quantity, 52)
+  assert.equal((await m.sh.productSync()).pending, 0)
+})
+
+test('إيقاف الربط ينسى المنتجات، وإعادة الإرسال تحتاج مفتاحاً', async () => {
+  await m.sh.removeKey()
+  await assert.rejects(() => m.sh.resendProducts(), (e: Error) => /المفتاح/.test(e.message))
+  assert.equal(await m.sh.syncProducts(), 0)
+  await m.sh.saveKey(KEY)
+  const n = await m.sh.syncProducts()
+  assert.ok(n > 0)
+  assert.equal(await m.sh.resendProducts(), n)
+})
+
+test('رمز رابط الحملة: ساري أو منتهٍ أو غير موجود', async () => {
+  const { couponState } = await import('../lib/server/pricing')
+  await d().prepare("INSERT INTO coupons(code,type,value,ends_at) VALUES('REEL18','percent',1000,NULL),('OLD1','percent',1000,'2020-01-01 00:00:00')").run()
+  assert.equal((await couponState('reel18')).problem, null)
+  assert.match((await couponState('OLD1')).problem!, /انتهت/)
+  assert.match((await couponState('NOPE')).problem!, /غير صحيح/)
 })

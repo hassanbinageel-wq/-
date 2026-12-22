@@ -62,3 +62,15 @@ export function waLink(intlNumber: string, text?: string): string {
   const n = digitsOnly(intlNumber)
   return `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ''}`
 }
+
+export const PHONE_CODES: [string, string][] = [
+  ['967', 'اليمن'], ['966', 'السعودية'], ['971', 'الإمارات'], ['968', 'عُمان'], ['974', 'قطر'], ['965', 'الكويت'], ['973', 'البحرين'],
+  ['20', 'مصر'], ['962', 'الأردن'], ['964', 'العراق'], ['249', 'السودان'], ['90', 'تركيا'], ['60', 'ماليزيا'], ['44', 'بريطانيا'], ['1', 'أمريكا/كندا'],
+]
+
+/** يفصل الرقم الدولي المحفوظ إلى مفتاح دولة ورقم محلي */
+export function splitIntl(intl: string): { code: string; local: string } {
+  const codes = PHONE_CODES.map(([c]) => c).sort((a, b) => b.length - a.length)
+  const code = codes.find((c) => intl.startsWith(c)) || ''
+  return { code, local: code ? intl.slice(code.length) : intl }
+}

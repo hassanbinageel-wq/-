@@ -2,6 +2,7 @@ import { requirePage } from '@/lib/server/auth'
 import { getSetting } from '@/lib/server/settings'
 import { getPublishedAppearance } from '@/lib/server/appearance'
 import { db } from '@/lib/server/db'
+import { followupCount } from '@/lib/server/followup'
 import { sweep } from '@/lib/server/storefront'
 import { AdminProvider } from '@/components/admin/ui'
 import { AdminShell } from '@/components/admin/Shell'
@@ -11,6 +12,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   await sweep()
   const counts = {
     pending: (await db().prepare("SELECT COUNT(*) n FROM orders WHERE status='pending'").get() as { n: number }).n,
+    followup: await followupCount(),
     review: (await db().prepare("SELECT COUNT(*) n FROM orders WHERE payment_status='under_review' AND status<>'cancelled'").get() as { n: number }).n,
   }
   return (

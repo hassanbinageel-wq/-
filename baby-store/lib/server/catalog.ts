@@ -141,6 +141,8 @@ async function productImages(productIds: number[]): Promise<Map<number, ImageRef
 export type IndexedProduct = {
   row: ProductRow
   card: ProductCard
+  /** الكمية المتاحة للبيع (UNLIMITED إن لم يُتابَع المخزون) */
+  availableQty: number
   categoryId: number | null
   tagIds: number[]
   sizes: string[]
@@ -257,6 +259,7 @@ export async function buildIndex(): Promise<IndexCache> {
     const item: IndexedProduct = {
       row: r,
       card,
+      availableQty: available,
       categoryId: r.category_id,
       tagIds: tagMap.get(r.id) || [],
       sizes,

@@ -1,5 +1,5 @@
 import { setDeletePassword } from '../deletion'
-import { removeKey, saveKey, sendTest } from '../shayyek'
+import { removeKey, resendProducts, saveKey, sendTest } from '../shayyek'
 import { z } from 'zod'
 import { json, readJson } from '../api'
 import { ApiError } from '../errors'
@@ -133,7 +133,7 @@ const SETTING_SCHEMAS = {
     address: s(300),
     workingHours: s(160),
     mapUrl: href,
-    orderPrefix: z.string().regex(/^[A-Za-z0-9]{1,8}$/, 'بادئة الطلب حروف إنجليزية وأرقام فقط'),
+    orderPrefix: z.string().regex(/^[A-Za-z0-9]{0,8}$/, 'بادئة الطلب حروف إنجليزية وأرقام فقط'),
     skuPrefix: z.string().regex(/^[A-Za-z0-9]{1,8}$/, 'بادئة رقم المنتج حروف إنجليزية وأرقام فقط'),
     defaultCountry: s(60),
     defaultPhoneCode: z.string().regex(/^\d{1,4}$/),
@@ -159,6 +159,20 @@ const SETTING_SCHEMAS = {
     recipientEnabled: z.boolean(),
     hidePricesEnabled: z.boolean(),
   }),
+  spendGift: z
+    .object({ enabled: z.boolean(), threshold: z.number().int().min(0).max(1e9), productId: z.number().int().positive().nullable(), name: z.string().trim().max(80) })
+    .refine((v) => !v.enabled || v.threshold > 0, 'اكتب المبلغ الذي تُمنح عنده الهدية')
+    .refine((v) => !v.enabled || v.productId || v.name, 'اختر منتج الهدية أو اكتب اسمها'),
+  loyalty: z
+    .object({
+      enabled: z.boolean(),
+      earnRate: z.number().int().min(1).max(100),
+      redeemPoints: z.number().int().min(1).max(100000),
+      redeemValue: z.number().int().min(1).max(1e8),
+      maxPercent: z.number().int().min(1).max(100),
+    })
+    .refine((v) => (v.earnRate * v.redeemValue) / v.redeemPoints <= 50, 'هذه القيم تعيد للعميل أكثر من نصف ما دفعه. ارفع عدد النقاط أو قلل قيمتها'),
+  followup: z.object({ alertsEnabled: z.boolean(), alertMessage: s(1500).min(1, 'اكتب نص الرسالة'), cartsEnabled: z.boolean(), cartDelayMinutes: z.number().int().min(15).max(4320), cartMessage: s(1500).min(1, 'اكتب نص الرسالة') }),
   personalization: z.object({ enabled: z.boolean() }),
   inventory: z.object({ lowStockThreshold: z.number().int().min(0).max(1000), showLowStockToCustomers: z.boolean() }),
   maintenance: z.object({ enabled: z.boolean(), title: s(120), message: s(600) }),
@@ -339,6 +353,16 @@ export const SETTINGS_ROUTES: Route[] = [
       const sent = await sendTest()
       await audit(user, 'shayyek_test', 'settings', null, { status: sent.status }, ip)
       return json({ ok: true, sent })
+    },
+  },
+  {
+    method: 'POST',
+    path: 'shayyek/products',
+    perm: 'owner',
+    handler: async ({ user, ip }) => {
+      const count = await resendProducts()
+      await audit(user, 'shayyek_products', 'settings', null, { count }, ip)
+      return json({ ok: true, count })
     },
   },
   // ===== الإشعارات =====

@@ -4,12 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { AlertCircle, LogOut } from 'lucide-react'
 import { useStore } from './StoreProvider'
-import { formatIntl } from '@/lib/shared/phone'
-
-const CODES: [string, string][] = [
-  ['967', 'اليمن'], ['966', 'السعودية'], ['971', 'الإمارات'], ['968', 'عُمان'], ['974', 'قطر'], ['965', 'الكويت'], ['973', 'البحرين'],
-  ['20', 'مصر'], ['962', 'الأردن'], ['964', 'العراق'], ['249', 'السودان'], ['90', 'تركيا'], ['60', 'ماليزيا'], ['44', 'بريطانيا'], ['1', 'أمريكا/كندا'],
-]
+import { formatIntl, PHONE_CODES } from '@/lib/shared/phone'
 
 async function post(path: string, body: unknown) {
   const r = await fetch(`/api/account/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -82,7 +77,7 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
           <label htmlFor="acc-phone">رقم واتساب</label>
           <div className="phone-input">
             <select className="select" aria-label="مفتاح الدولة" value={phoneCode} onChange={(e) => setPhoneCode(e.target.value)}>
-              {CODES.map(([c, n]) => (
+              {PHONE_CODES.map(([c, n]) => (
                 <option key={c} value={c}>
                   +{c} {n}
                 </option>

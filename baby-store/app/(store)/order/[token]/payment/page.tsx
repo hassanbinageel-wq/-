@@ -100,13 +100,14 @@ export default async function PaymentPage({ params }: { params: Promise<{ token:
               {i.components.length > 0 && <span className="muted" style={{ display: 'block' }}>{i.components.map((c) => `${c.name}${c.options.length ? ` (${c.options.map((x) => x.value).join('/')})` : ''}`).join('، ')}</span>}
               {i.personalization && <span className="muted" style={{ display: 'block' }}>{i.personalization}</span>}
             </span>
-            <b className="small num">{formatMoney(i.lineTotal, cur)}</b>
+            <b className="small num">{i.isGift ? 'مجاناً' : formatMoney(i.lineTotal, cur)}</b>
           </div>
         ))}
         <dl className="summary" style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.4rem 1rem', marginTop: '0.8rem' }}>
           <dt className="muted">مجموع المنتجات</dt>
           <dd className="num" style={{ margin: 0 }}>{formatMoney(o.subtotal, cur)}</dd>
           {o.discount > 0 && (<><dt className="muted">الخصم</dt><dd className="num" style={{ margin: 0 }}>-{formatMoney(o.discount, cur)}</dd></>)}
+          {o.points_discount > 0 && (<><dt className="muted">خصم النقاط</dt><dd className="num" style={{ margin: 0 }}>-{formatMoney(o.points_discount, cur)}</dd></>)}
           {o.wrap_fee > 0 && (<><dt className="muted">التغليف</dt><dd className="num" style={{ margin: 0 }}>{formatMoney(o.wrap_fee, cur)}</dd></>)}
           {o.personalization_fee > 0 && (<><dt className="muted">التخصيص</dt><dd className="num" style={{ margin: 0 }}>{formatMoney(o.personalization_fee, cur)}</dd></>)}
           {o.fulfillment === 'delivery' && (<><dt className="muted">الشحن</dt><dd className="num" style={{ margin: 0 }}>{o.shipping_fee ? formatMoney(o.shipping_fee, cur) : 'مجاني'}</dd></>)}

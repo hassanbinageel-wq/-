@@ -1,5 +1,7 @@
 import { db, tx } from './db'
 import { ApiError } from './errors'
+import { forgetPhone } from './followup'
+import { releaseOrderPoints } from './loyalty'
 import { releaseLines, type Actor } from './inventory'
 import { queueOrderEvent } from './shayyek'
 import { hashPassword, rateLimit, verifyPassword } from './security'
@@ -52,6 +54,7 @@ export async function deleteOrders(ids: number[], actor: Actor): Promise<Deleted
       await queueOrderEvent('order.deleted', id)
       // ما لم يخرج من المتجر تعود كميته للمخزون، أما المشحون والمكتمل فقد سُلّم
       if (['pending', 'confirmed', 'preparing'].includes(o.status)) await releaseLines(id, 'order_delete', actor)
+      await releaseOrderPoints(id)
       await d.prepare("UPDATE stock_movements SET order_id=NULL, note=CONCAT_WS(' — ', NULLIF(note,''), ?::text) WHERE order_id=?").run(`الطلب ${o.number} (محذوف)`, id)
       await d.prepare('DELETE FROM notifications WHERE link=?').run(`/admin/orders/${id}`)
       const files = await d.prepare('SELECT media_id FROM order_attachments WHERE order_id=?').all<{ media_id: number }>(id)
@@ -77,6 +80,7 @@ export async function deleteCustomers(ids: number[], withOrders: boolean, actor:
       if (withOrders) orders.push(...(await deleteOrders((await d.prepare('SELECT id FROM orders WHERE customer_id=?').all<{ id: number }>(id)).map((o) => o.id), actor)))
       else await d.prepare('UPDATE orders SET customer_id=NULL WHERE customer_id=?').run(id)
       await d.prepare('DELETE FROM customer_accounts WHERE phone=?').run(c.phone)
+      await forgetPhone(c.phone)
       await d.prepare('DELETE FROM customers WHERE id=?').run(id)
       done.push(id)
     }

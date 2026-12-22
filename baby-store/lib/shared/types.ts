@@ -50,6 +50,33 @@ export type GiftSettings = {
   hidePricesEnabled: boolean
 }
 
+/** هدية تُضاف تلقائياً عند بلوغ مبلغ */
+export type SpendGiftSettings = {
+  enabled: boolean
+  threshold: number // هللة
+  /** منتج من المتجر (يُخصم من مخزونه)، أو اسم فقط */
+  productId: number | null
+  name: string
+}
+
+export type LoyaltySettings = {
+  enabled: boolean
+  /** نقاط لكل وحدة عملة واحدة */
+  earnRate: number
+  redeemPoints: number
+  redeemValue: number // هللة لكل redeemPoints
+  /** أقصى نسبة تُدفع بالنقاط من قيمة المنتجات */
+  maxPercent: number
+}
+
+export type FollowupSettings = {
+  alertsEnabled: boolean
+  alertMessage: string
+  cartsEnabled: boolean
+  cartDelayMinutes: number
+  cartMessage: string
+}
+
 export type PersonalizationSettings = {
   enabled: boolean
 }
@@ -78,6 +105,9 @@ export type AllSettings = {
   checkout: CheckoutSettings
   shipping: ShippingSettings
   gifts: GiftSettings
+  spendGift: SpendGiftSettings
+  loyalty: LoyaltySettings
+  followup: FollowupSettings
   personalization: PersonalizationSettings
   inventory: InventorySettings
   maintenance: MaintenanceSettings
@@ -337,6 +367,19 @@ export type Quote = {
     freeRemaining: number | null
     freeAppliesToZone: boolean | null
   }
+  /** هدية المشتريات، أو null إن كانت متوقفة أو نفدت */
+  spendGift: { name: string; image: string | null; threshold: number; remaining: number; earned: boolean } | null
+  points: {
+    loggedIn: boolean
+    balance: number
+    /** أكبر ما يمكن استبداله في هذه السلة */
+    available: { points: number; discount: number }
+    used: number
+    discount: number
+    /** ما سيكسبه هذا الطلب */
+    earn: number
+    redeemPoints: number
+  } | null
   total: number
   errors: string[]
   hasBlockingErrors: boolean

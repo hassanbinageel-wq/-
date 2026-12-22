@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { api, useAction, confirmAction } from './ui'
+import { api, useAction, confirmAction, Field, NumInput } from './ui'
+import { POINTS_LABELS } from '@/lib/shared/constants'
 
 export function CustomerNotes({ id, notes }: { id: number; notes: string }) {
   const [v, setV] = useState(notes)
@@ -47,6 +48,60 @@ export function CustomerAccountBox({ account }: { account: { id: number; created
       >
         تعيين كلمة مرور جديدة
       </button>
+    </div>
+  )
+}
+
+export function CustomerPoints({ accountId, balance, history, editable }: {
+  accountId: number
+  balance: number
+  history: { id: number; points: number; kind: keyof typeof POINTS_LABELS; order_number: string | null; note: string | null; at: string }[]
+  editable: boolean
+}) {
+  const [n, setN] = useState<number | null>(null)
+  const [note, setNote] = useState('')
+  const { run, busy } = useAction()
+  const send = (points: number) =>
+    run(() => api('POST', `customer-accounts/${accountId}/points`, { points, note }).then(() => {
+      setN(null)
+      setNote('')
+    }), points > 0 ? 'أُضيفت النقاط' : 'خُصمت النقاط')
+  return (
+    <div className="a-card a-form">
+      <h2 style={{ margin: 0 }}>
+        النقاط: <span className="num">{balance}</span>
+      </h2>
+      {history.length > 0 && (
+        <ul className="small" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
+          {history.map((h) => (
+            <li key={h.id} style={{ display: 'flex', gap: 10, justifyContent: 'space-between' }}>
+              <span>
+                {POINTS_LABELS[h.kind]}{h.order_number && <bdi> {h.order_number}</bdi>}
+                {h.note && `: ${h.note}`} <span className="muted" style={{ display: 'block' }}>{h.at}</span>
+              </span>
+              <b className="num" dir="ltr">{h.points > 0 ? `+${h.points}` : h.points}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+      {editable && (
+        <>
+          <Field label="عدد النقاط">
+            <NumInput value={n} min={1} allowEmpty onChange={setN} />
+          </Field>
+          <Field label="السبب (اختياري)">
+            <input className="a-input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+          <div className="a-row">
+            <button type="button" className="a-btn a-btn--soft" disabled={busy || !n} onClick={() => send(n!)}>
+              إضافة
+            </button>
+            <button type="button" className="a-btn a-btn--ghost" disabled={busy || !n} onClick={() => send(-n!)}>
+              خصم
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }

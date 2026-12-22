@@ -3,6 +3,7 @@ import { releaseExpiredReservations } from './inventory'
 import { cleanupRateLimits } from './security'
 import { cleanupVisits } from './visits'
 import { cleanupDeliveries, deliverQuietly } from './shayyek'
+import { sweepFollowupQuietly } from './followup'
 import { autoBackupIfDue } from './backup'
 
 /**
@@ -23,6 +24,7 @@ export async function runMaintenance(): Promise<{ ran: boolean }> {
     await cleanupRateLimits()
     await cleanupVisits()
     await cleanupDeliveries()
+    await sweepFollowupQuietly()
     await deliverQuietly()
     await autoBackupIfDue()
   } catch (e) {

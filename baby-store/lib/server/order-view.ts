@@ -34,6 +34,7 @@ export async function publicItems(o: OrderRow) {
     qty: i.qty,
     unitPrice: i.unit_price,
     lineTotal: i.line_total,
+    isGift: i.product_type === 'gift',
     options: parseJson<{ name: string; value: string }[]>(i.options, []),
     components: parseJson<{ name: string; qty: number; options: { name: string; value: string }[] }[]>(i.components, []),
     personalization: i.personalization_text ? `${i.personalization_label || 'تخصيص'}: «${i.personalization_text}»` : null,

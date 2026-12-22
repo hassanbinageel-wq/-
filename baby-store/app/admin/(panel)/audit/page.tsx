@@ -16,7 +16,8 @@ const ACTIONS: Record<string, string> = {
   appearance_restore: 'استعادة نسخة مظهر', user_create: 'إنشاء مستخدم', user_update: 'تعديل مستخدم', user_password_reset: 'إعادة تعيين كلمة مرور', password_change: 'تغيير كلمة المرور',
   backup_create: 'نسخة احتياطية', backup_restore: 'استعادة نسخة احتياطية', backup_download: 'تنزيل نسخة احتياطية', demo_delete: 'حذف البيانات التجريبية',
   order_delete: 'حذف طلب', customer_delete: 'حذف عميل', delete_password_set: 'تعيين كلمة سر الحذف',
-  shayyek_key_set: 'حفظ مفتاح شيّك', shayyek_key_remove: 'إيقاف ربط شيّك', shayyek_test: 'اختبار ربط شيّك',
+  points_adjust: 'تعديل نقاط عميل', followup_delete: 'حذف من قائمة المتابعة',
+  shayyek_key_set: 'حفظ مفتاح شيّك', shayyek_key_remove: 'إيقاف ربط شيّك', shayyek_test: 'اختبار ربط شيّك', shayyek_products: 'إرسال المنتجات إلى شيّك',
 }
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {

@@ -1,11 +1,13 @@
 import { db, nowSql, nextCounter, parseJson, tx } from './db'
-import { computeQuote, publicQuote, type QuoteResult } from './pricing'
+import { computeQuote, publicQuote, GIFT_LINE, type QuoteResult } from './pricing'
 import { deductLines, releaseLines, restockItem, releaseExpiredReservations, StockError, type Actor } from './inventory'
 import { getSetting, storeWhatsapp, siteUrl } from './settings'
 import { getPublishedAppearance } from './appearance'
 import { randomToken } from './security'
 import { queueOrderEvent } from './shayyek'
 import { ApiError } from './errors'
+import { redeemPoints, syncOrderPoints } from './loyalty'
+import { settleCarts } from './followup'
 import { validatePhone, formatIntl, maskName, maskPhone, waLink } from '../shared/phone'
 import { formatMoney, convertMoney } from '../shared/money'
 import { pickCurrency, orderCurrency, orderBaseCurrency } from './currency'
@@ -59,6 +61,9 @@ export type OrderRow = {
   display_round_to: number | null
   display_total: number | null
   account_id: number | null
+  points_used: number
+  points_discount: number
+  points_rate: number
   coupon_id: number | null
   coupon_code: string | null
   transfer_method_id: number | null
@@ -109,6 +114,7 @@ export type CreateOrderInput = {
   idempotencyKey: string
   lines: CartLineInput[]
   couponCode?: string | null
+  usePoints?: boolean
   expectedTotal: number
   fulfillment: 'delivery' | 'pickup'
   customer: {
@@ -199,7 +205,7 @@ async function validateCustomer(input: CreateOrderInput): Promise<{ errors: Fiel
   return { errors, phone: ph.ok ? ph.intl : '', recipientPhone }
 }
 
-export async function quoteForOrder(input: CreateOrderInput, phone?: string | null): Promise<QuoteResult> {
+export async function quoteForOrder(input: CreateOrderInput, phone?: string | null, accountId?: number | null): Promise<QuoteResult> {
   const gifts = await getSetting('gifts')
   const toRecipient = !!(input.gift?.isGift && gifts.giftOrderEnabled && gifts.recipientEnabled && input.gift.toRecipient)
   const loc = toRecipient ? input.gift?.recipient : input.customer
@@ -212,6 +218,8 @@ export async function quoteForOrder(input: CreateOrderInput, phone?: string | nu
     isGift: !!input.gift?.isGift && gifts.giftOrderEnabled,
     giftWrapId: input.gift?.wrapId ?? null,
     phone,
+    accountId,
+    usePoints: !!input.usePoints,
   })
 }
 
@@ -247,7 +255,9 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
       throw new ApiError(429, 'لديك طلبات سابقة بانتظار التحويل. أكمل تحويلها أو تواصل معنا عبر واتساب قبل إنشاء طلب جديد', 'PENDING_LIMIT')
     }
 
-    const quote = await quoteForOrder(input, v.phone)
+    // قفل الحساب حتى لا تُستبدل النقاط نفسها في طلبين متزامنين
+    if (ctx.accountId && input.usePoints) await d.prepare('SELECT id FROM customer_accounts WHERE id=? FOR UPDATE').get(ctx.accountId)
+    const quote = await quoteForOrder(input, v.phone, ctx.accountId)
     if (quote.coupon && !quote.coupon.valid) {
       throw new ApiError(409, quote.coupon.message, 'COUPON_INVALID', { quote: publicQuote(quote) })
     }
@@ -298,8 +308,10 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
       )
     }
 
-    const seq = await nextCounter('order', 1001)
-    const number = `${(store.orderPrefix || 'ORD').replace(/[^\w]/g, '')}-${seq}`
+    // أرقام فقط ما لم يضع المالك بادئة: رقم واحد في المتجر و«شيّك» وواتساب
+    const prefix = store.orderPrefix.replace(/[^\w]/g, '')
+    const seq = await nextCounter('order', 10001)
+    const number = prefix ? `${prefix}-${seq}` : String(seq)
     const token = randomToken(24)
     const hasStock = quote.stockNeeds.length > 0
     const expires = hasStock ? nowSql(new Date(Date.now() + checkout.reservationMinutes * 60000)) : null
@@ -396,12 +408,18 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
       }
     }
 
+    if (quote.giftItem) {
+      const g = quote.giftItem
+      const itemId = Number((await insItem.run(orderId, g.productId, null, 'gift', `هدية: ${g.name}`, g.sku, '[]', g.image, 0, null, 1, 0, null, null, 0, '[]')).lastInsertRowid)
+      for (const n of quote.stockNeeds.filter((s) => s.lineKey === GIFT_LINE)) await insLine.run(orderId, itemId, n.productId, n.variantId, n.sku, n.name, n.qty)
+    }
+
     try {
       if (hasStock) await deductLines(orderId, 'order_reserve', null)
     } catch (e) {
       if (e instanceof StockError) {
         throw new ApiError(409, 'نفدت كمية بعض المنتجات أثناء إنشاء الطلب. راجع السلة', 'OUT_OF_STOCK', {
-          quote: publicQuote(await quoteForOrder(input, v.phone)),
+          quote: publicQuote(await quoteForOrder(input, v.phone, ctx.accountId)),
         })
       }
       throw e
@@ -420,6 +438,10 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
         .run(shown.id!, shown.label || shown.code, shown.symbol, shown.decimals, shown.rate, shown.roundTo || 1, convertMoney(quote.total, shown), orderId)
     }
     if (ctx.accountId) await d.prepare('UPDATE orders SET account_id=? WHERE id=?').run(ctx.accountId, orderId)
+    // نسبة الكسب تُثبت مع الطلب فلا يغيّرها تعديل الإعدادات لاحقاً
+    if (quote.points) await d.prepare('UPDATE orders SET points_rate=?, points_used=?, points_discount=? WHERE id=?').run(quote.pointsRate, quote.points.used, quote.points.discount, orderId)
+    if (ctx.accountId && quote.points?.used) await redeemPoints(ctx.accountId, orderId, number, quote.points.used)
+    await settleCarts(v.phone, orderId, number)
     await queueOrderEvent('order.created', orderId)
     return { id: orderId, number, token, existing: false }
   })
@@ -482,6 +504,7 @@ export function updateOrderStatus(orderId: number, to: OrderStatus, actor: Actor
       completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE id=?`,
     ).run(to, now, to, now, to, now, o.id)
     await addEvent(o.id, 'status', `تم تحديث حالة الطلب إلى: ${ORDER_STATUS_LABELS[to]}`, actor, true, { from: o.status, to })
+    await syncOrderPoints(o.id)
     await queueOrderEvent('order.updated', o.id)
     if (note) await addEvent(o.id, 'note', note, actor, false)
     return (await getOrder(o.id))!
@@ -497,6 +520,7 @@ async function cancelOrderTx(o: OrderRow, actor: Actor, reason: string) {
     "UPDATE orders SET status='cancelled', stock_state=CASE WHEN stock_state='none' THEN 'none' ELSE 'released' END, reservation_expires_at=NULL, cancelled_at=?, cancel_reason=?, updated_at=? WHERE id=?",
   ).run(now, reason || null, now, o.id)
   await addEvent(o.id, 'status', `تم إلغاء الطلب${reason ? `: ${reason}` : ''}`, actor, true, { from: o.status, to: 'cancelled', restoredLines: released })
+  await syncOrderPoints(o.id)
   await queueOrderEvent('order.updated', o.id)
   return (await getOrder(o.id))!
 }
@@ -533,6 +557,7 @@ async function updatePaymentStatusTx(orderId: number, to: PaymentStatus, actor: 
     await d.prepare('UPDATE orders SET payment_status=?, updated_at=? WHERE id=?').run(to, now, o.id)
   }
   await addEvent(o.id, 'payment_status', `حالة الدفع: ${PAYMENT_STATUS_LABELS[to]}`, actor, true, { from: o.payment_status, to })
+  await syncOrderPoints(o.id)
   await queueOrderEvent('order.updated', o.id)
   if (note) await addEvent(o.id, 'note', note, actor, false)
   return (await getOrder(o.id))!
@@ -606,6 +631,7 @@ export function recordReturn(orderId: number, items: { orderItemId: number; qty:
       actor?.name ?? null,
     )
     await addEvent(orderId, 'return', `تسجيل مرتجع: ${saved.map((s) => `${s.name} × ${s.qty}`).join('، ')}${restock ? ' (أعيد للمخزون)' : ''}`, actor, false)
+    await syncOrderPoints(orderId)
     return saved
   })
 }
@@ -666,6 +692,7 @@ export async function buildOrderWhatsappMessage(o: OrderRow, items: OrderItemRow
       }
     }
     L.push(`الكمية: ${it.qty}`)
+    if (it.product_type === 'gift') return void L.push('السعر: مجاناً')
     L.push(`سعر الوحدة: ${m(it.unit_price)}`)
     L.push(`الإجمالي: ${m(it.line_total)}`)
     if (it.personalization_text) {
@@ -676,6 +703,7 @@ export async function buildOrderWhatsappMessage(o: OrderRow, items: OrderItemRow
   L.push('ملخص الحساب')
   L.push(`مجموع المنتجات: ${m(o.subtotal)}`)
   if (o.discount) L.push(`الخصم: -${m(o.discount)}${o.coupon_code ? ` (${ltr(o.coupon_code)})` : ''}`)
+  if (o.points_discount) L.push(`خصم النقاط: -${m(o.points_discount)} (${o.points_used} نقطة)`)
   if (o.wrap_fee || o.gift_wrap_name) L.push(`التغليف: ${o.gift_wrap_name ? `${o.gift_wrap_name} — ` : ''}${m(o.wrap_fee)}`)
   if (o.personalization_fee) L.push(`التخصيص: ${m(o.personalization_fee)}`)
   if (o.fulfillment === 'delivery') L.push(`الشحن: ${o.shipping_fee ? m(o.shipping_fee) : 'مجاني'}`)

@@ -3,13 +3,14 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, ChevronRight, Gift, Lock, MapPin, Store, Truck, Pencil } from 'lucide-react'
+import { AlertCircle, ChevronRight, Coins, Gift, Lock, MapPin, Store, Truck, Pencil } from 'lucide-react'
 import { K_FORM } from './checkout-storage'
 import { useStore } from './StoreProvider'
 import { useQuote } from './useQuote'
 import { CouponBox } from './CartView'
 import { FreeShippingBar } from './CartDrawer'
-import { validatePhone } from '@/lib/shared/phone'
+import { SpendGiftBar } from './SpendGift'
+import { PHONE_CODES, splitIntl, validatePhone } from '@/lib/shared/phone'
 import type { Quote } from '@/lib/shared/types'
 
 export type CheckoutProps = {
@@ -24,21 +25,11 @@ export type CheckoutProps = {
   wraps: { id: number; name: string; description: string | null; price: number; image: string | null }[]
   defaultCountry: string
   defaultPhoneCode: string
+  /** عرض خيار «ذكّروني على واتساب إذا لم أكمل الطلب» */
+  remind: boolean
   /** بيانات الحساب المسجل لتعبئة النموذج تلقائياً */
   account: { name: string; phone: string; country: string | null; city: string | null; area: string | null; address: string | null; landmark: string | null; mapUrl: string | null } | null
 }
-
-/** يفصل الرقم الدولي المحفوظ إلى مفتاح دولة ورقم محلي */
-export function splitIntl(intl: string): { code: string; local: string } {
-  const codes = PHONE_CODES.map(([c]) => c).sort((a, b) => b.length - a.length)
-  const code = codes.find((c) => intl.startsWith(c)) || ''
-  return { code, local: code ? intl.slice(code.length) : intl }
-}
-
-const PHONE_CODES: [string, string][] = [
-  ['967', 'اليمن'], ['966', 'السعودية'], ['971', 'الإمارات'], ['968', 'عُمان'], ['974', 'قطر'], ['965', 'الكويت'], ['973', 'البحرين'],
-  ['20', 'مصر'], ['962', 'الأردن'], ['964', 'العراق'], ['249', 'السودان'], ['90', 'تركيا'], ['60', 'ماليزيا'], ['44', 'بريطانيا'], ['1', 'أمريكا/كندا'],
-]
 
 type Form = {
   name: string; phoneCode: string; phone: string; fulfillment: 'delivery' | 'pickup'
@@ -46,17 +37,33 @@ type Form = {
   isGift: boolean; wrapId: number | null; giftMessage: string; hidePrices: boolean; toRecipient: boolean
   rName: string; rPhoneCode: string; rPhone: string; rCountry: string; rCity: string; rCityOther: string; rArea: string; rAddress: string
   remember: boolean
+  remind: boolean
 }
 
 const K_KEY = 'gh_checkout_key'
+const K_REF = 'zuhr_cart_ref'
 const K_ORDERS = 'gh_my_orders_v1'
 const OTHER = '__other__'
 
-function newKey() {
+function randomHex() {
   const a = new Uint8Array(16)
   crypto.getRandomValues(a)
-  return 'ck_' + Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('')
+  return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('')
 }
+const newKey = () => 'ck_' + randomHex()
+
+/** معرّف عشوائي للسلة المحفوظة للتذكير */
+function cartRef(create: boolean): string | null {
+  try {
+    let ref = localStorage.getItem(K_REF)
+    if (!ref && create) localStorage.setItem(K_REF, (ref = randomHex()))
+    return ref
+  } catch {
+    return null
+  }
+}
+
+const sendRemind = (body: unknown) => fetch('/api/cart/remind', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {})
 
 function Field({ id, label, error, hint, children, optional }: { id: string; label: string; error?: string; hint?: string; children: React.ReactNode; optional?: boolean }) {
   return (
@@ -85,7 +92,7 @@ export function CheckoutForm(props: CheckoutProps) {
     area: '', address: '', landmark: '', mapUrl: '', notes: '',
     isGift: false, wrapId: null, giftMessage: '', hidePrices: false, toRecipient: false,
     rName: '', rPhoneCode: props.defaultPhoneCode, rPhone: '', rCountry: '', rCity: '', rCityOther: '', rArea: '', rAddress: '',
-    remember: true,
+    remember: true, remind: false,
   }
   const [f, setF] = useState<Form>(initial)
   const [step, setStep] = useState<'info' | 'review'>('info')
@@ -98,13 +105,15 @@ export function CheckoutForm(props: CheckoutProps) {
   // إنشاء حساب مع الطلب (لا تُحفظ كلمة المرور في المتصفح)
   const [makeAccount, setMakeAccount] = useState(false)
   const [accountPassword, setAccountPassword] = useState('')
+  const [usePoints, setUsePoints] = useState(false)
   const honeypot = useRef<HTMLInputElement>(null)
 
   // استعادة البيانات أثناء التنقل (sessionStorage) أو من «تذكر بياناتي» (localStorage)
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(K_FORM) || localStorage.getItem(K_FORM)
-      if (raw) setF((x) => ({ ...x, ...JSON.parse(raw) }))
+      // من سبق أن طلب التذكير بهذه السلة يبقى خياره ظاهراً حتى يلغيه أو يكمل طلبه
+      setF((x) => ({ ...x, ...(raw ? JSON.parse(raw) : {}), remind: !!cartRef(false) }))
     } catch {}
     const a = props.account
     if (a) {
@@ -139,10 +148,33 @@ export function CheckoutForm(props: CheckoutProps) {
         const { giftMessage, notes, ...keep } = f
         void giftMessage
         void notes
-        localStorage.setItem(K_FORM, JSON.stringify({ ...keep, isGift: false, toRecipient: false }))
+        localStorage.setItem(K_FORM, JSON.stringify({ ...keep, isGift: false, toRecipient: false, remind: false }))
       } else localStorage.removeItem(K_FORM)
     } catch {}
   }, [f, loaded])
+
+  // السلة تُحفظ للتذكير بعد موافقة العميل فقط، وتُحذف فور إلغائها
+  const remindOn = props.remind && f.remind
+  useEffect(() => {
+    if (!loaded || !hydrated || submitting || !remindOn || !cart.length || !validatePhone(f.phoneCode, f.phone).ok) return
+    const t = setTimeout(() => {
+      const ref = cartRef(true)
+      if (!ref) return
+      const lines = cart.map(({ key, productId, variantId, qty, bundle, personalization }) => ({ key, productId, variantId, qty, bundle, personalization }))
+      sendRemind({ ref, phoneCode: f.phoneCode, phone: f.phone, name: f.name, lines, couponCode: coupon })
+    }, 1200)
+    return () => clearTimeout(t)
+  }, [loaded, hydrated, submitting, remindOn, f.phoneCode, f.phone, f.name, cart, coupon])
+
+  const setRemind = (on: boolean) => {
+    set('remind', on)
+    const ref = on ? null : cartRef(false)
+    if (!ref) return
+    try {
+      localStorage.removeItem(K_REF)
+    } catch {}
+    sendRemind({ ref, remove: true })
+  }
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
     setF((x) => ({ ...x, [k]: v }))
@@ -167,8 +199,9 @@ export function CheckoutForm(props: CheckoutProps) {
       city: f.fulfillment === 'delivery' ? locCity : null,
       isGift: giftOn,
       giftWrapId: giftOn && props.gifts.giftWrapEnabled ? f.wrapId : null,
+      usePoints,
     }),
-    [coupon, f.fulfillment, locCountry, locCity, giftOn, f.wrapId, props.gifts.giftWrapEnabled],
+    [usePoints, coupon, f.fulfillment, locCountry, locCity, giftOn, f.wrapId, props.gifts.giftWrapEnabled],
   )
   const { quote: liveQuote, loading } = useQuote(cart, quoteOpts, hydrated)
   const quote = serverQuote || liveQuote
@@ -258,6 +291,7 @@ export function CheckoutForm(props: CheckoutProps) {
       idempotencyKey: key,
       lines: cart.map(({ key: k, productId, variantId, qty, bundle, personalization }) => ({ key: k, productId, variantId, qty, bundle, personalization })),
       couponCode: coupon,
+      usePoints,
       expectedTotal: quote.total,
       fulfillment: f.fulfillment,
       customer: {
@@ -317,10 +351,11 @@ export function CheckoutForm(props: CheckoutProps) {
         const list = JSON.parse(localStorage.getItem(K_ORDERS) || '[]')
         localStorage.setItem(K_ORDERS, JSON.stringify([{ number: d.number, token: d.token, at: Date.now() }, ...list.filter((x: { token: string }) => x.token !== d.token)].slice(0, 10)))
         sessionStorage.removeItem(K_KEY)
+        localStorage.removeItem(K_REF)
         const { giftMessage, notes, ...rest } = f
         void giftMessage
         void notes
-        sessionStorage.setItem(K_FORM, JSON.stringify({ ...rest, isGift: false, toRecipient: false }))
+        sessionStorage.setItem(K_FORM, JSON.stringify({ ...rest, isGift: false, toRecipient: false, remind: false }))
       } catch {}
       clearCart()
       if (d.accountNote) sessionStorage.setItem('gh_account_note', d.accountNote)
@@ -376,7 +411,7 @@ export function CheckoutForm(props: CheckoutProps) {
     <aside className="summary">
       <div className="card stack">
         <h2 style={{ fontSize: '1.1rem', margin: 0 }}>ملخص الطلب</h2>
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+        <ul style={{ listStyle: 'none', margin: '0.8rem 0 0', padding: 0, display: 'grid', gap: 8 }}>
           {cart.map((l) => {
             const q = quote?.lines.find((x) => x.key === l.key)
             return (
@@ -398,6 +433,18 @@ export function CheckoutForm(props: CheckoutProps) {
         {config.freeShipping.enabled && f.fulfillment === 'delivery' && quote?.shipping.freeAppliesToZone !== false && (
           <FreeShippingBar remaining={quote?.shipping.freeRemaining ?? null} threshold={config.freeShipping.threshold} />
         )}
+        <SpendGiftBar gift={quote?.spendGift} />
+        {quote?.points && quote.points.available.points > 0 && (
+          <label className="check points-use">
+            <input type="checkbox" checked={usePoints} onChange={(e) => setUsePoints(e.target.checked)} disabled={submitting} />
+            <span>
+              <b>استخدم نقاطي</b>
+              <span className="small muted" style={{ display: 'block' }}>
+                خصم <span className="num">{money(quote.points.available.discount)}</span> مقابل <span className="num">{quote.points.available.points}</span> من <span className="num">{quote.points.balance}</span> نقطة
+              </span>
+            </span>
+          </label>
+        )}
         <dl aria-busy={loading}>
           <dt>مجموع المنتجات</dt>
           <dd className="num">{quote ? money(quote.subtotal) : '…'}</dd>
@@ -405,6 +452,12 @@ export function CheckoutForm(props: CheckoutProps) {
             <>
               <dt>الخصم {quote.coupon?.code && <bdi className="num">({quote.coupon.code})</bdi>}</dt>
               <dd className="num" style={{ color: 'var(--c-sale)' }}>-{money(quote.discount)}</dd>
+            </>
+          )}
+          {!!quote?.points?.discount && (
+            <>
+              <dt>خصم النقاط</dt>
+              <dd className="num" style={{ color: 'var(--c-sale)' }}>-{money(quote.points.discount)}</dd>
             </>
           )}
           {!!quote?.personalizationTotal && (
@@ -424,6 +477,14 @@ export function CheckoutForm(props: CheckoutProps) {
           <dt className="total">الإجمالي</dt>
           <dd className="total num">{quote ? money(quote.total) : '…'}</dd>
         </dl>
+        {!!quote?.points?.earn && (
+          <p className="small row" style={{ margin: 0, gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+            <Coins size={16} aria-hidden style={{ flex: 'none', marginTop: 3 }} />
+            <span>
+              {quote.points.loggedIn || makeAccount ? 'تكسب' : 'أنشئ حساباً مع الطلب وتكسب'} <b className="num">{quote.points.earn}</b> نقطة بعد استلام طلبك
+            </span>
+          </p>
+        )}
         {zone?.eta && f.fulfillment === 'delivery' && <p className="small muted" style={{ margin: 0 }}>مدة التوصيل التقريبية: {zone.eta}</p>}
         {quote?.prepDaysMax != null && quote.prepDaysMax > 0 && (
           <p className="small muted" style={{ margin: 0 }}>
@@ -506,6 +567,12 @@ export function CheckoutForm(props: CheckoutProps) {
                     </div>
                   </Field>
                 </div>
+                {props.remind && (
+                  <label className="check" style={{ marginTop: 12 }}>
+                    <input type="checkbox" checked={f.remind} onChange={(e) => setRemind(e.target.checked)} />
+                    <span className="small">ذكّروني على واتساب إذا لم أكمل الطلب</span>
+                  </label>
+                )}
               </div>
 
               {props.deliveryEnabled && props.pickupEnabled && (

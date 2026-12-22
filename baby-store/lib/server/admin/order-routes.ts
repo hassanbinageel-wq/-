@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { json, readJson, readFile } from '../api'
 import { ApiError } from '../errors'
-import { db, nowSql, parseJson } from '../db'
+import { db, nowSql, parseJson, tx } from '../db'
 import { audit } from '../auth'
 import { adminResetAccountPassword } from '../customer-auth'
 import { checkDeletePassword, deleteCustomers, deleteOrders } from '../deletion'
@@ -26,6 +26,8 @@ import { toCents } from '../../shared/money'
 import { formatDateTime } from '../../shared/dates'
 import { waLink } from '../../shared/phone'
 import { num, type Route } from './router'
+import { adjustPoints, syncOrderPoints } from '../loyalty'
+import { markContacted, removeFollowup, type FollowupKind } from '../followup'
 
 const actor = (u: { id: number; name: string }) => ({ id: u.id, name: u.name })
 
@@ -35,6 +37,11 @@ async function order(id: string) {
   const o = await getOrder(num(id))
   if (!o) throw new ApiError(404, 'الطلب غير موجود')
   return o
+}
+
+const followupKind = (k: string): FollowupKind => {
+  if (k !== 'alerts' && k !== 'carts') throw new ApiError(404, 'غير موجود')
+  return k
 }
 
 export const ORDER_ROUTES: Route[] = [
@@ -196,6 +203,7 @@ export const ORDER_ROUTES: Route[] = [
       if (amount > sum.net) throw new ApiError(400, 'مبلغ الاسترداد أكبر من صافي المبلغ المستلم')
       await db().prepare('INSERT INTO refunds(order_id,amount,method,reference,reason,created_by,created_by_name) VALUES(?,?,?,?,?,?,?)').run(o.id, amount, b.method || null, b.reference || null, b.reason || null, user.id, user.name)
       await addEvent(o.id, 'refund', `تسجيل استرداد بمبلغ ${amount / 100}${b.reason ? `: ${b.reason}` : ''}`, actor(user), false)
+      await syncOrderPoints(o.id)
       await audit(user, 'refund', 'order', o.id, { amount }, ip)
       const after = await paymentSummary(o.id, o.total)
       return json({ ok: true, summary: after, suggestion: after.net <= 0 ? 'refunded' : 'partially_refunded' })
@@ -292,12 +300,12 @@ export const ORDER_ROUTES: Route[] = [
         if (!byOrder.has(i.order_id)) byOrder.set(i.order_id, [])
         byOrder.get(i.order_id)!.push(t)
       }
-      const head = ['رقم الطلب', 'التاريخ', 'العميل', 'الهاتف', 'المدينة', 'طريقة الاستلام', 'المنتجات', 'المجموع', 'الخصم', 'التغليف', 'التخصيص', 'الشحن', 'الإجمالي', 'المستلم', 'العملة', 'حالة الطلب', 'حالة الدفع', 'وسيلة التحويل', 'الكوبون', 'هدية']
+      const head = ['رقم الطلب', 'التاريخ', 'العميل', 'الهاتف', 'المدينة', 'طريقة الاستلام', 'المنتجات', 'المجموع', 'الخصم', 'خصم النقاط', 'التغليف', 'التخصيص', 'الشحن', 'الإجمالي', 'المستلم', 'العملة', 'حالة الطلب', 'حالة الدفع', 'وسيلة التحويل', 'الكوبون', 'هدية']
       const csv = toCsv([
         head,
         ...rows.map((o) => [
           o.number, fmt(o.created_at), o.customer_name, `+${o.customer_phone}`, o.customer_city || o.recipient_city || '', FULFILLMENT_LABELS[o.fulfillment],
-          (byOrder.get(o.id) || []).join(' | '), o.subtotal / 100, o.discount / 100, o.wrap_fee / 100, o.personalization_fee / 100, o.shipping_fee / 100,
+          (byOrder.get(o.id) || []).join(' | '), o.subtotal / 100, o.discount / 100, o.points_discount / 100, o.wrap_fee / 100, o.personalization_fee / 100, o.shipping_fee / 100,
           o.total / 100, o.received / 100, o.currency, ORDER_STATUS_LABELS[o.status], PAYMENT_STATUS_LABELS[o.payment_status], o.transfer_method_name || '',
           o.coupon_code || '', o.is_gift ? 'نعم' : '',
         ]),
@@ -334,6 +342,37 @@ export const ORDER_ROUTES: Route[] = [
       const { password } = await readJson(req, z.object({ password: z.string().max(200) }))
       await adminResetAccountPassword(num(params.id), password)
       await audit(user, 'customer_password_reset', 'customer_account', params.id, null, ip)
+      return json({ ok: true })
+    },
+  },
+  {
+    method: 'POST',
+    path: 'customer-accounts/:id/points',
+    perm: 'owner',
+    handler: async ({ req, params, user, ip }) => {
+      const b = await readJson(req, z.object({ points: z.number().int().min(-1000000).max(1000000).refine((n) => n !== 0, 'اكتب عدد النقاط'), note: z.string().max(200).optional() }))
+      const balance = await tx(() => adjustPoints(num(params.id), b.points, b.note || '', actor(user)))
+      await audit(user, 'points_adjust', 'customer_account', params.id, { points: b.points, note: b.note || undefined }, ip)
+      return json({ ok: true, balance })
+    },
+  },
+  // ===== متابعة العملاء =====
+  {
+    method: 'POST',
+    path: 'followup/:kind/:id/contacted',
+    perm: 'orders',
+    handler: async ({ params }) => {
+      await markContacted(followupKind(params.kind), num(params.id))
+      return json({ ok: true })
+    },
+  },
+  {
+    method: 'DELETE',
+    path: 'followup/:kind/:id',
+    perm: 'orders',
+    handler: async ({ params, user, ip }) => {
+      await removeFollowup(followupKind(params.kind), num(params.id))
+      await audit(user, 'followup_delete', params.kind, params.id, null, ip)
       return json({ ok: true })
     },
   },

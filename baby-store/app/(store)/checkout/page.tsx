@@ -29,6 +29,7 @@ export default async function CheckoutPage() {
         wraps={wraps}
         defaultCountry={store.defaultCountry}
         defaultPhoneCode={store.defaultPhoneCode}
+        remind={(await getSetting('followup')).cartsEnabled}
         account={
           acct
             ? { name: acct.name, phone: acct.phone, country: acct.country, city: acct.city, area: acct.area, address: acct.address, landmark: acct.landmark, mapUrl: acct.map_url }

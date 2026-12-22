@@ -178,7 +178,7 @@ test('إنشاء الطلب: حجز المخزون ومنع التكرار بم�
   assert.equal(o.payment_status, 'awaiting_transfer')
   assert.equal(o.stock_state, 'reserved')
   assert.ok(o.token.length >= 30, 'رمز متابعة طويل يصعب تخمينه')
-  assert.match(o.number, /^ZR-\d+$/)
+  assert.match(o.number, /^1\d{4}$/, 'أرقام فقط من 10001')
 })
 
 test('رفض الطلب إذا تغير الإجمالي عن المعروض للعميل', async () => {

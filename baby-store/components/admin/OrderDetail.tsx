@@ -214,6 +214,12 @@ export function OrderDetail(p: Props) {
                   <dd className="num">-{money(o.discount)}</dd>
                 </>
               )}
+              {o.points_discount > 0 && (
+                <>
+                  <dt>خصم النقاط ({o.points_used} نقطة)</dt>
+                  <dd className="num">-{money(o.points_discount)}</dd>
+                </>
+              )}
               {(o.wrap_fee > 0 || o.gift_wrap_name) && (
                 <>
                   <dt>التغليف {o.gift_wrap_name && `(${o.gift_wrap_name})`}</dt>

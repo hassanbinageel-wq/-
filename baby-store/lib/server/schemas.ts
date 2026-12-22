@@ -15,6 +15,7 @@ export const createOrderSchema = z.object({
   idempotencyKey: z.string().min(16).max(100),
   lines: z.array(lineSchema).min(1, 'السلة فارغة').max(50),
   couponCode: str(40),
+  usePoints: z.boolean().optional(),
   expectedTotal: z.number().int().min(0),
   fulfillment: z.enum(['delivery', 'pickup']),
   customer: z.object({

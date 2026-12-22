@@ -16,6 +16,8 @@ export type StoreConfig = {
   decorations: boolean
   siteUrl: string
   freeShipping: { enabled: boolean; threshold: number }
+  stockAlerts: boolean
+  defaultPhoneCode: string
 }
 
 type Toast = { id: number; text: string; type?: 'ok' | 'error'; action?: { label: string; href: string } }

@@ -3,11 +3,12 @@
 import { CurrencySwitch } from './CurrencySwitch'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Heart, Share2, ShoppingBag, AlertCircle, Check, Zap } from 'lucide-react'
+import { Heart, Share2, ShoppingBag, AlertCircle, Check, Tag, Zap } from 'lucide-react'
 import type { BundleComponentPublic, ProductDetail, ProductOption, VariantPublic } from '@/lib/shared/types'
 import { lineKey, useStore } from './StoreProvider'
 import { Price } from './ProductCard'
 import { QtyStepper } from './CartLine'
+import { StockAlert } from './StockAlert'
 import { WhatsAppIcon } from './Deco'
 import { Modal } from './Modal'
 import { waLink } from '@/lib/shared/phone'
@@ -85,7 +86,7 @@ function componentAvail(c: BundleComponentPublic, sel: (string | null)[] | undef
 }
 
 export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductDetail; compact?: boolean; onFocusValue?: (v: string | null) => void; productUrl: string }) {
-  const { config, addToCart, isFavorite, toggleFavorite, hydrated, money, toast, pushRecent, cart, setQty: setCartQty, openQuickView } = useStore()
+  const { config, addToCart, isFavorite, toggleFavorite, hydrated, money, toast, pushRecent, cart, setQty: setCartQty, openQuickView, coupon } = useStore()
   const router = useRouter()
   const L = config.labels
   const [sel, setSel] = useState<(string | null)[]>(() => p.options.map((o) => (o.values.length === 1 ? o.values[0].value : null)))
@@ -259,6 +260,11 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
         )}
         {low != null && <span className="low-stock">متبقٍ {low} فقط</span>}
       </div>
+      {hydrated && coupon && !outOfStock && (
+        <p className="row small" style={{ gap: 6, margin: '0.6rem 0 0' }}>
+          <Tag size={15} aria-hidden /> <span>رمز الخصم <bdi className="num">{coupon}</bdi> مضاف إلى سلتك</span>
+        </p>
+      )}
 
       {p.type === 'variable' && <OptionPicker options={p.options} variants={p.variants} sel={sel} onPick={pick} idPrefix={`p${p.id}`} />}
 
@@ -354,6 +360,7 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
           <Zap size={20} /> {L.buyNow || 'اشترِ الآن'}
         </button>
       )}
+      {outOfStock && config.stockAlerts && <StockAlert productId={p.id} variantId={match?.id ?? null} optionText={match ? match.options.filter(Boolean).join(' / ') : ''} />}
       {persFee > 0 && <p className="small muted" style={{ marginTop: 6 }}>يشمل الإجمالي رسوم التخصيص: {money(persFee * qty)}</p>}
 
       <div className="row" style={{ marginTop: 10 }}>

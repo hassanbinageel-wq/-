@@ -3,6 +3,8 @@ import { getStoreContext, visibleCategories, announcementFor, logoUrl, sweep } f
 import { getSetting, storeWhatsapp } from '@/lib/server/settings'
 import { themeCss, fontPreloads } from '@/lib/server/theme-css'
 import { StoreProvider } from '@/components/store/StoreProvider'
+import { CouponLink } from '@/components/store/CouponLink'
+import { RestoreCart } from '@/components/store/RestoreCart'
 import { Header } from '@/components/store/Header'
 import { MobileNav } from '@/components/store/MobileNav'
 import { VisitBeacon } from '@/components/store/VisitBeacon'
@@ -66,6 +68,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <MobileNav />
         <CartDrawer />
         <QuickView />
+        <CouponLink />
+        <RestoreCart />
         {!ctx.isAdmin && !ctx.preview && <VisitBeacon />}
         {ctx.preview && (
           <div className="preview-bar no-print">

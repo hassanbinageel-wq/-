@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { X, Truck } from 'lucide-react'
 import { useStore } from './StoreProvider'
 import { useQuote } from './useQuote'
+import { SpendGiftBar } from './SpendGift'
 import { CartLineView } from './CartLine'
 import { EmptyIllustration } from './Deco'
 
@@ -66,6 +67,7 @@ export function CartDrawer() {
           ) : (
             <>
               {config.freeShipping.enabled && <FreeShippingBar remaining={quote?.shipping.freeRemaining ?? null} threshold={config.freeShipping.threshold} />}
+              <SpendGiftBar gift={quote?.spendGift} />
               {cart.map((l) => (
                 <CartLineView key={l.key} line={l} q={byKey.get(l.key)} compact />
               ))}

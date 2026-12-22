@@ -88,7 +88,7 @@ export function SettingsForm({ initial, tab: tab0, demo, hasDeletePassword }: { 
             <Field label="مفتاح هاتف العميل الافتراضي">
               <input className="a-input" dir="ltr" value={store.defaultPhoneCode} onChange={(e) => setStore({ defaultPhoneCode: e.target.value.replace(/\D/g, '') })} />
             </Field>
-            <Field label="بادئة رقم الطلب" hint="مثل ZR ← ZR-1001">
+            <Field label="بادئة رقم الطلب" hint="اتركها فارغة ليكون الرقم أرقاماً فقط مثل 10001">
               <input className="a-input" dir="ltr" value={store.orderPrefix} onChange={(e) => setStore({ orderPrefix: e.target.value.toUpperCase() })} />
             </Field>
             <Field label="بادئة رقم المنتج (SKU)">

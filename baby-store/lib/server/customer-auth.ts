@@ -4,6 +4,7 @@ import { hashPassword, verifyPassword, randomToken, sha256, rateLimit } from './
 import { ApiError } from './errors'
 import { cookieSecure } from './auth'
 import { validatePhone } from '../shared/phone'
+import { syncOrderPoints } from './loyalty'
 
 // حسابات العملاء: الدخول برقم الجوال وكلمة مرور. لا يوجد تحقق برسائل SMS،
 // لذلك لا تُربط بالحساب إلا الطلبات التي أُنشئت وهو مسجل، أو التي أنشأها نفس المتصفح بنفس الرقم.
@@ -179,7 +180,8 @@ export async function adminResetAccountPassword(id: number, next: string) {
 export async function claimOwnedOrders(account: Pick<Account, 'id' | 'phone'>, ownedIds: number[]) {
   if (!ownedIds.length) return
   const ph = ownedIds.map(() => '?').join(',')
-  await db().prepare(`UPDATE orders SET account_id=? WHERE account_id IS NULL AND customer_phone=? AND id IN (${ph})`).run(account.id, account.phone, ...ownedIds)
+  const rows = await db().prepare(`UPDATE orders SET account_id=? WHERE account_id IS NULL AND customer_phone=? AND id IN (${ph}) RETURNING id`).all<{ id: number }>(account.id, account.phone, ...ownedIds)
+  for (const r of rows) await syncOrderPoints(r.id)
 }
 
 export type AccountOrder = { id: number; number: string; token: string; total: number; status: string; payment_status: string; created_at: string; items: number; display_currency: string | null; display_rate: number | null; display_symbol: string | null; display_label: string | null; display_decimals: number | null; display_round_to: number | null; currency: string; currency_symbol: string }

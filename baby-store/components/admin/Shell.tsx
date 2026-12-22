@@ -6,14 +6,14 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   LayoutDashboard, ShoppingBag, Users, Package, FolderTree, Tags, Boxes, FileSpreadsheet, BarChart3, TicketPercent, Landmark,
-  Truck, Gift, Palette, FileText, MessageCircle, Settings, ShieldCheck, History, DatabaseBackup, UserCog, Menu, Bell, BellRing, Volume2, VolumeX, LogOut, ExternalLink, Plug,
+  Truck, Gift, Palette, FileText, MessageCircle, Settings, ShieldCheck, History, DatabaseBackup, UserCog, Menu, Bell, BellRing, Volume2, VolumeX, LogOut, ExternalLink, Plug, HeartHandshake,
 } from 'lucide-react'
 import { api, useAdmin } from './ui'
 import type { Permission } from '@/lib/shared/constants'
 
 type Item = { href: string; label: string; icon: typeof LayoutDashboard; perm?: Permission | Permission[]; count?: number }
 
-export function AdminShell({ children, storeName, counts }: { children: ReactNode; storeName: string; counts: { pending: number; review: number } }) {
+export function AdminShell({ children, storeName, counts }: { children: ReactNode; storeName: string; counts: { pending: number; review: number; followup: number } }) {
   const { user, can } = useAdmin()
   const pathname = usePathname()
   const router = useRouter()
@@ -27,6 +27,7 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
         { href: '/admin', label: 'الرئيسية', icon: LayoutDashboard },
         { href: '/admin/orders', label: 'الطلبات', icon: ShoppingBag, perm: ['orders', 'payments'], count: counts.pending + counts.review },
         { href: '/admin/customers', label: 'العملاء', icon: Users, perm: 'orders' },
+        { href: '/admin/followup', label: 'المتابعة والولاء', icon: HeartHandshake, perm: 'orders', count: counts.followup },
         { href: '/admin/reports', label: 'التقارير', icon: BarChart3, perm: 'owner' },
       ],
     },

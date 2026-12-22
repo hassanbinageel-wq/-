@@ -58,7 +58,7 @@ export async function topProducts(r: Range, limit = 8) {
   return await db()
       .prepare(
         `SELECT i.product_id, i.name, SUM(i.qty) qty, SUM(i.line_total) value FROM order_items i JOIN orders o ON o.id=i.order_id
-       WHERE o.status<>'cancelled' AND o.created_at BETWEEN ? AND ? GROUP BY i.product_id, i.name ORDER BY qty DESC LIMIT ?`,
+       WHERE o.status<>'cancelled' AND i.product_type<>'gift' AND o.created_at BETWEEN ? AND ? GROUP BY i.product_id, i.name ORDER BY qty DESC LIMIT ?`,
       )
       .all(r.fromSql, r.toSql, limit) as { product_id: number; name: string; qty: number; value: number }[]
 }

@@ -16,7 +16,7 @@ export const BACKUP_TABLES = [
   'settings', 'counters', 'media', 'admin_users', 'audit_log', 'notifications', 'appearance_versions', 'pages', 'faqs',
   'categories', 'tag_groups', 'tags', 'products', 'product_images', 'variants', 'product_tags', 'product_relations',
   'bundle_items', 'stock_movements', 'gift_wraps', 'shipping_zones', 'transfer_methods', 'coupons', 'customers', 'customer_accounts', 'orders',
-  'order_items', 'order_stock_lines', 'order_attachments', 'payments', 'refunds', 'order_returns', 'order_notes', 'order_events',
+  'order_items', 'order_stock_lines', 'order_attachments', 'payments', 'refunds', 'order_returns', 'order_notes', 'order_events', 'stock_alerts', 'abandoned_carts', 'loyalty_points',
 ] as const
 
 const NAME_RE = /^backup-[\w.-]+\.json\.gz$/

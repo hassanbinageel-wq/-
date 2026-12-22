@@ -7,6 +7,7 @@ import { useStore } from './StoreProvider'
 import { useQuote } from './useQuote'
 import { CartLineView } from './CartLine'
 import { FreeShippingBar } from './CartDrawer'
+import { SpendGiftBar } from './SpendGift'
 import { EmptyIllustration } from './Deco'
 import { ProductSection } from './Sections'
 
@@ -66,6 +67,7 @@ export function CartView() {
             المنتجات (<span className="num">{cart.reduce((s, l) => s + l.qty, 0)}</span>)
           </h2>
           {config.freeShipping.enabled && <FreeShippingBar remaining={quote?.shipping.freeRemaining ?? null} threshold={config.freeShipping.threshold} />}
+          <SpendGiftBar gift={quote?.spendGift} />
           {cart.map((l) => (
             <CartLineView key={l.key} line={l} q={byKey.get(l.key)} />
           ))}
@@ -108,6 +110,7 @@ export function CartView() {
               <dt className="total">الإجمالي الحالي</dt>
               <dd className="total num">{quote ? money(quote.total) : '…'}</dd>
             </dl>
+            {!!quote?.points?.earn && <p className="small muted" style={{ margin: 0 }}>تكسب <b className="num">{quote.points.earn}</b> نقطة من هذا الطلب{quote.points.loggedIn ? "" : " إذا طلبت من حسابك"}</p>}
             {blocking && quote && <div className="notice notice--warn small">عدّل المنتجات المظللة في السلة قبل المتابعة.</div>}
             <Link className="btn btn--lg btn--block" href="/checkout" aria-disabled={blocking} onClick={(e) => blocking && e.preventDefault()}>
               <Lock size={18} /> {config.labels.checkout}

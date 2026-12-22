@@ -4,12 +4,13 @@ import { can, requirePage } from '@/lib/server/auth'
 import { db } from '@/lib/server/db'
 import { hasDeletePassword } from '@/lib/server/deletion'
 import { DeleteOne } from '@/components/admin/DeleteTools'
+import { pointsBalance, pointsHistory } from '@/lib/server/loyalty'
 import { getSetting } from '@/lib/server/settings'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDateTime } from '@/lib/shared/dates'
 import { formatIntl, waLink } from '@/lib/shared/phone'
 import { PageHead, OrderStatusBadge, PaymentStatusBadge } from '@/components/admin/ui'
-import { CustomerNotes, CustomerAccountBox } from '@/components/admin/CustomerNotes'
+import { CustomerNotes, CustomerAccountBox, CustomerPoints } from '@/components/admin/CustomerNotes'
 import type { OrderRow } from '@/lib/server/orders'
 
 export const metadata = { title: 'بيانات العميل' }
@@ -24,6 +25,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const orders = await db().prepare('SELECT * FROM orders WHERE customer_id=? ORDER BY id DESC').all(id) as OrderRow[]
   const store = await getSetting('store')
   const account = await db().prepare('SELECT id, created_at, last_login_at FROM customer_accounts WHERE phone=?').get<{ id: number; created_at: string; last_login_at: string | null }>(c.phone)
+  const loyalty = await getSetting('loyalty')
+  const points = account ? { balance: await pointsBalance(account.id), history: await pointsHistory(account.id, 10) } : null
   const m = (v: number) => formatMoney(v, store.currency)
   const totalValue = orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0)
   return (
@@ -72,6 +75,14 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               <dd>{formatDateTime(c.created_at, store.timezone)}</dd>
             </dl>
           </div>
+          {account && points && (loyalty.enabled || points.history.length > 0) && (
+            <CustomerPoints
+              accountId={account.id}
+              balance={points.balance}
+              history={points.history.map((h) => ({ ...h, at: formatDateTime(h.created_at, store.timezone) }))}
+              editable={can(user, 'owner')}
+            />
+          )}
           <CustomerNotes id={c.id} notes={c.notes || ''} />
           <CustomerAccountBox
             account={account ? { id: account.id, created: formatDateTime(account.created_at, store.timezone), lastLogin: account.last_login_at ? formatDateTime(account.last_login_at, store.timezone) : null } : null}

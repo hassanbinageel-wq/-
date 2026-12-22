@@ -2,15 +2,75 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { RefreshCw, Send } from 'lucide-react'
+import { Copy, RefreshCw, Send } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { api, confirmAction, Field, PageHead, useAction, useAdmin } from './ui'
 import { formatDateTime } from '@/lib/shared/dates'
-import type { DeliveryRow } from '@/lib/server/shayyek'
+import type { DeliveryRow, ProductSync } from '@/lib/server/shayyek'
 
 const EVENTS: Record<DeliveryRow['event'], string> = { 'order.created': 'طلب جديد', 'order.updated': 'تغيّر حالة', 'order.deleted': 'حذف طلب' }
 
-export function ShayyekPanel({ source, rows, url, timezone }: { source: 'env' | 'panel' | null; rows: DeliveryRow[]; url: string; timezone: string }) {
+type Props = {
+  source: 'env' | 'panel' | null
+  rows: DeliveryRow[]
+  sync: ProductSync
+  products: { slug: string; name: string }[]
+  coupons: string[]
+  site: string
+  url: string
+  timezone: string
+}
+
+/** رابط يفتح المنتج ورمز الخصم مفعّل، للصقه في حملة شيّك */
+function CampaignLink({ products, coupons, site }: Pick<Props, 'products' | 'coupons' | 'site'>) {
+  const [slug, setSlug] = useState('')
+  const [code, setCode] = useState(coupons[0] || '')
+  const { toast } = useAdmin()
+  const link = `${site}${slug ? `/product/${encodeURIComponent(slug)}` : '/'}${code ? `?coupon=${encodeURIComponent(code)}` : ''}`
+  return (
+    <div className="a-card a-form" style={{ marginTop: '1rem' }}>
+      <h2 style={{ margin: 0 }}>رابط حملة بخصم تلقائي</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        يفتح الصفحة ورمز الخصم مفعّل في السلة. الصقه في حملة شيّك، واكتب الرمز نفسه في خانة كود الخصم هناك لتُحسب المبيعات للحملة.
+      </p>
+      <div className="a-grid a-grid--2">
+        <Field label="الصفحة">
+          <select className="a-select" value={slug} onChange={(e) => setSlug(e.target.value)}>
+            <option value="">الصفحة الرئيسية</option>
+            {products.map((p) => (
+              <option key={p.slug} value={p.slug}>{p.name}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="رمز الخصم">
+          <select className="a-select" value={code} onChange={(e) => setCode(e.target.value)}>
+            {coupons.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+            <option value="">بدون رمز</option>
+          </select>
+        </Field>
+      </div>
+      <div className="a-row">
+        <input className="a-input a-grow" dir="ltr" readOnly aria-label="رابط الحملة" value={link} onFocus={(e) => e.target.select()} style={{ minWidth: 0 }} />
+        <button
+          type="button"
+          className="a-btn a-btn--soft"
+          onClick={() => navigator.clipboard.writeText(link).then(() => toast('نُسخ الرابط'), () => toast('تعذر النسخ، حدّد الرابط وانسخه', 'error'))}
+        >
+          <Copy size={16} /> نسخ
+        </button>
+      </div>
+      {!coupons.length && (
+        <p className="small muted" style={{ margin: 0 }}>
+          لا يوجد رمز خصم فعّال. <Link className="rowlink" href="/admin/coupons">أضف رمزاً</Link>
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function ShayyekPanel({ source, rows, sync, products, coupons, site, url, timezone }: Props) {
   const [key, setKey] = useState('')
   const [test, setTest] = useState<{ ok: boolean; status: number | null; result: string } | null>(null)
   const { run, busy } = useAction()
@@ -18,7 +78,7 @@ export function ShayyekPanel({ source, rows, url, timezone }: { source: 'env' | 
   const router = useRouter()
   return (
     <>
-      <PageHead title="ربط شيّك" subtitle="تُرسل الطلبات إلى منصة شيّك تلقائياً: عند إنشاء الطلب، وتغيّر حالته، وحذفه" />
+      <PageHead title="ربط شيّك" subtitle="تُرسل الطلبات والمنتجات إلى منصة شيّك تلقائياً عند كل تغيير" />
       <div className="a-card a-form">
         <div className="a-row">
           <h2 style={{ margin: 0 }}>مفتاح الربط</h2>
@@ -86,8 +146,37 @@ export function ShayyekPanel({ source, rows, url, timezone }: { source: 'env' | 
         </p>
       </div>
 
+      {source && (
+        <div className="a-card a-form" style={{ marginTop: '1rem' }}>
+          <div className="a-row">
+            <h2 style={{ margin: 0 }}>المنتجات في شيّك</h2>
+            <span className={`a-badge ${sync.problem ? 'a-badge--warn' : 'a-badge--ok'}`}>
+              {sync.synced} من {products.length}
+            </span>
+          </div>
+          <p className="small muted" style={{ margin: 0 }}>
+            الاسم والصورة والسعر والرابط والكمية. تختار المنتج في الحملة من شيّك مباشرة، وينبّهك إذا نفد.
+          </p>
+          {sync.pending > 0 && (
+            <div className={`a-notice ${sync.problem ? 'a-notice--warn' : ''}`}>
+              <span style={{ overflowWrap: 'anywhere' }}>
+                بانتظار الإرسال: {sync.pending}.{' '}
+                {sync.problem && <>آخر رد: {sync.problem.http_status && <bdi>{sync.problem.http_status}</bdi>} <bdi>{sync.problem.result}</bdi></>}
+              </span>
+            </div>
+          )}
+          <div className="a-row">
+            <button type="button" className="a-btn a-btn--ghost" disabled={busy} onClick={() => run(() => api('POST', 'shayyek/products'), 'بدأ إرسال المنتجات')}>
+              <RefreshCw size={16} /> إعادة إرسال الكل
+            </button>
+            <span className="small muted a-grow">للاستخدام عند الحاجة فقط، فالتغييرات تُرسل وحدها</span>
+          </div>
+        </div>
+      )}
+      <CampaignLink products={products} coupons={coupons} site={site} />
+
       <div className="a-row a-row--between" style={{ margin: '1.2rem 0 0.6rem' }}>
-        <h2 style={{ margin: 0 }}>آخر 20 إرسال</h2>
+        <h2 style={{ margin: 0 }}>آخر 20 إرسال للطلبات</h2>
         <button type="button" className="a-btn a-btn--ghost a-btn--sm" onClick={() => router.refresh()}>
           <RefreshCw size={14} /> تحديث
         </button>

@@ -13,6 +13,7 @@ import {
 } from './catalog'
 import { getSetting } from './settings'
 import { getMedia, mediaUrl } from './media'
+import { earnedPoints, pointsBalance, redeemable } from './loyalty'
 import { normalizeArabic } from '../shared/arabic'
 import { roundMoney, formatMoney } from '../shared/money'
 import type { CartLineInput, ProductOption, Quote, QuoteLine } from '../shared/types'
@@ -26,7 +27,13 @@ export type QuoteInput = {
   isGift?: boolean
   giftWrapId?: number | null
   phone?: string | null
+  /** حساب العميل المسجل: يُحدد من الجلسة في الخادم فقط */
+  accountId?: number | null
+  usePoints?: boolean
 }
+
+/** مفتاح سطر هدية المشتريات في احتياج المخزون */
+export const GIFT_LINE = '__gift__'
 
 export type StockNeed = { key: string; productId: number; variantId: number | null; qty: number; sku: string; name: string; lineKey: string }
 
@@ -34,6 +41,8 @@ export type QuoteResult = Quote & {
   stockNeeds: StockNeed[]
   couponId: number | null
   zoneId: number | null
+  giftItem: { productId: number | null; name: string; sku: string; image: string | null } | null
+  pointsRate: number
 }
 
 type ZoneRow = {
@@ -110,24 +119,30 @@ export async function couponUsage(couponId: number, phone?: string | null): Prom
   return { total, byCustomer }
 }
 
+/** هل الرمز ساري الآن؟ (دون النظر إلى محتوى السلة) */
+export async function couponState(code: string, phone?: string | null): Promise<{ coupon: CouponRow | null; problem: string | null }> {
+  const c = await db().prepare('SELECT * FROM coupons WHERE upper(code)=upper(?)').get(code.trim()) as CouponRow | undefined
+  if (!c || !c.active) return { coupon: null, problem: 'رمز الخصم غير صحيح' }
+  const now = new Date()
+  const s = sqlToDate(c.starts_at)
+  const e = sqlToDate(c.ends_at)
+  if (s && s > now) return { coupon: c, problem: 'رمز الخصم لم يبدأ بعد' }
+  if (e && e < now) return { coupon: c, problem: 'انتهت صلاحية رمز الخصم' }
+  const usage = await couponUsage(c.id, phone)
+  if (c.usage_limit != null && usage.total >= c.usage_limit) return { coupon: c, problem: 'تم استخدام رمز الخصم بالحد الأقصى' }
+  if (phone && c.per_customer_limit != null && usage.byCustomer >= c.per_customer_limit) return { coupon: c, problem: 'استخدمت هذا الرمز من قبل بالحد المسموح' }
+  return { coupon: c, problem: null }
+}
+
 async function evaluateCoupon(
   code: string,
   lines: QuoteLine[],
   categoryOf: Map<number, number | null>,
   phone: string | null | undefined,
 ): Promise<{ coupon: CouponRow | null; discount: number; valid: boolean; message: string }> {
-  const c = await db().prepare('SELECT * FROM coupons WHERE upper(code)=upper(?)').get(code.trim()) as CouponRow | undefined
+  const { coupon: c, problem } = await couponState(code, phone)
+  if (!c || problem) return { coupon: c, discount: 0, valid: false, message: problem! }
   const cur = (await getSetting('store')).currency
-  if (!c || !c.active) return { coupon: null, discount: 0, valid: false, message: 'رمز الخصم غير صحيح' }
-  const now = new Date()
-  const s = sqlToDate(c.starts_at)
-  const e = sqlToDate(c.ends_at)
-  if (s && s > now) return { coupon: c, discount: 0, valid: false, message: 'رمز الخصم لم يبدأ بعد' }
-  if (e && e < now) return { coupon: c, discount: 0, valid: false, message: 'انتهت صلاحية رمز الخصم' }
-  const usage = await couponUsage(c.id, phone)
-  if (c.usage_limit != null && usage.total >= c.usage_limit) return { coupon: c, discount: 0, valid: false, message: 'تم استخدام رمز الخصم بالحد الأقصى' }
-  if (phone && c.per_customer_limit != null && usage.byCustomer >= c.per_customer_limit)
-    return { coupon: c, discount: 0, valid: false, message: 'استخدمت هذا الرمز من قبل بالحد المسموح' }
   const cats = parseJson<number[]>(c.category_ids, [])
   const prods = parseJson<number[]>(c.product_ids, [])
   const okLines = lines.filter((l) => l.ok)
@@ -170,6 +185,8 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
     gifts: await getSetting('gifts'),
     personalization: await getSetting('personalization'),
     store: await getSetting('store'),
+    spendGift: await getSetting('spendGift'),
+    loyalty: await getSetting('loyalty'),
   }
   const now = new Date()
   const cur = settings.store.currency
@@ -362,6 +379,42 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
     }
   }
 
+  // هدية المشتريات: تُضاف تلقائياً، وتختفي بهدوء إن نفدت أو أُرشف منتجها
+  const sg = settings.spendGift
+  let spendGift: Quote['spendGift'] = null
+  let giftItem: QuoteResult['giftItem'] = null
+  if (sg.enabled && sg.threshold > 0 && okLines.length) {
+    const p = sg.productId ? await getProductRow(sg.productId) : undefined
+    let ok = !sg.productId && !!sg.name
+    let image: string | null = null
+    if (p && p.type === 'simple' && p.status !== 'archived') {
+      const key = p.track_stock ? `p${p.id}` : `np${p.id}`
+      ok = availOf(key, () => simpleAvailable(p)) >= 1
+      const img = await db().prepare('SELECT media_id FROM product_images WHERE product_id=? ORDER BY sort, id LIMIT 1').get<{ media_id: number }>(p.id)
+      image = img ? mediaUrl(await getMedia(img.media_id), 320) : null
+    }
+    if (ok) {
+      const name = sg.name || p!.name
+      const remaining = Math.max(0, sg.threshold - (subtotal - discount))
+      spendGift = { name, image, threshold: sg.threshold, remaining, earned: remaining === 0 }
+      if (remaining === 0) {
+        giftItem = { productId: p?.id ?? null, name, sku: p?.sku ?? 'GIFT', image }
+        if (p?.track_stock) stockNeeds.push({ key: `p${p.id}`, productId: p.id, variantId: null, qty: 1, sku: p.sku, name: p.name, lineKey: GIFT_LINE })
+      }
+    }
+  }
+
+  // نقاط الولاء: الخصم بها كالدفع، فلا يؤثر على الشحن المجاني ولا الهدية
+  const ly = settings.loyalty
+  let points: Quote['points'] = null
+  if (ly.enabled) {
+    const base = subtotal - discount
+    const balance = input.accountId ? await pointsBalance(input.accountId) : 0
+    const available = redeemable(balance, base, ly)
+    const used = input.usePoints && input.accountId ? available : { points: 0, discount: 0 }
+    points = { loggedIn: !!input.accountId, balance, available, used: used.points, discount: used.discount, earn: earnedPoints(base - used.discount, ly.earnRate), redeemPoints: ly.redeemPoints }
+  }
+
   // التغليف
   let wrapFee = 0
   let wrap: Quote['wrap'] = null
@@ -415,7 +468,7 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
     shipping.freeRemaining = settings.shipping.freeShippingThreshold - afterDiscount
   }
 
-  const total = Math.max(0, subtotal - discount + wrapFee + personalizationTotal + shippingFee)
+  const total = Math.max(0, subtotal - discount - (points?.discount ?? 0) + wrapFee + personalizationTotal + shippingFee)
   const lineErrors = lines.some((l) => !l.ok)
   if (!lines.length) errors.push('السلة فارغة')
 
@@ -430,6 +483,8 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
     wrap,
     shippingFee,
     shipping,
+    spendGift,
+    points,
     total,
     errors,
     hasBlockingErrors: lineErrors || errors.length > 0,
@@ -438,14 +493,18 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
     stockNeeds,
     couponId,
     zoneId,
+    giftItem,
+    pointsRate: ly.enabled ? ly.earnRate : 0,
   }
 }
 
 /** نسخة آمنة للإرسال للمتصفح (بدون تفاصيل المخزون الداخلية) */
 export function publicQuote(q: QuoteResult): Quote {
-  const { stockNeeds, couponId, zoneId, ...rest } = q
+  const { stockNeeds, couponId, zoneId, giftItem, pointsRate, ...rest } = q
   void stockNeeds
   void couponId
   void zoneId
+  void giftItem
+  void pointsRate
   return rest
 }
