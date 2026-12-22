@@ -42,6 +42,7 @@ async function renderSection(s: HomeSection, decorations: boolean) {
       const active = s.banners.filter((b) => b.enabled && isScheduledActive(b.startsAt, b.endsAt))
       const media = await getMediaMap(active.flatMap((b) => [b.imageDesktopId, b.imageMobileId]))
       const slides: HeroSlide[] = active.map((b, i) => ({
+          photo: !b.imageDesktopId && !b.imageMobileId,
           id: b.id,
           title: b.title,
           text: b.text,
@@ -67,7 +68,7 @@ async function renderSection(s: HomeSection, decorations: boolean) {
                 const img = imageRef(media.get(c.image_id!), c.name, null, 640) || categoryArt(c.slug)
                 return (
                   <Link key={c.id} href={`/category/${encodeURIComponent(c.slug)}`} className="cat-card reveal" style={{ ['--d' as string]: `${i * 60}ms` }}>
-                    <div className="cat-card__img">{img ? <img src={img.url} srcSet={img.srcset} sizes="(min-width:1024px) 17vw, 50vw" alt="" loading="lazy" /> : <Bloom size={72} strokeWidth={2.4} />}</div>
+                    <div className="cat-card__img">{img ? <img src={img.url} srcSet={img.srcset} sizes="(min-width:1024px) 17vw, 33vw" alt="" loading="lazy" /> : <Bloom size={72} strokeWidth={2.4} />}</div>
                     <div className="cat-card__name">
                       {c.name}
                     </div>

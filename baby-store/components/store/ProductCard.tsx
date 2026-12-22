@@ -66,14 +66,9 @@ export function ProductCard({ p, index = 0, priority = false }: { p: Card; index
           {alt && <img className="img-alt" src={alt.url} srcSet={alt.srcset} sizes="(min-width:1100px) 25vw, 50vw" alt="" loading="lazy" decoding="async" />}
         </Link>
         {config.productCard.quickView && (
-          <>
-            <button type="button" className="btn btn--white btn--sm pcard__quick" onClick={() => openQuickView(p.id)}>
-              <Eye size={17} /> {L.quickView || 'نظرة سريعة'}
-            </button>
-            <button type="button" className="icon-btn pcard__quick-m" aria-label={`نظرة سريعة على ${p.name}`} onClick={() => openQuickView(p.id)}>
-              <Eye size={18} />
-            </button>
-          </>
+          <button type="button" className="btn btn--white btn--sm pcard__quick" onClick={() => openQuickView(p.id)}>
+            <Eye size={17} /> {L.quickView || 'نظرة سريعة'}
+          </button>
         )}
       </div>
       <div className="pcard__badges">
@@ -96,7 +91,7 @@ export function ProductCard({ p, index = 0, priority = false }: { p: Card; index
           {p.categoryName}
           {p.isDemo && <span className="demo-tag">تجريبي</span>}
         </span>
-        <h3 className="pcard__name" style={{ fontFamily: 'var(--font-body)', fontWeight: 400, margin: 0, fontSize: '0.97rem' }}>
+        <h3 className="pcard__name">
           <Link href={`/product/${encodeURIComponent(p.slug)}`}>{p.name}</Link>
         </h3>
         {p.colors.length > 1 && (
@@ -106,6 +101,7 @@ export function ProductCard({ p, index = 0, priority = false }: { p: Card; index
             ))}
           </span>
         )}
+        {p.lowStock != null && <span className="low-stock">متبقٍ {p.lowStock} فقط</span>}
         <div className="pcard__foot">
           <Price price={p.price} compareAt={p.compareAt} from={p.priceFrom} />
           {p.available && (
@@ -114,7 +110,6 @@ export function ProductCard({ p, index = 0, priority = false }: { p: Card; index
             </button>
           )}
         </div>
-        {p.lowStock != null && <span className="low-stock">متبقٍ {p.lowStock} فقط</span>}
       </div>
     </article>
   )

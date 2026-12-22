@@ -91,9 +91,9 @@ export async function sweep() {
 
 const ART_SLUGS = new Set(['women-perfumes', 'men-perfumes', 'makeup', 'skincare', 'body-hair', 'gift-sets'])
 const artRef = (name: string, widths: [number, number], ratio: number): ImageRef => ({
-  id: 0, url: `/brand/art/${name}-${widths[1]}.webp`, srcset: widths.map((w) => `/brand/art/${name}-${w}.webp ${w}w`).join(', '),
+  id: 0, url: `/brand/photo/${name}-${widths[1]}.webp`, srcset: widths.map((w) => `/brand/photo/${name}-${w}.webp ${w}w`).join(', '),
   w: widths[1], h: Math.round(widths[1] * ratio), alt: '', optionValue: null,
 })
 /** صور الهوية الافتراضية للأقسام الأساسية والواجهة، تظهر حتى يرفع المالك صوره */
-export const categoryArt = (slug: string) => (ART_SLUGS.has(slug) ? artRef(slug, [320, 640], 1.125) : null)
-export const heroArt = (index: number) => artRef(index % 2 ? 'hero-2' : 'hero-1', [480, 900], 1.1)
+export const categoryArt = (slug: string) => (ART_SLUGS.has(slug) ? artRef(slug, [320, 640], 1.22) : null)
+export const heroArt = (index: number) => artRef(index % 2 ? 'hero-2' : 'hero-1', [640, 1100], 1.25)

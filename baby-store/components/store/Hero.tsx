@@ -15,6 +15,8 @@ export type HeroSlide = {
   tone: 'light' | 'dark'
   desktop: ImageRef | null
   mobile: ImageRef | null
+  /** صورة الهوية الافتراضية: تذوب أطرافها في الخلفية بدل إطار القوس */
+  photo?: boolean
 }
 
 export function Hero({ slides, decorations }: { slides: HeroSlide[]; decorations: boolean }) {
@@ -32,13 +34,13 @@ export function Hero({ slides, decorations }: { slides: HeroSlide[]; decorations
       <BloomDecor enabled={decorations} />
       <div className="hero__track container">
         {slides.map((s, k) => (
-          <div key={s.id} className={`hero__slide hero__slide--${s.align} ${k === i ? 'is-active' : ''}`} aria-hidden={k !== i} role="group" aria-label={`${k + 1} من ${slides.length}`}>
+          <div key={s.id} className={`hero__slide hero__slide--${s.align} ${s.photo ? 'hero__slide--photo' : ''} ${k === i ? 'is-active' : ''}`} aria-hidden={k !== i} role="group" aria-label={`${k + 1} من ${slides.length}`}>
             <div className="hero__media">
               <div className="hero__arch">
                 {s.desktop || s.mobile ? (
                   <picture>
-                    {s.mobile && <source media="(max-width: 767px)" srcSet={s.mobile.srcset} sizes="330px" />}
-                    {s.desktop && <source media="(min-width: 768px)" srcSet={s.desktop.srcset} sizes="440px" />}
+                    {s.mobile && <source media="(max-width: 767px)" srcSet={s.mobile.srcset} sizes={s.photo ? '100vw' : '330px'} />}
+                    {s.desktop && <source media="(min-width: 768px)" srcSet={s.desktop.srcset} sizes={s.photo ? '(min-width: 1240px) 700px, 52vw' : '440px'} />}
                     <img src={(s.desktop || s.mobile)!.url} alt="" loading={k === 0 ? 'eager' : 'lazy'} fetchPriority={k === 0 ? 'high' : undefined} />
                   </picture>
                 ) : (

@@ -63,7 +63,7 @@ export function ProductSection({
 }) {
   if (!items.length) return null
   return (
-    <section className={`section ${soft ? 'section--soft' : ''}`}>
+    <section className={`section ${soft ? 'section--soft' : ''} ${items.length < 3 ? 'section--few' : ''}`}>
       <div className="container">
         <SectionTitle title={title} subtitle={subtitle} more={more} moreLabel={moreLabel} />
         <ProductRail items={items} layout={layout} label={title} />

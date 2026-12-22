@@ -4,6 +4,7 @@ import { getSetting, storeWhatsapp } from '@/lib/server/settings'
 import { themeCss, fontPreloads } from '@/lib/server/theme-css'
 import { StoreProvider } from '@/components/store/StoreProvider'
 import { Header } from '@/components/store/Header'
+import { MobileNav } from '@/components/store/MobileNav'
 import { Footer } from '@/components/store/Footer'
 import { CartDrawer } from '@/components/store/CartDrawer'
 import { QuickView } from '@/components/store/ProductMain'
@@ -61,6 +62,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         />
         <main id="main">{children}</main>
         <Footer a={a} store={await getSetting('store')} whatsapp={wa} logoUrl={logo} />
+        <MobileNav />
         <CartDrawer />
         <QuickView />
         {ctx.preview && (
