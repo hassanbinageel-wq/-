@@ -1,6 +1,7 @@
 import { db, tx } from './db'
 import { ApiError } from './errors'
 import { releaseLines, type Actor } from './inventory'
+import { queueOrderEvent } from './shayyek'
 import { hashPassword, rateLimit, verifyPassword } from './security'
 
 // حذف الطلبات والعملاء نهائياً: للمالك فقط، وبكلمة سر مستقلة تُحفظ مشفّرة في جدول meta
@@ -48,6 +49,7 @@ export async function deleteOrders(ids: number[], actor: Actor): Promise<Deleted
     for (const id of new Set(ids)) {
       const o = await d.prepare('SELECT id, number, total, status, customer_id FROM orders WHERE id=? FOR UPDATE').get<Deleted & { status: string; customer_id: number | null }>(id)
       if (!o) continue
+      await queueOrderEvent('order.deleted', id)
       // ما لم يخرج من المتجر تعود كميته للمخزون، أما المشحون والمكتمل فقد سُلّم
       if (['pending', 'confirmed', 'preparing'].includes(o.status)) await releaseLines(id, 'order_delete', actor)
       await d.prepare("UPDATE stock_movements SET order_id=NULL, note=CONCAT_WS(' — ', NULLIF(note,''), ?::text) WHERE order_id=?").run(`الطلب ${o.number} (محذوف)`, id)

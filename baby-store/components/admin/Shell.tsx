@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   LayoutDashboard, ShoppingBag, Users, Package, FolderTree, Tags, Boxes, FileSpreadsheet, BarChart3, TicketPercent, Landmark,
-  Truck, Gift, Palette, FileText, MessageCircle, Settings, ShieldCheck, History, DatabaseBackup, UserCog, Menu, Bell, BellRing, Volume2, VolumeX, LogOut, ExternalLink,
+  Truck, Gift, Palette, FileText, MessageCircle, Settings, ShieldCheck, History, DatabaseBackup, UserCog, Menu, Bell, BellRing, Volume2, VolumeX, LogOut, ExternalLink, Plug,
 } from 'lucide-react'
 import { api, useAdmin } from './ui'
 import type { Permission } from '@/lib/shared/constants'
@@ -56,6 +56,7 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
         { href: '/admin/appearance', label: 'مظهر المتجر', icon: Palette, perm: 'owner' },
         { href: '/admin/pages', label: 'الصفحات والأسئلة', icon: FileText, perm: 'owner' },
         { href: '/admin/settings', label: 'الإعدادات', icon: Settings, perm: 'owner' },
+        { href: '/admin/shayyek', label: 'ربط شيّك', icon: Plug, perm: 'owner' },
         { href: '/admin/users', label: 'المستخدمون والصلاحيات', icon: ShieldCheck, perm: 'owner' },
         { href: '/admin/audit', label: 'سجل الإجراءات', icon: History, perm: 'owner' },
         { href: '/admin/backups', label: 'النسخ الاحتياطي', icon: DatabaseBackup, perm: 'owner' },

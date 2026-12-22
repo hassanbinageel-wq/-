@@ -1,4 +1,5 @@
 import { setDeletePassword } from '../deletion'
+import { removeKey, saveKey, sendTest } from '../shayyek'
 import { z } from 'zod'
 import { json, readJson } from '../api'
 import { ApiError } from '../errors'
@@ -307,6 +308,37 @@ export const SETTINGS_ROUTES: Route[] = [
       await setDeletePassword(user.id, b.account, b.next)
       await audit(user, 'delete_password_set', 'settings', null, null, ip)
       return json({ ok: true })
+    },
+  },
+  // ===== ربط شيّك =====
+  {
+    method: 'PUT',
+    path: 'shayyek/key',
+    perm: 'owner',
+    handler: async ({ req, user, ip }) => {
+      await saveKey((await readJson(req, z.object({ key: s(600) }))).key)
+      await audit(user, 'shayyek_key_set', 'settings', null, null, ip)
+      return json({ ok: true })
+    },
+  },
+  {
+    method: 'DELETE',
+    path: 'shayyek/key',
+    perm: 'owner',
+    handler: async ({ user, ip }) => {
+      await removeKey()
+      await audit(user, 'shayyek_key_remove', 'settings', null, null, ip)
+      return json({ ok: true })
+    },
+  },
+  {
+    method: 'POST',
+    path: 'shayyek/test',
+    perm: 'owner',
+    handler: async ({ user, ip }) => {
+      const sent = await sendTest()
+      await audit(user, 'shayyek_test', 'settings', null, { status: sent.status }, ip)
+      return json({ ok: true, sent })
     },
   },
   // ===== الإشعارات =====

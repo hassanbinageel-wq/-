@@ -2,6 +2,7 @@ import { db } from './db'
 import { releaseExpiredReservations } from './inventory'
 import { cleanupRateLimits } from './security'
 import { cleanupVisits } from './visits'
+import { cleanupDeliveries, deliverQuietly } from './shayyek'
 import { autoBackupIfDue } from './backup'
 
 /**
@@ -21,6 +22,8 @@ export async function runMaintenance(): Promise<{ ran: boolean }> {
     await releaseExpiredReservations()
     await cleanupRateLimits()
     await cleanupVisits()
+    await cleanupDeliveries()
+    await deliverQuietly()
     await autoBackupIfDue()
   } catch (e) {
     console.error('[jobs]', e)

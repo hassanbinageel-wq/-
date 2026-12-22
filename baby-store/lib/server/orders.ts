@@ -4,6 +4,7 @@ import { deductLines, releaseLines, restockItem, releaseExpiredReservations, Sto
 import { getSetting, storeWhatsapp, siteUrl } from './settings'
 import { getPublishedAppearance } from './appearance'
 import { randomToken } from './security'
+import { queueOrderEvent } from './shayyek'
 import { ApiError } from './errors'
 import { validatePhone, formatIntl, maskName, maskPhone, waLink } from '../shared/phone'
 import { formatMoney, convertMoney } from '../shared/money'
@@ -419,6 +420,7 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
         .run(shown.id!, shown.label || shown.code, shown.symbol, shown.decimals, shown.rate, shown.roundTo || 1, convertMoney(quote.total, shown), orderId)
     }
     if (ctx.accountId) await d.prepare('UPDATE orders SET account_id=? WHERE id=?').run(ctx.accountId, orderId)
+    await queueOrderEvent('order.created', orderId)
     return { id: orderId, number, token, existing: false }
   })
 }
@@ -480,6 +482,7 @@ export function updateOrderStatus(orderId: number, to: OrderStatus, actor: Actor
       completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE id=?`,
     ).run(to, now, to, now, to, now, o.id)
     await addEvent(o.id, 'status', `تم تحديث حالة الطلب إلى: ${ORDER_STATUS_LABELS[to]}`, actor, true, { from: o.status, to })
+    await queueOrderEvent('order.updated', o.id)
     if (note) await addEvent(o.id, 'note', note, actor, false)
     return (await getOrder(o.id))!
   })
@@ -494,6 +497,7 @@ async function cancelOrderTx(o: OrderRow, actor: Actor, reason: string) {
     "UPDATE orders SET status='cancelled', stock_state=CASE WHEN stock_state='none' THEN 'none' ELSE 'released' END, reservation_expires_at=NULL, cancelled_at=?, cancel_reason=?, updated_at=? WHERE id=?",
   ).run(now, reason || null, now, o.id)
   await addEvent(o.id, 'status', `تم إلغاء الطلب${reason ? `: ${reason}` : ''}`, actor, true, { from: o.status, to: 'cancelled', restoredLines: released })
+  await queueOrderEvent('order.updated', o.id)
   return (await getOrder(o.id))!
 }
 
@@ -529,6 +533,7 @@ async function updatePaymentStatusTx(orderId: number, to: PaymentStatus, actor: 
     await d.prepare('UPDATE orders SET payment_status=?, updated_at=? WHERE id=?').run(to, now, o.id)
   }
   await addEvent(o.id, 'payment_status', `حالة الدفع: ${PAYMENT_STATUS_LABELS[to]}`, actor, true, { from: o.payment_status, to })
+  await queueOrderEvent('order.updated', o.id)
   if (note) await addEvent(o.id, 'note', note, actor, false)
   return (await getOrder(o.id))!
 }

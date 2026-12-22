@@ -7,6 +7,8 @@ export async function register() {
   if (g.__jobs) return
   g.__jobs = true
   const { runMaintenance } = await import('./lib/server/jobs')
+  const { deliverQuietly } = await import('./lib/server/shayyek')
   setTimeout(() => void runMaintenance(), 15_000)
   setInterval(() => void runMaintenance(), 5 * 60_000).unref?.()
+  setInterval(() => void deliverQuietly(), 60_000).unref?.()
 }

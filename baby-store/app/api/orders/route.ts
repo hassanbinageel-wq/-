@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { deliverQuietly } from '@/lib/server/shayyek'
 import { publicRoute, json, readJson } from '@/lib/server/api'
 import { createOrderSchema } from '@/lib/server/schemas'
 import { createOrder } from '@/lib/server/orders'
@@ -29,6 +31,7 @@ export const POST = publicRoute(async ({ req, ip }) => {
         accountId: account?.id ?? null,
       },
     )
+  if (!r.existing) after(deliverQuietly)
   const c = body.customer
   const savedProfile = {
     name: c.name,

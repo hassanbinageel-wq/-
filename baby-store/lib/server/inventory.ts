@@ -1,6 +1,7 @@
 import { db, nowSql, tx } from './db'
 import { invalidateCatalog } from './catalog'
 import { getSetting } from './settings'
+import { queueOrderEvent } from './shayyek'
 
 export type Actor = { id: number; name: string } | null
 
@@ -195,13 +196,17 @@ export async function releaseExpiredReservations(): Promise<number> {
           )
           .all(cutoff) as { id: number }[]
     for (const o of stale) {
-      await d.prepare("UPDATE orders SET status='cancelled', cancelled_at=?, cancel_reason=?, updated_at=? WHERE id=? AND status='pending'").run(
-        now,
-        'إلغاء تلقائي لعدم وصول التحويل',
-        now,
-        o.id,
-      )
-      await d.prepare("INSERT INTO order_events(order_id,type,message,public) VALUES(?,?,?,1)").run(o.id, 'status', 'تم إلغاء الطلب تلقائياً لعدم وصول التحويل خلال المهلة')
+      await tx(async () => {
+        const r = await d.prepare("UPDATE orders SET status='cancelled', cancelled_at=?, cancel_reason=?, updated_at=? WHERE id=? AND status='pending'").run(
+          now,
+          'إلغاء تلقائي لعدم وصول التحويل',
+          now,
+          o.id,
+        )
+        if (!r.changes) return
+        await d.prepare("INSERT INTO order_events(order_id,type,message,public) VALUES(?,?,?,1)").run(o.id, 'status', 'تم إلغاء الطلب تلقائياً لعدم وصول التحويل خلال المهلة')
+        await queueOrderEvent('order.updated', o.id)
+      })
     }
   }
   if (expired.length) await invalidateCatalog()
