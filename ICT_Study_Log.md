@@ -8,10 +8,22 @@
 | High Probability Scalping | 3 | — | 1–3 |
 | Core Content Month 04 | 14 | — | 1–14 |
 | Core Content Month 01 | 8 | — | 1–8 |
+| 2023 ICT Mentorship | ≈47 (غير مؤكد) | — | الكل |
+| 2024 ICT Mentorship | ≈25 (غير مؤكد) | — | الكل |
 | الكتب | — | لا كتاب بعد | انظر `books/Books_List.md` |
 | شروحات منشورة | 11 صفحة | 11 نصًا ورسومًا | — |
 
-**المجموع: 8 من 66 فيديو.**
+**المجموع: 8 من 66 فيديو في الخطة الأصلية.** أضاف المستخدم كورسي 2023 و2024؛ عددهما من موقع خارجي، ويُؤكد عند فتح القائمة في يوتيوب.
+
+## ترتيب القراءة والروابط
+1. السكالب 1–3: https://www.youtube.com/playlist?list=PLVgHx4Z63paYdrA3rupIlFhsYFA07GJGP
+2. 2022، الحلقات 6 و7 و11–41: https://www.youtube.com/playlist?list=PLVgHx4Z63paYiFGQ56PjTF1PGePL3r69s
+3. الشهر 04: https://www.youtube.com/playlist?list=PLVgHx4Z63pabb9rl1nyG58TG8PG8yzuao
+4. الشهر 01: https://www.youtube.com/playlist?list=PLVgHx4Z63paYzh3KwUFX0UHQUf31CAEXk
+5. 2023: https://www.youtube.com/playlist?list=PLVgHx4Z63pabpjlduWBaEsn8VMtALhjGV
+6. 2024: https://www.youtube.com/playlist?list=PLVgHx4Z63paaM41aubnHOmqfeNjSAoBCV
+
+تأكد أن قائمتي 2023 و2024 من القناة الرسمية (The Inner Circle Trader) قبل القراءة. إذا خالف كلام أحدث كلامًا أقدم، فسجّل الاثنين مع السنة ولا تحسم وحدك.
 
 ## نقطة التوقف
 الحلقة 6 من 2022 (Bkt8B3kLATQ) من الثانية 0، ثم 7، ثم من 11.
