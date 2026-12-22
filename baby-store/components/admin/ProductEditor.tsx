@@ -439,7 +439,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
 
           <Card title="تفاصيل المنتج" hint="اترك أي حقل فارغاً إذا لم ينطبق — لن يظهر للعميل.">
             <div className="a-form a-form--2">
-              <Field label="النوتات العطرية / المكونات">
+              <Field label="النوتات العطرية / المكونات" hint="للعطور اكتبها هكذا لتظهر في جدول: الافتتاحية: … — القلب: … — القاعدة: …">
                 <input className="a-input" value={p.material || ''} onChange={(e) => set('material', e.target.value)} />
               </Field>
               <Field label="دليل الاختيار">

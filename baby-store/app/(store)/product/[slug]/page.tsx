@@ -7,6 +7,8 @@ import { getStoreContext } from '@/lib/server/storefront'
 import { getSetting } from '@/lib/server/settings'
 import { Markdown, plainText } from '@/lib/shared/markdown'
 import { formatMoney } from '@/lib/shared/money'
+import { parseNotes } from '@/lib/shared/notes'
+import { NotesTable } from '@/components/store/NotesTable'
 import { ProductMain } from '@/components/store/ProductMain'
 import { ProductSection } from '@/components/store/Sections'
 import { RecentlyViewed } from '@/components/store/RecentlyViewed'
@@ -45,6 +47,8 @@ export default async function ProductPage({ params }: Props) {
   const url = `${ctx.origin}/product/${encodeURIComponent(p.slug)}`
   const complementary = await relatedCards(p.id, 'complementary', 8)
   const related = (await relatedCards(p.id, 'related', 8)).filter((c) => !complementary.some((x) => x.id === c.id))
+  const notes = parseNotes(p.material)
+  const material = notes ? notes.rest : p.material
   const prep = days(p.prepDaysMin, p.prepDaysMax)
   const gifts = await getSetting('gifts')
 
@@ -116,6 +120,7 @@ export default async function ProductPage({ params }: Props) {
           ))}
         </div>
       )}
+      {notes && <NotesTable notes={notes} />}
       <div className="accordion">
         {p.description && (
           <details open>
@@ -160,16 +165,16 @@ export default async function ProductPage({ params }: Props) {
             </div>
           </details>
         )}
-        {(p.material || p.careInstructions) && (
+        {(material || p.careInstructions) && (
           <details>
             <summary>
               المكونات والاستخدام <ChevronDown size={18} />
             </summary>
             <div className="acc-body">
-              {p.material && (
+              {material && (
                 <p>
-                  <b>النوتات / المكونات: </b>
-                  {p.material}
+                  <b>{notes ? '' : 'النوتات / '}المكونات: </b>
+                  {material}
                 </p>
               )}
               {p.careInstructions && (

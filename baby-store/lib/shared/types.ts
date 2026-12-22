@@ -169,7 +169,7 @@ export type Appearance = {
     endsAt: string | null
   }
   header: { menu: LinkItem[] }
-  home: { sections: HomeSection[] }
+  home: { sections: HomeSection[]; v?: number }
   productCard: {
     aspect: '1/1' | '4/5' | '3/4'
     fit: 'cover' | 'contain'
@@ -223,6 +223,7 @@ export type ProductCard = {
   isNew: boolean
   isDemo: boolean
   categoryName: string | null
+  personalizationRequired: boolean
 }
 
 export type VariantPublic = {

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ChevronRight, Gift, Lock, MapPin, Store, Truck, Pencil } from 'lucide-react'
+import { K_FORM } from './checkout-storage'
 import { useStore } from './StoreProvider'
 import { useQuote } from './useQuote'
 import { CouponBox } from './CartView'
@@ -47,7 +48,6 @@ type Form = {
   remember: boolean
 }
 
-const K_FORM = 'gh_checkout_v1'
 const K_KEY = 'gh_checkout_key'
 const K_ORDERS = 'gh_my_orders_v1'
 const OTHER = '__other__'

@@ -1,10 +1,11 @@
 'use client'
 
 import { CurrencySwitch } from './CurrencySwitch'
+import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Heart, Share2, Ruler, ShoppingBag, AlertCircle, Check } from 'lucide-react'
+import { Heart, Share2, Ruler, ShoppingBag, AlertCircle, Check, Zap } from 'lucide-react'
 import type { BundleComponentPublic, ProductDetail, ProductOption, VariantPublic } from '@/lib/shared/types'
-import { useStore } from './StoreProvider'
+import { lineKey, useStore } from './StoreProvider'
 import { Price } from './ProductCard'
 import { QtyStepper } from './CartLine'
 import { WhatsAppIcon } from './Deco'
@@ -84,7 +85,8 @@ function componentAvail(c: BundleComponentPublic, sel: (string | null)[] | undef
 }
 
 export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductDetail; compact?: boolean; onFocusValue?: (v: string | null) => void; productUrl: string }) {
-  const { config, addToCart, isFavorite, toggleFavorite, hydrated, money, toast, pushRecent } = useStore()
+  const { config, addToCart, isFavorite, toggleFavorite, hydrated, money, toast, pushRecent, cart, setQty: setCartQty, openQuickView } = useStore()
+  const router = useRouter()
   const L = config.labels
   const [sel, setSel] = useState<(string | null)[]>(() => p.options.map((o) => (o.values.length === 1 ? o.values[0].value : null)))
   const [compSel, setCompSel] = useState<Record<number, (string | null)[]>>(() =>
@@ -158,12 +160,13 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
     return e
   }
 
-  const add = () => {
+  /** سطر السلة للاختيار الحالي، أو null مع إظهار ما ينقص */
+  const currentLine = () => {
     const e = validate()
     setErrors(e)
     if (e.length) {
       btnRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      return
+      return null
     }
     const colorVal = colorIdx >= 0 ? sel[colorIdx] : null
     const img = (colorVal && p.images.find((i) => i.optionValue === colorVal)) || p.images[0]
@@ -171,7 +174,7 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
       ...p.options.map((o, k) => (sel[k] ? `${o.name}: ${sel[k]}` : '')).filter(Boolean),
       ...comps.filter((x) => x.variant && x.c.type === 'variable').map((x) => `${x.c.name}: ${x.variant!.options.filter(Boolean).join(' / ')}`),
     ].join(' — ')
-    addToCart({
+    return {
       productId: p.id,
       variantId: match?.id ?? null,
       qty,
@@ -183,9 +186,26 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
       sku,
       optionsText,
       slug: p.slug,
-    })
+    }
+  }
+
+  const add = () => {
+    const line = currentLine()
+    if (!line) return
+    addToCart(line)
     setAdded(true)
     setTimeout(() => setAdded(false), 1800)
+  }
+
+  const buyNow = () => {
+    const line = currentLine()
+    if (!line) return
+    // إن كان نفس الاختيار في السلة نضبط كميته بدل مضاعفتها
+    const key = lineKey(line)
+    if (cart.some((l) => l.key === key)) setCartQty(key, line.qty)
+    else addToCart(line, { silent: true })
+    openQuickView(null)
+    router.push('/checkout')
   }
 
   const askText = [
@@ -335,6 +355,11 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
           {outOfStock ? L.outOfStock || 'غير متوفر' : added ? 'أُضيف إلى السلة' : L.addToCart || 'أضف إلى السلة'}
         </button>
       </div>
+      {!outOfStock && (
+        <button type="button" className="btn btn--lg btn--block buy-now" onClick={buyNow}>
+          <Zap size={20} /> {L.buyNow || 'اشترِ الآن'}
+        </button>
+      )}
       {persFee > 0 && <p className="small muted" style={{ marginTop: 6 }}>يشمل الإجمالي رسوم التخصيص: {money(persFee * qty)}</p>}
 
       <div className="row" style={{ marginTop: 10 }}>

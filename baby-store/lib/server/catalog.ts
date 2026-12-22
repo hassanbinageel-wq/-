@@ -191,6 +191,7 @@ export async function buildIndex(): Promise<IndexCache> {
   )
   const lowGlobal = (await getSetting('inventory')).lowStockThreshold
   const showLow = (await getSetting('inventory')).showLowStockToCustomers
+  const personalizationOn = (await getSetting('personalization')).enabled
   const allRowsById = new Map(rows.map((r) => [r.id, r]))
 
   const items: IndexedProduct[] = []
@@ -252,6 +253,7 @@ export async function buildIndex(): Promise<IndexCache> {
       isNew: now.getTime() - (sqlToDate(r.published_at || r.created_at)?.getTime() || 0) < NEW_DAYS * 864e5,
       isDemo: !!r.is_demo,
       categoryName: r.category_id ? cats.get(r.category_id)?.name || null : null,
+      personalizationRequired: personalizationOn && !!parsePersonalization(r.personalization)?.required,
     }
     const item: IndexedProduct = {
       row: r,
@@ -436,6 +438,7 @@ export async function buildDetail(row: ProductRow): Promise<ProductDetail> {
         images: fullImages,
         available: row.type === 'variable' ? variants.some((v) => v.available > 0) : simpleAvail > 0,
         lowStock: null, colors: [], isNew: false, isDemo: !!row.is_demo, categoryName: cat?.name || null,
+        personalizationRequired: false,
       }
 
   return {

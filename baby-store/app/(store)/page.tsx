@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Gift, Truck, Wallet, Sparkles, Heart, ShieldCheck, Flower2, TreePine, Flame, Citrus, Droplets, Cherry, Sun, Moon, PartyPopper } from 'lucide-react'
 import { getStoreContext, visibleCategories, categoryArt, heroArt } from '@/lib/server/storefront'
 import { listProducts, cardsByIds } from '@/lib/server/catalog'
+import { setShelves } from '@/lib/server/set-builder'
 import { getMediaMap, imageRef, imageRefById } from '@/lib/server/media'
 import { db } from '@/lib/server/db'
 import { isScheduledActive } from '@/lib/shared/theme'
@@ -127,6 +128,33 @@ async function renderSection(s: HomeSection, decorations: boolean) {
     case 'bundles': {
       const items = (await listProducts({ type: 'bundle', perPage: s.limit || 8 })).items
       return <ProductSection key={s.id} title={s.title || 'أطقم الهدايا'} subtitle={s.subtitle} items={items} more={s.buttonLink || '/products?type=bundle'} moreLabel={s.buttonText || undefined} layout={s.layout} soft />
+    }
+    case 'set_builder': {
+      const shelves = await setShelves()
+      if (shelves.length < 2) return null
+      const pics = shelves.slice(0, 3).map((x) => x.items.find((i) => i.image)?.image).filter((x) => !!x)
+      return (
+        <section key={s.id} className="section">
+          <div className="container">
+            <div className="set-promo reveal">
+              <div className="set-promo__text">
+                <h2>{s.title || 'كوّن طقمك'}</h2>
+                {s.subtitle && <p>{s.subtitle}</p>}
+                <Link className="btn btn--lg" href="/build">
+                  {s.buttonText || 'ابدأ الآن'}
+                </Link>
+              </div>
+              {pics.length > 1 && (
+                <div className="set-promo__pics" aria-hidden="true">
+                  {pics.map((im) => (
+                    <img key={im.url} src={im.url} srcSet={im.srcset} sizes="(min-width:768px) 190px, 30vw" alt="" loading="lazy" />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )
     }
     case 'promo': {
       const b = s.banners.find((x) => x.enabled && isScheduledActive(x.startsAt, x.endsAt))

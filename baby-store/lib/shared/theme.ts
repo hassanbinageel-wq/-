@@ -76,6 +76,7 @@ export const DEFAULT_LABELS: Record<string, string> = {
   homeIntroTitle: '',
   homeIntroText: '',
   addToCart: 'أضف إلى السلة',
+  buyNow: 'اشترِ الآن',
   outOfStock: 'غير متوفر حالياً',
   selectOptions: 'اختر الخيارات أولاً',
   checkout: 'إتمام الطلب',
@@ -97,6 +98,7 @@ export const LABEL_NAMES: Record<string, string> = {
   homeIntroTitle: 'عنوان إضافي أعلى الرئيسية (اختياري)',
   homeIntroText: 'السطر تحت عنوان الصفحة الرئيسية',
   addToCart: 'زر الإضافة للسلة',
+  buyNow: 'زر الشراء المباشر',
   outOfStock: 'نص عدم التوفر',
   selectOptions: 'تنبيه اختيار الخيارات',
   checkout: 'زر إتمام الطلب',
@@ -134,6 +136,20 @@ export function newSection(type: HomeSection['type'], partial: Partial<HomeSecti
     endsAt: null,
     ...partial,
   }
+}
+
+/** نسخة أقسام الرئيسية: تُحفظ مع المظهر حتى لا يعود قسم حذفه المالك */
+const HOME_VERSION = 2
+const builderSection = () => newSection('set_builder', { id: 'set-builder', title: 'كوّن طقمك', subtitle: 'اختر العطر والمكياج والعناية وشاهد المجموع أولاً بأول', buttonText: 'ابدأ الآن' })
+
+function homeOf(home: Appearance['home'] | undefined, d: Appearance['home']): Appearance['home'] {
+  const sections = (home?.sections || d.sections).filter((s) => s.type in HOME_SECTION_TYPES).map((s) => ({ ...newSection(s.type), ...s }))
+  // مظهر محفوظ قبل إضافة «كوّن طقمك»: يُضاف القسم مرة واحدة بعد الأطقم أو الأقسام
+  if ((home?.v ?? 1) < HOME_VERSION && sections.length < 30 && !sections.some((s) => s.type === 'set_builder')) {
+    const after = ['bundles', 'categories', 'hero'].map((t) => sections.findIndex((s) => s.type === t)).find((i) => i >= 0) ?? -1
+    sections.splice(after + 1, 0, builderSection())
+  }
+  return { sections, v: HOME_VERSION }
 }
 
 export function defaultAppearance(): Appearance {
@@ -195,6 +211,7 @@ export function defaultAppearance(): Appearance {
         newSection('tag_group', { id: 'notes', title: 'اختر حسب الرائحة', subtitle: 'ابدأ من النوتة الأقرب إليك', layout: 'carousel' }),
         newSection('new', { id: 'new', title: 'وصل حديثاً', subtitle: 'أحدث ما أضفناه للمتجر', buttonText: 'عرض الكل', buttonLink: '/products?sort=newest' }),
         newSection('bundles', { id: 'bundles', title: 'أطقم الهدايا', subtitle: 'هدايا مكتملة بسعر خاص', buttonText: 'كل الأطقم', buttonLink: '/products?type=bundle' }),
+        builderSection(),
         newSection('tag_group', { id: 'occasion', title: 'لكل مناسبة', layout: 'carousel' }),
         newSection('offers', { id: 'offers', title: 'العروض', buttonText: 'كل العروض', buttonLink: '/products?sale=1' }),
         newSection('featured', { id: 'featured', title: 'اخترنا لك', subtitle: 'منتجات نحبها ونرشحها' }),
@@ -209,6 +226,7 @@ export function defaultAppearance(): Appearance {
         }),
         newSection('recently_viewed', { id: 'recent', title: 'شاهدت مؤخراً' }),
       ],
+      v: HOME_VERSION,
     },
     productCard: { aspect: '4/5', fit: 'cover', hoverSecondImage: true, quickView: true, columnsMobile: 2, columnsDesktop: 4 },
     labels: { ...DEFAULT_LABELS },
@@ -261,7 +279,7 @@ export function normalizeAppearance(input: unknown): Appearance {
     theme: { ...d.theme, ...(a.theme || {}), colors: { ...d.theme.colors, ...legacy, ...(saved || {}) } },
     announcement: { ...d.announcement, ...(a.announcement || {}) },
     header: { ...d.header, ...(a.header || {}) },
-    home: { sections: (a.home?.sections || d.home.sections).filter((s) => s.type in HOME_SECTION_TYPES).map((s) => ({ ...newSection(s.type), ...s })) },
+    home: homeOf(a.home, d.home),
     productCard: { ...d.productCard, ...(a.productCard || {}) },
     labels: { ...d.labels, ...(a.labels || {}) },
     footer: {

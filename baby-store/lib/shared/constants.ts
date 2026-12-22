@@ -77,6 +77,7 @@ export const HOME_SECTION_TYPES = {
   featured: 'منتجات مميزة',
   offers: 'العروض',
   bundles: 'أطقم الهدايا',
+  set_builder: 'كوّن طقمك',
   promo: 'بانر ترويجي',
   features: 'مزايا المتجر',
   recently_viewed: 'شاهدت مؤخراً',
