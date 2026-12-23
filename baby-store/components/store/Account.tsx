@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, LogOut, MailCheck } from 'lucide-react'
 import { useStore } from './StoreProvider'
-import { formatIntl, PHONE_CODES } from '@/lib/shared/phone'
+import { formatIntl } from '@/lib/shared/phone'
+import { PhoneInput } from './PhoneInput'
 
 async function post(path: string, body: unknown) {
   const r = await fetch(`/api/account/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -196,17 +197,7 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
         )}
         <div className="field">
           <label htmlFor="acc-phone">رقم واتساب</label>
-          <div className="phone-input">
-            <select className="select" aria-label="مفتاح الدولة" value={phoneCode} onChange={(e) => setPhoneCode(e.target.value)}>
-              {PHONE_CODES.map(([c, n]) => (
-                <option key={c} value={c}>
-                  +{c} {n}
-                </option>
-              ))}
-            </select>
-            <input id="acc-phone" className="input" dir="ltr" inputMode="tel" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="7XXXXXXXX" />
-          </div>
-          <Err text={fieldErrors.phone} />
+          <PhoneInput id="acc-phone" code={phoneCode} phone={phone} onChange={(v) => { setPhoneCode(v.code); setPhone(v.phone) }} error={fieldErrors.phone} placeholder={phoneCode === '967' ? '7XXXXXXXX' : undefined} />
         </div>
         {mode === 'register' && (
           <div className="field">

@@ -135,6 +135,8 @@ p { margin: 0 0 1em; }
 .input-group { display: flex; gap: 0.5rem; }
 .input-group > .input { flex: 1; }
 .phone-input { display: flex; direction: ltr; }
+.phone-msg:empty { display: none; }
+.phone-msg__fix { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.45rem; }
 .phone-input .select { width: 152px; flex: none; background-position: right 0.5rem center; padding-inline-end: 1.9rem; border-start-end-radius: 0; border-end-end-radius: 0; border-inline-end: 0; }
 .phone-input .input { border-start-start-radius: 0; border-end-start-radius: 0; }
 .check { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }

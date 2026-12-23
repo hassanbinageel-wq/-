@@ -1,5 +1,6 @@
 'use client'
 
+import { toLatinDigits } from '@/lib/shared/arabic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -412,12 +413,13 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                         الكمية
                         <input
                           className="a-input"
-                          type="number" lang="en"
-                          min={1}
-                          max={50}
+                          type="text"
+                          inputMode="numeric"
+                          dir="ltr"
+                          onFocus={(e) => e.target.select()}
                           style={{ width: 70 }}
                           value={b.qty}
-                          onChange={(e) => set('bundleItems', (p.bundleItems || []).map((x, k) => (k === i ? { ...x, qty: Math.max(1, Number(e.target.value) || 1) } : x)))}
+                          onChange={(e) => set('bundleItems', (p.bundleItems || []).map((x, k) => (k === i ? { ...x, qty: Math.min(50, Math.max(1, Number(toLatinDigits(e.target.value).replace(/\D/g, '')) || 1)) } : x)))}
                         />
                       </label>
                       <button type="button" className="a-icon-btn" aria-label="إزالة" onClick={() => set('bundleItems', (p.bundleItems || []).filter((_, k) => k !== i))}>

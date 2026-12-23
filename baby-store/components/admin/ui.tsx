@@ -1,5 +1,6 @@
 'use client'
 
+import { toLatinDigits } from '@/lib/shared/arabic'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { X, Upload, GripVertical, Search, Trash2, ImagePlus, Star } from 'lucide-react'
@@ -217,7 +218,7 @@ export function MoneyInput({ value, onChange, id, placeholder, allowEmpty }: { v
         value={text}
         placeholder={placeholder}
         onChange={(e) => {
-          const t = e.target.value.replace(/[^\d.]/g, '')
+          const t = toLatinDigits(e.target.value).replace('٫', '.').replace(/[^\d.]/g, '')
           setText(t)
           if (t === '') onChange(allowEmpty ? null : 0)
           else if (!Number.isNaN(Number(t))) onChange(Math.round(Number(t) * 100))
@@ -238,15 +239,13 @@ export function NumInput({ value, onChange, min = 0, max, id, allowEmpty, placeh
     <input
       id={id}
       className="a-input"
-      type="number" lang="en"
+      type="text"
       inputMode="numeric"
       dir="ltr"
-      min={min}
-      max={max}
       placeholder={placeholder}
       value={draft ?? value ?? ''}
       onChange={(e) => {
-        const raw = e.target.value
+        const raw = toLatinDigits(e.target.value).replace(/\D/g, '')
         setDraft(raw)
         const n = Math.floor(Number(raw))
         if (raw === '') onChange(allowEmpty ? null : min)

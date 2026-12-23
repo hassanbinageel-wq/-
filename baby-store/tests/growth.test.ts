@@ -307,3 +307,14 @@ test('زر «استلمت التحويل»: يسجل المتبقي مرة وا�
   await assert.rejects(m.orders.confirmTransfer(f.id, actor, { confirmOrder: true }))
   assert.deepEqual([await paid(e.id), await paid(f.id)], [[], []])
 })
+
+test('رقم لا يطابق الدولة المختارة: يُقترح تصحيح الدولة، ولا يُلمس الرقم الصحيح', async () => {
+  const { phoneMismatch, dialCodeOf, validatePhone } = await import('../lib/shared/phone')
+  assert.deepEqual(phoneMismatch('967', '0559559551'), ['966', '971'])
+  assert.deepEqual(phoneMismatch('967', '٥٥٩٥٥٩٥٥١'), ['966', '971'])
+  assert.deepEqual(phoneMismatch('966', '771234567'), ['967'])
+  assert.deepEqual([phoneMismatch('967', '771234567'), phoneMismatch('966', '0559559551'), phoneMismatch('967', '055')], [[], [], []])
+  assert.deepEqual([dialCodeOf('+966559559551'), dialCodeOf('00967771234567'), dialCodeOf('0559559551')], ['966', '967', ''])
+  assert.equal(validatePhone('967', '0559559551').ok, false)
+  assert.deepEqual(validatePhone('966', '0559559551'), { ok: true, intl: '966559559551' })
+})

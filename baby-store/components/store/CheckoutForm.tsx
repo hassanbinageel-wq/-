@@ -10,7 +10,8 @@ import { useQuote } from './useQuote'
 import { CouponBox } from './CartView'
 import { FreeShippingBar } from './CartDrawer'
 import { CartRewards } from './SpendGift'
-import { PHONE_CODES, splitIntl, validatePhone } from '@/lib/shared/phone'
+import { splitIntl, validatePhone } from '@/lib/shared/phone'
+import { PhoneInput } from './PhoneInput'
 import type { Quote } from '@/lib/shared/types'
 
 export type CheckoutProps = {
@@ -160,6 +161,11 @@ export function CheckoutForm(props: CheckoutProps) {
       delete n[k as string]
       return n
     })
+  }
+
+  const setPhone = (k: 'phone' | 'rPhone', v: { code: string; phone: string }) => {
+    set(k, v.phone)
+    set(`${k}Code`, v.code)
   }
 
   const giftOn = props.gifts.giftOrderEnabled && f.isGift
@@ -499,18 +505,10 @@ export function CheckoutForm(props: CheckoutProps) {
                   <Field id="name" label="الاسم الكامل" error={errors.name}>
                     <input id="name" className="input" value={f.name} onChange={(e) => set('name', e.target.value)} autoComplete="name" aria-invalid={!!errors.name} />
                   </Field>
-                  <Field id="phone" label="رقم واتساب" error={errors.phone} hint="سنتواصل معك عبر هذا الرقم بخصوص الطلب">
-                    <div className="phone-input">
-                      <select className="select" aria-label="مفتاح الدولة" value={f.phoneCode} onChange={(e) => set('phoneCode', e.target.value)}>
-                        {PHONE_CODES.map(([c, n]) => (
-                          <option key={c} value={c}>
-                            +{c} {n}
-                          </option>
-                        ))}
-                      </select>
-                      <input id="phone" className="input" type="tel" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="7XXXXXXXX" autoComplete="tel-national" aria-invalid={!!errors.phone} />
-                    </div>
-                  </Field>
+                  <div className="field" data-field="phone">
+                    <label htmlFor="phone">رقم واتساب</label>
+                    <PhoneInput id="phone" code={f.phoneCode} phone={f.phone} onChange={(v) => setPhone('phone', v)} error={errors.phone} hint="سنتواصل معك عبر هذا الرقم بخصوص الطلب" placeholder={f.phoneCode === '967' ? '7XXXXXXXX' : undefined} />
+                  </div>
                 </div>
               </div>
 
@@ -607,18 +605,10 @@ export function CheckoutForm(props: CheckoutProps) {
                           <Field id="rName" label="اسم المستلم" error={errors.rName}>
                             <input id="rName" className="input" value={f.rName} onChange={(e) => set('rName', e.target.value)} aria-invalid={!!errors.rName} />
                           </Field>
-                          <Field id="rPhone" label="رقم المستلم" error={errors.rPhone}>
-                            <div className="phone-input">
-                              <select className="select" aria-label="مفتاح الدولة" value={f.rPhoneCode} onChange={(e) => set('rPhoneCode', e.target.value)}>
-                                {PHONE_CODES.map(([c, n]) => (
-                                  <option key={c} value={c}>
-                                    +{c} {n}
-                                  </option>
-                                ))}
-                              </select>
-                              <input id="rPhone" className="input" type="tel" inputMode="tel" value={f.rPhone} onChange={(e) => set('rPhone', e.target.value)} aria-invalid={!!errors.rPhone} />
-                            </div>
-                          </Field>
+                          <div className="field" data-field="rPhone">
+                            <label htmlFor="rPhone">رقم المستلم</label>
+                            <PhoneInput id="rPhone" code={f.rPhoneCode} phone={f.rPhone} onChange={(v) => setPhone('rPhone', v)} error={errors.rPhone} />
+                          </div>
                           {f.fulfillment === 'delivery' && (
                             <>
                               <Field id="rCountry" label="الدولة" error={errors.rCountry}>

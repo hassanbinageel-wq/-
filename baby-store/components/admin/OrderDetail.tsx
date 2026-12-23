@@ -1,5 +1,6 @@
 'use client'
 
+import { toLatinDigits } from '@/lib/shared/arabic'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import {
@@ -744,7 +745,7 @@ function ReturnModal({ orderId, items, onClose }: { orderId: number; items: Item
               <span>
                 {i.name} <span className="small muted">(متاح للإرجاع {left})</span>
               </span>
-              <input className="a-input" style={{ width: 90 }} type="number" lang="en" min={0} max={left} value={qty[i.id] || 0} disabled={left <= 0} onChange={(e) => setQty({ ...qty, [i.id]: Math.max(0, Math.min(left, Number(e.target.value) || 0)) })} />
+              <input className="a-input" style={{ width: 90 }} type="text" inputMode="numeric" dir="ltr" aria-label={`كمية الإرجاع: ${i.name}`} onFocus={(e) => e.target.select()} value={qty[i.id] || 0} disabled={left <= 0} onChange={(e) => setQty({ ...qty, [i.id]: Math.max(0, Math.min(left, Number(toLatinDigits(e.target.value).replace(/\D/g, '')) || 0)) })} />
             </div>
           )
         })}

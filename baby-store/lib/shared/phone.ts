@@ -74,3 +74,21 @@ export function splitIntl(intl: string): { code: string; local: string } {
   const code = codes.find((c) => intl.startsWith(c)) || ''
   return { code, local: code ? intl.slice(code.length) : intl }
 }
+
+/** مفتاح الدولة إن كُتب الرقم بصيغته الدولية (+966… أو 00966…)، وإلا فارغ */
+export function dialCodeOf(raw: string): string {
+  const t = toLatinDigits(raw || '').trim()
+  if (!/^(\+|00)/.test(t)) return ''
+  const { code, local } = splitIntl(digitsOnly(t).replace(/^00/, ''))
+  return local.length >= 6 ? code : ''
+}
+
+/** رقم مكتوب كاملاً بصيغة دولة غير المختارة: الدول المحتملة له (05 للسعودية والإمارات، 7 بتسعة أرقام لليمن) */
+export function phoneMismatch(countryCode: string, local: string): string[] {
+  const cc = digitsOnly(countryCode)
+  if (dialCodeOf(local)) return []
+  const n = digitsOnly(local)
+  if (cc === '967' && /^0?5\d{8}$/.test(n)) return ['966', '971']
+  if (['966', '971'].includes(cc) && /^0?7\d{8}$/.test(n)) return ['967']
+  return []
+}

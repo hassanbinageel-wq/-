@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { BellRing, Check } from 'lucide-react'
 import { useStore } from './StoreProvider'
-import { PHONE_CODES } from '@/lib/shared/phone'
+import { PhoneInput } from './PhoneInput'
 
 /** «أعلمني إذا توفّر»: يظهر مكان الشراء عندما ينفد المنتج أو الخيار المحدد */
 export function StockAlert({ productId, variantId, optionText }: { productId: number; variantId: number | null; optionText: string }) {
@@ -48,25 +48,7 @@ export function StockAlert({ productId, variantId, optionText }: { productId: nu
       </b>
       <div className="field">
         <label htmlFor={id}>رقم واتساب</label>
-        <div className="phone-input">
-          <select className="select" aria-label="مفتاح الدولة" value={code} onChange={(e) => setCode(e.target.value)}>
-            {PHONE_CODES.map(([c, n]) => (
-              <option key={c} value={c}>
-                +{c} {n}
-              </option>
-            ))}
-          </select>
-          <input id={id} className="input" dir="ltr" type="tel" inputMode="tel" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)} aria-invalid={!!error} aria-describedby={`${id}-hint`} />
-        </div>
-        {error ? (
-          <span className="err" role="alert" id={`${id}-hint`}>
-            {error}
-          </span>
-        ) : (
-          <span className="hint" id={`${id}-hint`}>
-            نستخدم رقمك لهذا التنبيه فقط، ثم نحذفه.
-          </span>
-        )}
+        <PhoneInput id={id} code={code} phone={phone} onChange={(v) => { setCode(v.code); setPhone(v.phone); setError(null) }} error={error} hint="نستخدم رقمك لهذا التنبيه فقط، ثم نحذفه." />
       </div>
       <button type="submit" className="btn btn--block" disabled={busy || !phone.trim()}>
         {busy ? <span className="spinner" style={{ width: 18, height: 18 }} /> : <BellRing size={18} aria-hidden />} أعلمني
