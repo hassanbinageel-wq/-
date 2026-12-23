@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { AlertCircle, Search } from 'lucide-react'
 
-export function TrackForm() {
+export function TrackForm({ initialNumber = '' }: { initialNumber?: string }) {
   const router = useRouter()
-  const [number, setNumber] = useState('')
+  const [number, setNumber] = useState(initialNumber)
   const [phone, setPhone] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

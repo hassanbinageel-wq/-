@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+import { Coins } from 'lucide-react'
 import { useStore } from './StoreProvider'
 import type { Quote } from '@/lib/shared/types'
 
@@ -39,32 +41,53 @@ function GiftBox({ open }: { open: boolean }) {
   )
 }
 
-/** شريط هدية المشتريات: كم بقي لها، ثم تأكيدها عند بلوغها. لا يكشف منتج الهدية، بل الاسم الذي كتبه المالك إن وُجد */
-export function SpendGiftBar({ gift }: { gift: Quote['spendGift'] | undefined }) {
+/**
+ * بطاقة مكافآت السلة: هدية المبلغ (صورة المنتج إن اختاره المالك، وإلا بوكس الهدية)،
+ * ثم الرصيد الذي يرجع للعميل من هذا الطلب.
+ */
+export function CartRewards({ quote, next = '/cart', onNavigate }: { quote: Quote | null | undefined; next?: string; onNavigate?: () => void }) {
   const { money } = useStore()
-  if (!gift) return null
-  const pct = Math.max(4, Math.min(100, ((gift.threshold - gift.remaining) / gift.threshold) * 100))
+  const gift = quote?.spendGift
+  const points = quote?.points?.earn ? quote.points : null
+  if (!gift && !points) return null
+  const pct = gift ? Math.max(4, Math.min(100, ((gift.threshold - gift.remaining) / gift.threshold) * 100)) : 0
   return (
     <div className="spend-gift" role="status">
-      <div className="spend-gift__row">
-        <GiftBox open={gift.earned} />
-        <span className="small">
-          {gift.earned ? (
-            <>
-              <b>{gift.name ? `مبروك، هديتك معك: ${gift.name}` : 'مبروك، هديتك معك'}</b>
-              <span className="muted">أُضيفت إلى طلبك <b className="free">مجاناً</b></span>
-            </>
-          ) : (
-            <>
-              <span>أضف <b className="num">{money(gift.remaining)}</b> وتصلك هدية <b className="free">مجانية</b></span>
-              <span className="muted">{gift.name || 'هدية مفاجأة منّا لك'}</span>
-            </>
-          )}
-        </span>
-      </div>
-      {!gift.earned && (
+      {gift && (
+        <div className="spend-gift__row">
+          {gift.image ? <img className="spend-gift__img" src={gift.image} alt="" /> : <GiftBox open={gift.earned} />}
+          <span className="small">
+            {gift.earned ? (
+              <>
+                <b>مبروك، هديتك معك</b>
+                <span className="muted">{gift.name ? `${gift.name} —` : 'أُضيفت إلى طلبك'} <b className="free">مجاناً</b></span>
+              </>
+            ) : (
+              <>
+                <span>أضف <b className="num">{money(gift.remaining)}</b> وتصلك هدية <b className="free">مجانية</b></span>
+                <span className="muted">{gift.name || 'هدية مفاجأة منّا لك'}</span>
+              </>
+            )}
+          </span>
+        </div>
+      )}
+      {gift && !gift.earned && (
         <div className="progress" aria-hidden="true">
           <span style={{ width: `${pct}%` }} />
+        </div>
+      )}
+      {points && (
+        <div className="spend-gift__row spend-gift__points">
+          <Coins size={20} aria-hidden="true" />
+          <span className="small">
+            <span>ويرجع لك <b className="num free">{money(points.earn)}</b> رصيداً</span>
+            <span className="muted">تستخدمه خصماً في طلبك القادم</span>
+            {!points.loggedIn && (
+              <span className="muted">
+                <Link className="link" href={`/account?next=${next}`} onClick={onNavigate}>سجّل دخولك</Link> ليُحفظ لك
+              </span>
+            )}
+          </span>
         </div>
       )}
     </div>

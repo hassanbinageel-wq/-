@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Copy, Check, Landmark, Wallet, ArrowLeftRight, CreditCard, RefreshCw, Info } from 'lucide-react'
 import { WhatsAppIcon } from './Deco'
+import { TrackHint } from './TrackHint'
 import { useStore } from './StoreProvider'
 
 export type MethodView = {
@@ -57,6 +58,7 @@ export function PaymentActions({
   initialUrl,
   canSelect,
   storeNumber,
+  track,
 }: {
   token: string
   totalText: string
@@ -68,13 +70,31 @@ export function PaymentActions({
   initialUrl: string
   canSelect: boolean
   storeNumber: string
+  /** صندوق تتبع الطلب: يفتح بعد ضغط زر إرسال السند، أو إن كان المتجر قد استلمه */
+  track: { number: string; menuLabel: string | null; received: boolean }
 }) {
   const [selected, setSelected] = useState<number | null>(selectedId ?? (methods.length === 1 ? methods[0].id : null))
   const [message, setMessage] = useState(initialMessage)
   const [url, setUrl] = useState(initialUrl)
   const [busy, setBusy] = useState(false)
   const [opened, setOpened] = useState(false)
+  const [sent, setSent] = useState(track.received)
   const { toast } = useStore()
+
+  // يبقى الصندوق مفتوحاً إذا رجع العميل للصفحة بعد إرسال السند
+  const sentKey = `zuhr_sent_${token}`
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(sentKey)) setSent(true)
+    } catch {}
+  }, [sentKey])
+  const markSent = () => {
+    setOpened(true)
+    setSent(true)
+    try {
+      localStorage.setItem(sentKey, '1')
+    } catch {}
+  }
 
   const choose = async (id: number) => {
     setSelected(id)
@@ -209,7 +229,7 @@ export function PaymentActions({
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => setOpened(true)}
+          onClick={markSent}
         >
           <WhatsAppIcon size={22} /> إرسال الطلب والسند عبر واتساب
         </a>
@@ -228,7 +248,7 @@ export function PaymentActions({
           <button type="button" className="btn btn--white btn--sm grow" onClick={copyMessage}>
             <Copy size={16} /> نسخ رسالة الطلب
           </button>
-          <a className="btn btn--white btn--sm grow" href={url} target="_blank" rel="noopener noreferrer">
+          <a className="btn btn--white btn--sm grow" href={url} target="_blank" rel="noopener noreferrer" onClick={markSent}>
             <RefreshCw size={16} /> فتح واتساب مرة أخرى
           </a>
         </div>
@@ -239,6 +259,8 @@ export function PaymentActions({
           <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '0.85rem', background: '#fff', padding: '0.8rem', borderRadius: 12, marginTop: 8, maxHeight: 360, overflow: 'auto' }}>{message}</pre>
         </details>
       </section>
+
+      <TrackHint number={track.number} menuLabel={track.menuLabel} state={sent ? 'sent' : 'locked'} />
     </div>
   )
 }

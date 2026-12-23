@@ -2,12 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { CheckCircle2, Clock, PackageSearch } from 'lucide-react'
+import { CheckCircle2, Clock } from 'lucide-react'
 import { getOrderByToken, getOrderItems, orderWhatsappLink } from '@/lib/server/orders'
 import { activeMethods, publicItems } from '@/lib/server/order-view'
 import { getSetting, storeWhatsapp } from '@/lib/server/settings'
 import { OWNER_COOKIE, readOwned } from '@/lib/server/order-access'
 import { PaymentActions } from '@/components/store/PaymentActions'
+import { TrackHint } from '@/components/store/TrackHint'
+import { getPublishedAppearance } from '@/lib/server/appearance'
 import { formatMoney, plainAmount } from '@/lib/shared/money'
 import { orderCurrency, orderBaseCurrency } from '@/lib/server/currency'
 import { formatDateTime, toDate } from '@/lib/shared/dates'
@@ -26,6 +28,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ token:
   const items = await publicItems(o)
   const deadline = o.stock_state === 'reserved' ? toDate(o.reservation_expires_at) : null
   const awaiting = ['awaiting_transfer', 'needs_review', 'partially_paid'].includes(o.payment_status) && o.status !== 'cancelled'
+  const trackLabel = (await getPublishedAppearance()).header.menu.find((m) => m.href === '/track')?.label || null
   const firstName = o.customer_name.split(' ')[0]
   const totalRaw = plainAmount(o.total, cur)
   const base = orderBaseCurrency(o, store)
@@ -54,13 +57,16 @@ export default async function PaymentPage({ params }: { params: Promise<{ token:
       {o.status === 'cancelled' ? (
         <div className="notice notice--danger">هذا الطلب ملغي. للاستفسار تواصل معنا عبر واتساب.</div>
       ) : !awaiting ? (
-        <div className="notice notice--ok">
+        <>
+        <div className="notice notice--ok" style={{ marginBottom: '1rem' }}>
           حالة الدفع الحالية: {PAYMENT_STATUS_LABELS[o.payment_status]}. يمكنك متابعة طلبك من{' '}
           <Link className="link" href={`/order/${o.token}`}>
             صفحة المتابعة
           </Link>
           .
         </div>
+        <TrackHint number={o.number} menuLabel={trackLabel} state="plain" />
+        </>
       ) : (
         <>
           {deadline && (
@@ -82,6 +88,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ token:
             initialUrl={link.url}
             canSelect={awaiting}
             storeNumber={await storeWhatsapp()}
+            track={{ number: o.number, menuLabel: trackLabel, received: o.payment_status !== 'awaiting_transfer' }}
           />
         </>
       )}
@@ -116,11 +123,6 @@ export default async function PaymentPage({ params }: { params: Promise<{ token:
         </dl>
       </section>
 
-      <div className="row" style={{ marginTop: '1rem', justifyContent: 'center' }}>
-        <Link className="btn btn--ghost" href={`/order/${o.token}`}>
-          <PackageSearch size={18} /> متابعة حالة الطلب
-        </Link>
-      </div>
       <p className="small muted center" style={{ marginTop: '0.8rem' }}>
         احتفظ برابط هذه الصفحة لمتابعة طلبك. الرابط خاص بك ولا يظهر فيه بياناتك الشخصية كاملة.
       </p>

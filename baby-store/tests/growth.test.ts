@@ -117,9 +117,11 @@ test('هدية المشتريات: تُضاف عند المبلغ بعد الخ�
   assert.equal(await stock(sample), 0)
   const none = await order(2, { phone: '771000013' })
   assert.equal((await m.orders.getOrderItems(none.id)).length, 1)
-  // بلا منتج ولا اسم: هدية مفاجأة. واسم المنتج المختار لا يُكشف في السلة
-  assert.equal(q1.spendGift?.name, null)
+  // منتج مختار: يظهر اسمه في السلة. بلا منتج ولا اسم: هدية مفاجأة
+  assert.equal(q1.spendGift?.name, 'عينة عطر')
   await m.settings.setSetting('spendGift', { enabled: true, threshold: 30000, productId: null, name: '' })
+  const q2 = await m.orders.quoteForOrder({ idempotencyKey: '', lines: [line(perfume, 1)], fulfillment: 'delivery', customer: customer('771000001'), expectedTotal: 0 })
+  assert.deepEqual([q2.spendGift?.name, q2.spendGift?.image], [null, null])
   assert.equal((await m.orders.getOrderItems((await order(2, { phone: '771000015' })).id))[1].name, 'هدية مفاجأة')
   await m.settings.setSetting('spendGift', { enabled: true, threshold: 30000, productId: null, name: 'بطاقة إهداء' })
   assert.equal((await m.orders.getOrderItems((await order(2, { phone: '771000014' })).id))[1].name, 'هدية: بطاقة إهداء')

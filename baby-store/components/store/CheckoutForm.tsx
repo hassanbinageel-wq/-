@@ -3,13 +3,13 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, ChevronRight, Coins, Gift, Lock, MapPin, Store, Truck, Pencil } from 'lucide-react'
+import { AlertCircle, ChevronRight, Gift, Lock, MapPin, Store, Truck, Pencil } from 'lucide-react'
 import { K_FORM } from './checkout-storage'
 import { useStore } from './StoreProvider'
 import { useQuote } from './useQuote'
 import { CouponBox } from './CartView'
 import { FreeShippingBar } from './CartDrawer'
-import { SpendGiftBar } from './SpendGift'
+import { CartRewards } from './SpendGift'
 import { PHONE_CODES, splitIntl, validatePhone } from '@/lib/shared/phone'
 import type { Quote } from '@/lib/shared/types'
 
@@ -392,7 +392,7 @@ export function CheckoutForm(props: CheckoutProps) {
         {config.freeShipping.enabled && f.fulfillment === 'delivery' && quote?.shipping.freeAppliesToZone !== false && (
           <FreeShippingBar remaining={quote?.shipping.freeRemaining ?? null} threshold={config.freeShipping.threshold} />
         )}
-        <SpendGiftBar gift={quote?.spendGift} />
+        <CartRewards quote={quote} next="/checkout" />
         {quote?.points && quote.points.available > 0 && (
           <label className="check points-use">
             <input type="checkbox" checked={usePoints} onChange={(e) => setUsePoints(e.target.checked)} disabled={submitting} />
@@ -430,14 +430,6 @@ export function CheckoutForm(props: CheckoutProps) {
           <dt className="total">الإجمالي</dt>
           <dd className="total num">{quote ? money(quote.total) : '…'}</dd>
         </dl>
-        {!!quote?.points?.earn && (
-          <p className="small row" style={{ margin: 0, gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-            <Coins size={16} aria-hidden style={{ flex: 'none', marginTop: 3 }} />
-            <span>
-              {quote.points.loggedIn ? 'يرجع لك' : <><Link href="/account?next=/checkout" className="link">سجّل دخولك</Link> ويرجع لك</>} <b className="num">{money(quote.points.earn)}</b> رصيداً لطلبك القادم
-            </span>
-          </p>
-        )}
         {zone?.eta && f.fulfillment === 'delivery' && <p className="small muted" style={{ margin: 0 }}>مدة التوصيل التقريبية: {zone.eta}</p>}
         {quote?.prepDaysMax != null && quote.prepDaysMax > 0 && (
           <p className="small muted" style={{ margin: 0 }}>

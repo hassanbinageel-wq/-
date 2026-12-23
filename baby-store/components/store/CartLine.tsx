@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Minus, Plus, Trash2, AlertCircle } from 'lucide-react'
+import { toLatinDigits } from '@/lib/shared/arabic'
 import type { CartLineSnapshot, QuoteLine } from '@/lib/shared/types'
 import { useStore } from './StoreProvider'
 
@@ -12,14 +13,14 @@ export function QtyStepper({ value, max, onChange, small, label }: { value: numb
         <Plus size={small ? 15 : 18} />
       </button>
       <input
-        type="number"
+        type="text"
         inputMode="numeric"
-        min={1}
-        max={max}
+        autoComplete="off"
         value={value}
         aria-label="الكمية"
+        onFocus={(e) => e.target.select()}
         onChange={(e) => {
-          const n = parseInt(e.target.value, 10)
+          const n = parseInt(toLatinDigits(e.target.value).replace(/\D/g, ''), 10)
           if (!Number.isNaN(n)) onChange(Math.max(1, Math.min(max, n)))
         }}
       />

@@ -373,7 +373,7 @@ export type Quote = {
     freeAppliesToZone: boolean | null
   }
   /** هدية المشتريات، أو null إن كانت متوقفة أو نفدت */
-  spendGift: { name: string | null; threshold: number; remaining: number; earned: boolean } | null
+  spendGift: { name: string | null; image: string | null; threshold: number; remaining: number; earned: boolean } | null
   points: {
     loggedIn: boolean
     balance: number

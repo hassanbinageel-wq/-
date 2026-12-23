@@ -412,7 +412,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                         الكمية
                         <input
                           className="a-input"
-                          type="number"
+                          type="number" lang="en"
                           min={1}
                           max={50}
                           style={{ width: 70 }}

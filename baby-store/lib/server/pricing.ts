@@ -395,7 +395,7 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
     }
     if (ok) {
       const remaining = Math.max(0, sg.threshold - (subtotal - discount))
-      spendGift = { name: sg.name || null, threshold: sg.threshold, remaining, earned: remaining === 0 }
+      spendGift = { name: sg.name || p?.name || null, image, threshold: sg.threshold, remaining, earned: remaining === 0 }
       if (remaining === 0) {
         giftItem = { productId: p?.id ?? null, name: sg.name || p?.name || '', sku: p?.sku ?? 'GIFT', image }
         if (p?.track_stock) stockNeeds.push({ key: `p${p.id}`, productId: p.id, variantId: null, qty: 1, sku: p.sku, name: p.name, lineKey: GIFT_LINE })

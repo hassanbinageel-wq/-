@@ -85,12 +85,12 @@ export function SpendGiftCard({ initial, products }: { initial: SpendGiftSetting
           ))}
         </select>
       </Field>
-      <Field label="اسم الهدية للعميل (اختياري)" hint={`اتركه فارغاً ليظهر «هدية مفاجأة» في السلة.${chosen ? ' واسم المنتج يظهر بعد إتمام الطلب.' : ''}`}>
+      <Field label="اسم الهدية للعميل (اختياري)" hint={chosen ? 'اتركه فارغاً ليظهر اسم المنتج. وصورة المنتج تظهر في السلة.' : 'اتركه فارغاً ليظهر «هدية مفاجأة» مع صورة بوكس الهدية.'}>
         <input className="a-input" value={v.name} maxLength={80} placeholder="مثال: عينة عطر" onChange={(e) => setV({ ...v, name: e.target.value })} />
       </Field>
       {v.enabled && v.threshold > 0 && (
         <div className="a-notice small">
-          من تبلغ منتجاته {money(v.threshold)} يحصل على «{v.name.trim() || 'هدية مفاجأة'}» مجاناً.
+          من تبلغ منتجاته {money(v.threshold)} يحصل على «{v.name.trim() || chosen?.name || 'هدية مفاجأة'}» مجاناً.
         </div>
       )}
       <button type="button" className="a-btn" disabled={busy} onClick={() => run(() => api('PUT', 'settings/spendGift', { ...v, name: v.name.trim() }), 'تم الحفظ')}>

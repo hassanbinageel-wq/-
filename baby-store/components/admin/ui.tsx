@@ -238,7 +238,7 @@ export function NumInput({ value, onChange, min = 0, max, id, allowEmpty, placeh
     <input
       id={id}
       className="a-input"
-      type="number"
+      type="number" lang="en"
       inputMode="numeric"
       dir="ltr"
       min={min}
