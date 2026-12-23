@@ -1,0 +1,17 @@
+{
+  "name": "src",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@ibm/plex-sans-arabic": "^1.1.0",
+    "ag-psd": "^34.2.8",
+    "pngjs": "^7.0.0"
+  }
+}

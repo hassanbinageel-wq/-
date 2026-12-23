@@ -1,0 +1,35 @@
+@font-face{font-family:Plex;font-weight:400;src:url(fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
+@font-face{font-family:Plex;font-weight:500;src:url(fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
+@font-face{font-family:Plex;font-weight:600;src:url(fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
+@font-face{font-family:Plex;font-weight:700;src:url(fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC,U+200C-200E}
+@font-face{font-family:Plex;font-weight:400;src:url(fonts/ibm-plex-sans-arabic-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
+@font-face{font-family:Plex;font-weight:500;src:url(fonts/ibm-plex-sans-arabic-latin-500-normal.woff2);unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
+@font-face{font-family:Plex;font-weight:600;src:url(fonts/ibm-plex-sans-arabic-latin-600-normal.woff2);unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
+@font-face{font-family:Plex;font-weight:700;src:url(fonts/ibm-plex-sans-arabic-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-200B,U+2010-206F}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent}
+body{font-family:Plex,"Noto Color Emoji",sans-serif;color:#16122B;direction:rtl}
+.canvas{position:relative;overflow:hidden}
+.l{position:absolute}
+.bg{inset:0;background:
+ radial-gradient(circle,#D9D4EA 2px,transparent 2.6px) 0 0/52px 52px,
+ radial-gradient(760px 700px at 100% 0,#c9bcff 0,rgba(201,188,255,.55) 38%,rgba(201,188,255,0) 100%),
+ radial-gradient(760px 640px at 0 100%,#ffd9c2 0,rgba(255,217,194,.5) 40%,rgba(255,217,194,0) 100%),
+ linear-gradient(180deg,#F8F7FD,#F4F2FC)}
+.g{background:linear-gradient(100deg,#F97316,#DB2777 48%,#7C3AED);-webkit-background-clip:text;background-clip:text;color:transparent;padding:.12em 0 .22em;margin:-.12em 0 -.22em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.gb{background:linear-gradient(135deg,#7C3AED,#DB2777 55%,#F97316);color:#fff}
+.h{font-weight:700;line-height:1.24;letter-spacing:0}
+.sub{font-weight:500;color:#5B5677;line-height:1.55}
+.pill{display:inline-flex;align-items:center;gap:14px;border-radius:99px;padding:14px 32px 16px;font-weight:600;font-size:32px;white-space:nowrap}
+.pw{background:#fff;box-shadow:0 10px 34px rgba(80,50,160,.12);color:#16122B}
+.card{background:#fff;border-radius:36px;box-shadow:0 26px 70px rgba(80,50,160,.16),0 2px 8px rgba(80,50,160,.06)}
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.ph{background:#14101f;border-radius:14.5%/6.9%;padding:2.6%;box-shadow:0 0 0 2px #2b2440 inset,0 50px 110px rgba(60,30,130,.32),0 14px 34px rgba(60,30,130,.18)}
+.ph .s{border-radius:12.6%/5.9%;overflow:hidden;position:relative;background:#fff;width:100%;aspect-ratio:430/930}
+.ph img{width:100%;display:block}
+.ph .isl{position:absolute;z-index:3;top:1.2%;left:50%;translate:-50% 0;width:27%;height:2.9%;background:#14101f;border-radius:99px}
+.lap{background:#1b1628;border-radius:26px;padding:16px 16px 18px;box-shadow:0 50px 110px rgba(60,30,130,.28)}
+.lap img{display:block;width:100%;border-radius:12px}
+b,strong{font-weight:700}.ltr{direction:ltr;unicode-bidi:isolate}
+.foot{left:64px;right:64px;bottom:52px;display:flex;justify-content:space-between;align-items:center;font-size:30px;font-weight:500;color:#5B5677}
+.foot b{color:#7C3AED;direction:ltr}
