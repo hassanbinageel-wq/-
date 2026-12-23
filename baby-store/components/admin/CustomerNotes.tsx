@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { api, useAction, confirmAction, Field, NumInput } from './ui'
+import { api, useAction, useAdmin, confirmAction, Field, MoneyInput } from './ui'
 import { POINTS_LABELS } from '@/lib/shared/constants'
 
 export function CustomerNotes({ id, notes }: { id: number; notes: string }) {
@@ -63,6 +63,7 @@ export function CustomerPoints({ accountId, balance, history, editable }: {
   history: { id: number; points: number; kind: keyof typeof POINTS_LABELS; order_number: string | null; note: string | null; at: string }[]
   editable: boolean
 }) {
+  const { money } = useAdmin()
   const [n, setN] = useState<number | null>(null)
   const [note, setNote] = useState('')
   const { run, busy } = useAction()
@@ -70,11 +71,11 @@ export function CustomerPoints({ accountId, balance, history, editable }: {
     run(() => api('POST', `customer-accounts/${accountId}/points`, { points, note }).then(() => {
       setN(null)
       setNote('')
-    }), points > 0 ? 'أُضيفت النقاط' : 'خُصمت النقاط')
+    }), points > 0 ? 'أُضيف الرصيد' : 'خُصم من الرصيد')
   return (
     <div className="a-card a-form">
       <h2 style={{ margin: 0 }}>
-        النقاط: <span className="num">{balance}</span>
+        الرصيد: <span className="num">{money(balance)}</span>
       </h2>
       {history.length > 0 && (
         <ul className="small" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
@@ -84,15 +85,15 @@ export function CustomerPoints({ accountId, balance, history, editable }: {
                 {POINTS_LABELS[h.kind]}{h.order_number && <bdi> {h.order_number}</bdi>}
                 {h.note && `: ${h.note}`} <span className="muted" style={{ display: 'block' }}>{h.at}</span>
               </span>
-              <b className="num" dir="ltr">{h.points > 0 ? `+${h.points}` : h.points}</b>
+              <b className="num">{h.points > 0 ? '+' : ''}{money(h.points)}</b>
             </li>
           ))}
         </ul>
       )}
       {editable && (
         <>
-          <Field label="عدد النقاط">
-            <NumInput value={n} min={1} allowEmpty onChange={setN} />
+          <Field label="المبلغ">
+            <MoneyInput value={n} allowEmpty onChange={setN} />
           </Field>
           <Field label="السبب (اختياري)">
             <input className="a-input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />

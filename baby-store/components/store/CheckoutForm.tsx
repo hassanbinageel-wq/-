@@ -393,13 +393,13 @@ export function CheckoutForm(props: CheckoutProps) {
           <FreeShippingBar remaining={quote?.shipping.freeRemaining ?? null} threshold={config.freeShipping.threshold} />
         )}
         <SpendGiftBar gift={quote?.spendGift} />
-        {quote?.points && quote.points.available.points > 0 && (
+        {quote?.points && quote.points.available > 0 && (
           <label className="check points-use">
             <input type="checkbox" checked={usePoints} onChange={(e) => setUsePoints(e.target.checked)} disabled={submitting} />
             <span>
-              <b>استخدم نقاطي</b>
+              <b>استخدم رصيدي</b>
               <span className="small muted" style={{ display: 'block' }}>
-                خصم <span className="num">{money(quote.points.available.discount)}</span> مقابل <span className="num">{quote.points.available.points}</span> من <span className="num">{quote.points.balance}</span> نقطة
+                خصم <span className="num">{money(quote.points.available)}</span> من رصيدك
               </span>
             </span>
           </label>
@@ -415,7 +415,7 @@ export function CheckoutForm(props: CheckoutProps) {
           )}
           {!!quote?.points?.discount && (
             <>
-              <dt>خصم النقاط</dt>
+              <dt>من رصيدك</dt>
               <dd className="num" style={{ color: 'var(--c-sale)' }}>-{money(quote.points.discount)}</dd>
             </>
           )}
@@ -434,7 +434,7 @@ export function CheckoutForm(props: CheckoutProps) {
           <p className="small row" style={{ margin: 0, gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
             <Coins size={16} aria-hidden style={{ flex: 'none', marginTop: 3 }} />
             <span>
-              {quote.points.loggedIn ? 'تكسب' : <><Link href="/account?next=/checkout" className="link">سجّل دخولك</Link> وتكسب</>} <b className="num">{quote.points.earn}</b> نقطة بعد استلام طلبك
+              {quote.points.loggedIn ? 'يرجع لك' : <><Link href="/account?next=/checkout" className="link">سجّل دخولك</Link> ويرجع لك</>} <b className="num">{money(quote.points.earn)}</b> رصيداً لطلبك القادم
             </span>
           </p>
         )}

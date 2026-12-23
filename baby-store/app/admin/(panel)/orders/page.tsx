@@ -7,7 +7,7 @@ import { DeleteZone, PickAll, PickRow } from '@/components/admin/DeleteTools'
 import { hasDeletePassword } from '@/lib/server/deletion'
 import { getSetting } from '@/lib/server/settings'
 import { formatMoney } from '@/lib/shared/money'
-import { formatDateTime } from '@/lib/shared/dates'
+import { formatDateTime, formatDay } from '@/lib/shared/dates'
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/shared/constants'
 import { PageHead, OrderStatusBadge, PaymentStatusBadge } from '@/components/admin/ui'
 import { SearchInput, SelectFilter, DateFilter, DatePresets, PagerLinks, Toolbar } from '@/components/admin/UrlFilters'
@@ -48,7 +48,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       {r.rows.length ? (
         <DeleteZone kind="orders" ready={ready} ids={r.rows.map((x) => x.id)}>
           <div className="a-table-wrap">
-            <table className="a-table a-table--cards">
+            <table className="a-table a-table--cards a-table--orders">
               <thead>
                 <tr>
                   {owner && <th><PickAll /></th>}
@@ -65,7 +65,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 {r.rows.map((o) => (
                   <tr key={o.id}>
                     {owner && <td className="a-pick-cell"><PickRow id={o.id} label={o.number} /></td>}
-                    <td data-label="الطلب">
+                    <td data-label="الطلب" data-m="no">
                       <Link className="rowlink" href={`/admin/orders/${o.id}`}>
                         <bdi>{o.number}</bdi>
                       </Link>
@@ -74,15 +74,18 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                         {o.stock_state === 'released' && o.status === 'pending' && <span className="a-badge a-badge--danger" style={{ marginInlineStart: 4 }}>انتهى الحجز</span>}
                       </div>
                     </td>
-                    <td data-label="العميل">
-                      {o.customer_name}
+                    <td data-label="العميل" data-m="name">
+                      <span>{o.customer_name}</span>
                       <div className="small muted" dir="ltr" style={{ textAlign: 'right' }}>+{o.customer_phone}</div>
                     </td>
-                    <td className="num" data-label="الإجمالي">{formatMoney(o.total, store.currency)}</td>
-                    <td className="num" data-label="المستلم">{o.received ? formatMoney(o.received, store.currency) : '—'}</td>
-                    <td data-label="حالة الطلب"><OrderStatusBadge status={o.status} /></td>
-                    <td data-label="حالة الدفع"><PaymentStatusBadge status={o.payment_status} /></td>
-                    <td className="small muted" data-label="التاريخ">{formatDateTime(o.created_at, store.timezone)}</td>
+                    <td className="num" data-label="الإجمالي" data-m="total">{formatMoney(o.total, store.currency)}</td>
+                    <td className="num" data-label="المستلم" data-m="hide">{o.received ? formatMoney(o.received, store.currency) : '—'}</td>
+                    <td data-label="حالة الطلب" data-m="st"><OrderStatusBadge status={o.status} /></td>
+                    <td data-label="حالة الدفع" data-m="pay"><PaymentStatusBadge status={o.payment_status} /></td>
+                    <td className="small muted" data-label="التاريخ" data-m="date">
+                      <span className="a-only-table">{formatDateTime(o.created_at, store.timezone)}</span>
+                      <span className="a-only-cards">{formatDay(o.created_at, store.timezone)}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

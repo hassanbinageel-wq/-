@@ -1,3 +1,4 @@
+import { spentSql } from '../customers'
 import { db, nowSql } from '../db'
 import { getSetting } from '../settings'
 
@@ -84,7 +85,7 @@ export async function listOrders(f: OrderFilters) {
   return { rows, total, page, pages: Math.max(1, Math.ceil(total / perPage)) }
 }
 
-export async function listCustomers(q: string, page = 1) {
+export async function listCustomers(q: string, page = 1, f: { vip?: number | null; top?: boolean } = {}) {
   const perPage = 30
   const w: string[] = []
   const args: unknown[] = []
@@ -95,13 +96,17 @@ export async function listCustomers(q: string, page = 1) {
     args.push(`%${raw}%`)
     if (digits.length >= 4) args.push(`%${digits}%`)
   }
+  if (f.vip) {
+    w.push(`${spentSql('c.id')} >= ?`)
+    args.push(f.vip)
+  }
   const where = w.length ? `WHERE ${w.join(' AND ')}` : ''
   const total = (await db().prepare(`SELECT COUNT(*) n FROM customers c ${where}`).get(...args) as { n: number }).n
   const rows = await db()
       .prepare(
         `SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) AS orders_count,
-        (SELECT COALESCE(SUM(total),0) FROM orders o WHERE o.customer_id=c.id AND o.status<>'cancelled') AS orders_total
-       FROM customers c ${where} ORDER BY COALESCE(c.last_order_at, c.created_at) DESC LIMIT ? OFFSET ?`,
+        ${spentSql('c.id')} AS orders_total
+       FROM customers c ${where} ORDER BY ${f.top ? 'orders_total DESC, ' : ''}COALESCE(c.last_order_at, c.created_at) DESC LIMIT ? OFFSET ?`,
       )
       .all(...args, perPage, (page - 1) * perPage) as {
     id: number; phone: string; name: string; city: string | null; country: string | null; area: string | null; address: string | null

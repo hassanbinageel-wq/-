@@ -81,6 +81,7 @@ export async function deleteCustomers(ids: number[], withOrders: boolean, actor:
       else await d.prepare('UPDATE orders SET customer_id=NULL WHERE customer_id=?').run(id)
       await d.prepare('DELETE FROM customer_accounts WHERE phone=?').run(c.phone)
       await forgetPhone(c.phone)
+      await d.prepare('DELETE FROM notifications WHERE link=?').run(`/admin/customers/${id}`)
       await d.prepare('DELETE FROM customers WHERE id=?').run(id)
       done.push(id)
     }

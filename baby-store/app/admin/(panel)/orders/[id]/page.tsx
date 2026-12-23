@@ -3,6 +3,7 @@ import { requirePage, can } from '@/lib/server/auth'
 import { db, parseJson } from '@/lib/server/db'
 import { getOrder, getOrderItems, paymentSummary, trackingUrl } from '@/lib/server/orders'
 import { hasDeletePassword } from '@/lib/server/deletion'
+import { customerSpending, vipThreshold } from '@/lib/server/customers'
 import { getSetting } from '@/lib/server/settings'
 import { OrderDetail } from '@/components/admin/OrderDetail'
 
@@ -32,6 +33,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const returns = await d.prepare('SELECT * FROM order_returns WHERE order_id=? ORDER BY id DESC').all(o.id) as { id: number; items: string; reason: string | null; restocked: number; created_by_name: string | null; created_at: string }[]
   const methods = await d.prepare('SELECT id, name, active FROM transfer_methods ORDER BY sort, id').all() as { id: number; name: string; active: number }[]
   const customerOrders = o.customer_id ? (await d.prepare('SELECT COUNT(*) n FROM orders WHERE customer_id=?').get(o.customer_id) as { n: number }).n : 1
+  const vip = await vipThreshold()
+  const isVip = !!vip && !!o.customer_id && (await customerSpending(o.customer_id)).spent >= vip
   const store = await getSetting('store')
   return (
     <OrderDetail
@@ -48,6 +51,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       templates={(await getSetting('messages')).map((m) => ({ key: m.key, title: m.title }))}
       summary={await paymentSummary(o.id, o.total)}
       customerOrders={customerOrders}
+      vip={isVip}
       trackingLink={trackingUrl(o)}
       timezone={store.timezone}
       perms={{ orders: can(user, 'orders'), payments: can(user, 'payments') }}

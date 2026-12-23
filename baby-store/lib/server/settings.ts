@@ -81,7 +81,8 @@ export const DEFAULT_SETTINGS: AllSettings = {
     hidePricesEnabled: true,
   },
   spendGift: { enabled: false, threshold: 30000, productId: null, name: '' },
-  loyalty: { enabled: false, earnRate: 1, redeemPoints: 100, redeemValue: 500, maxPercent: 50 },
+  loyalty: { enabled: false, percent: 5 },
+  vip: { enabled: false, threshold: 0 },
   followup: {
     alertsEnabled: true,
     alertMessage: 'مرحباً 🌸\nطلبت منا إبلاغك عند توفر «{product_name}»، وهو متوفر الآن.\n{product_link}\n{store_name}',
@@ -161,6 +162,7 @@ export async function getAllSettings(): Promise<AllSettings> {
     gifts: await getSetting('gifts'),
     spendGift: await getSetting('spendGift'),
     loyalty: await getSetting('loyalty'),
+    vip: await getSetting('vip'),
     followup: await getSetting('followup'),
     personalization: await getSetting('personalization'),
     inventory: await getSetting('inventory'),

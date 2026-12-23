@@ -114,7 +114,7 @@ export function CartView() {
               <dt className="total">الإجمالي الحالي</dt>
               <dd className="total num">{quote ? money(quote.total) : '…'}</dd>
             </dl>
-            {!!quote?.points?.earn && <p className="small muted" style={{ margin: 0 }}>تكسب <b className="num">{quote.points.earn}</b> نقطة من هذا الطلب{quote.points.loggedIn ? "" : " إذا طلبت من حسابك"}</p>}
+            {!!quote?.points?.earn && <p className="small muted" style={{ margin: 0 }}>يرجع لك <b className="num">{money(quote.points.earn)}</b> رصيداً لطلبك القادم{quote.points.loggedIn ? "" : " إذا طلبت من حسابك"}</p>}
             {blocking && quote && <div className="notice notice--warn small">عدّل المنتجات المظللة في السلة قبل المتابعة.</div>}
             <Link className="btn btn--lg btn--block" href="/checkout" aria-disabled={blocking} onClick={(e) => blocking && e.preventDefault()}>
               <Lock size={18} /> {config.labels.checkout}

@@ -63,7 +63,6 @@ export function SpendGiftCard({ initial, products }: { initial: SpendGiftSetting
   const { run, busy } = useAction()
   const [v, setV] = useState(initial)
   const chosen = products.find((p) => p.id === v.productId)
-  const gift = v.name.trim() || chosen?.name
   return (
     <div className="a-card a-form" style={{ maxWidth: 720 }}>
       <h2 style={{ margin: 0 }}>هدية عند مبلغ معيّن</h2>
@@ -76,7 +75,7 @@ export function SpendGiftCard({ initial, products }: { initial: SpendGiftSetting
       </Field>
       <Field label="منتج الهدية" hint="باختيار منتج تنقص كميته مع كل هدية، وتتوقف الهدية إن نفد. يمكن أن يكون مسودة لا تُباع في المتجر.">
         <select className="a-select" value={v.productId ?? ''} onChange={(e) => setV({ ...v, productId: Number(e.target.value) || null })}>
-          <option value="">بدون منتج (اسم فقط)</option>
+          <option value="">بدون منتج</option>
           {products.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -86,12 +85,12 @@ export function SpendGiftCard({ initial, products }: { initial: SpendGiftSetting
           ))}
         </select>
       </Field>
-      <Field label={chosen ? 'اسم الهدية للعميل (اختياري)' : 'اسم الهدية للعميل'} hint={chosen ? 'اتركه فارغاً ليظهر اسم المنتج' : undefined}>
+      <Field label="اسم الهدية للعميل (اختياري)" hint={`اتركه فارغاً ليظهر «هدية مفاجأة» في السلة.${chosen ? ' واسم المنتج يظهر بعد إتمام الطلب.' : ''}`}>
         <input className="a-input" value={v.name} maxLength={80} placeholder="مثال: عينة عطر" onChange={(e) => setV({ ...v, name: e.target.value })} />
       </Field>
-      {v.enabled && gift && v.threshold > 0 && (
+      {v.enabled && v.threshold > 0 && (
         <div className="a-notice small">
-          من تبلغ منتجاته {money(v.threshold)} يحصل على «{gift}» مجاناً.
+          من تبلغ منتجاته {money(v.threshold)} يحصل على «{v.name.trim() || 'هدية مفاجأة'}» مجاناً.
         </div>
       )}
       <button type="button" className="a-btn" disabled={busy} onClick={() => run(() => api('PUT', 'settings/spendGift', { ...v, name: v.name.trim() }), 'تم الحفظ')}>
@@ -105,38 +104,30 @@ export function LoyaltyCard({ initial, stats }: { initial: LoyaltySettings; stat
   const { money } = useAdmin()
   const { run, busy } = useAction()
   const [v, setV] = useState(initial)
-  const back = v.redeemPoints ? (v.earnRate * v.redeemValue) / v.redeemPoints : 0
-  const example = 30000
   return (
     <div className="a-card a-form" style={{ maxWidth: 720 }}>
-      <h2 style={{ margin: 0 }}>نقاط الولاء</h2>
+      <h2 style={{ margin: 0 }}>رصيد العميل</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        للعملاء المسجلين بحساب. تُضاف نقاط الطلب عندما تجعل حالته «مكتمل» ودفعه «مدفوع»، وتُسحب إن أُرجع أو استُرد مبلغه.
+        جزء من قيمة مشترياته يرجع له رصيداً، ويستخدمه خصماً في طلبه القادم.
       </p>
-      <Switch checked={v.enabled} onChange={(x) => setV({ ...v, enabled: x })} label="تفعيل النقاط" />
-      <div className="a-grid a-grid--2">
-        <Field label={`نقاط عن كل ${money(100)}`}>
-          <NumInput value={v.earnRate} min={1} max={100} onChange={(n) => setV({ ...v, earnRate: n || 1 })} />
-        </Field>
-        <Field label="أقصى ما يُدفع بالنقاط (%)" hint="من قيمة المنتجات بعد الخصم">
-          <NumInput value={v.maxPercent} min={1} max={100} onChange={(n) => setV({ ...v, maxPercent: n || 1 })} />
-        </Field>
-        <Field label="كل كم نقطة تُستبدل">
-          <NumInput value={v.redeemPoints} min={1} max={100000} onChange={(n) => setV({ ...v, redeemPoints: n || 1 })} />
-        </Field>
-        <Field label="قيمتها خصماً">
-          <MoneyInput value={v.redeemValue} onChange={(c) => setV({ ...v, redeemValue: c || 0 })} />
-        </Field>
-      </div>
+      <Switch checked={v.enabled} onChange={(x) => setV({ ...v, enabled: x })} label="تفعيل" />
+      <Field label="كم % يرجع للعميل من مشترياته؟">
+        <div style={{ maxWidth: 160 }}>
+          <NumInput value={v.percent} min={1} max={50} onChange={(n) => setV({ ...v, percent: n || 1 })} />
+        </div>
+      </Field>
       <div className="a-notice small">
-        طلب بقيمة {money(example)} يكسب {Math.floor((example * v.earnRate) / 100)} نقطة، أي ما يعادل {Math.round(back * 10) / 10}% مما دفعه العميل.
+        مثال: اشترى بـ{money(30000)}، يرجع له {money(300 * v.percent)} خصماً في طلبه القادم.
       </div>
-      <button type="button" className="a-btn" disabled={busy} onClick={() => run(() => api('PUT', 'settings/loyalty', v), 'تم الحفظ')}>
+      <button type="button" className="a-btn" disabled={busy} onClick={() => run(() => api('PUT', 'settings/loyalty', { enabled: v.enabled, percent: v.percent }), 'تم الحفظ')}>
         حفظ
       </button>
+      <p className="small muted" style={{ margin: 0 }}>
+        للعملاء المسجلين بحساب. يُضاف الرصيد عندما تجعل الطلب «مكتمل» ودفعه «مدفوع»، ويُسحب إن رجع الطلب.
+      </p>
       {stats.accounts > 0 && (
         <p className="small muted" style={{ margin: 0 }}>
-          رصيد العملاء الآن {stats.balance} نقطة، واستُخدم {stats.used} نقطة في الطلبات.
+          رصيد العملاء الآن {money(stats.balance)}، واستُخدم منه {money(stats.used)}.
         </p>
       )}
     </div>

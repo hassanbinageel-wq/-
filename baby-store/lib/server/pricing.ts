@@ -385,7 +385,7 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
   let giftItem: QuoteResult['giftItem'] = null
   if (sg.enabled && sg.threshold > 0 && okLines.length) {
     const p = sg.productId ? await getProductRow(sg.productId) : undefined
-    let ok = !sg.productId && !!sg.name
+    let ok = !sg.productId
     let image: string | null = null
     if (p && p.type === 'simple' && p.status !== 'archived') {
       const key = p.track_stock ? `p${p.id}` : `np${p.id}`
@@ -394,25 +394,24 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
       image = img ? mediaUrl(await getMedia(img.media_id), 320) : null
     }
     if (ok) {
-      const name = sg.name || p!.name
       const remaining = Math.max(0, sg.threshold - (subtotal - discount))
-      spendGift = { name, image, threshold: sg.threshold, remaining, earned: remaining === 0 }
+      spendGift = { name: sg.name || null, threshold: sg.threshold, remaining, earned: remaining === 0 }
       if (remaining === 0) {
-        giftItem = { productId: p?.id ?? null, name, sku: p?.sku ?? 'GIFT', image }
+        giftItem = { productId: p?.id ?? null, name: sg.name || p?.name || '', sku: p?.sku ?? 'GIFT', image }
         if (p?.track_stock) stockNeeds.push({ key: `p${p.id}`, productId: p.id, variantId: null, qty: 1, sku: p.sku, name: p.name, lineKey: GIFT_LINE })
       }
     }
   }
 
-  // نقاط الولاء: الخصم بها كالدفع، فلا يؤثر على الشحن المجاني ولا الهدية
+  // رصيد العميل: الخصم به كالدفع، فلا يؤثر على الشحن المجاني ولا الهدية
   const ly = settings.loyalty
   let points: Quote['points'] = null
   if (ly.enabled) {
     const base = subtotal - discount
     const balance = input.accountId ? await pointsBalance(input.accountId) : 0
-    const available = redeemable(balance, base, ly)
-    const used = input.usePoints && input.accountId ? available : { points: 0, discount: 0 }
-    points = { loggedIn: !!input.accountId, balance, available, used: used.points, discount: used.discount, earn: earnedPoints(base - used.discount, ly.earnRate), redeemPoints: ly.redeemPoints }
+    const available = redeemable(balance, base)
+    const used = input.usePoints && input.accountId ? available : 0
+    points = { loggedIn: !!input.accountId, balance, available, discount: used, earn: earnedPoints(base - used, ly.percent) }
   }
 
   // التغليف
@@ -494,7 +493,7 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
     couponId,
     zoneId,
     giftItem,
-    pointsRate: ly.enabled ? ly.earnRate : 0,
+    pointsRate: ly.enabled ? ly.percent : 0,
   }
 }
 

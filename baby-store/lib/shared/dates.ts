@@ -26,6 +26,14 @@ export function formatDate(s: string | Date | null | undefined, tz = 'Asia/Aden'
   return new Intl.DateTimeFormat(`ar-YE-u-nu-${numerals}`, { timeZone: tz, year: 'numeric', month: 'long', day: 'numeric' }).format(d)
 }
 
+/** تاريخ مختصر للقوائم: «23 ديسمبر»، ومع السنة إذا لم تكن الحالية */
+export function formatDay(s: string | Date | null | undefined, tz = 'Asia/Aden', now = new Date()): string {
+  const d = toDate(s)
+  if (!d) return ''
+  const year = (x: Date) => new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric' }).format(x)
+  return new Intl.DateTimeFormat('ar-YE-u-nu-latn', { timeZone: tz, month: 'long', day: 'numeric', ...(year(d) === year(now) ? {} : { year: 'numeric' }) }).format(d)
+}
+
 /** قيمة input[type=datetime-local] بتوقيت المتصفح من تاريخ ISO */
 export function toLocalInput(iso: string | null | undefined): string {
   const d = toDate(iso || null)

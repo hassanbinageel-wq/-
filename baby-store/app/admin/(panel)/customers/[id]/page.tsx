@@ -5,11 +5,12 @@ import { db } from '@/lib/server/db'
 import { hasDeletePassword } from '@/lib/server/deletion'
 import { DeleteOne } from '@/components/admin/DeleteTools'
 import { pointsBalance, pointsHistory } from '@/lib/server/loyalty'
+import { customerSpending, vipThreshold } from '@/lib/server/customers'
 import { getSetting } from '@/lib/server/settings'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDateTime } from '@/lib/shared/dates'
 import { formatIntl, waLink } from '@/lib/shared/phone'
-import { PageHead, OrderStatusBadge, PaymentStatusBadge } from '@/components/admin/ui'
+import { PageHead, VipBadge, OrderStatusBadge, PaymentStatusBadge } from '@/components/admin/ui'
 import { CustomerNotes, CustomerAccountBox, CustomerPoints } from '@/components/admin/CustomerNotes'
 import type { OrderRow } from '@/lib/server/orders'
 
@@ -28,15 +29,35 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const loyalty = await getSetting('loyalty')
   const points = account ? { balance: await pointsBalance(account.id), history: await pointsHistory(account.id, 10) } : null
   const m = (v: number) => formatMoney(v, store.currency)
-  const totalValue = orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0)
+  const sum = await customerSpending(id)
+  const vip = await vipThreshold()
   return (
     <>
-      <PageHead title={c.name} subtitle={<bdi className="num">{formatIntl(c.phone)}</bdi>}>
+      <PageHead title={vip && sum.spent >= vip ? <>{c.name} <VipBadge /></> : c.name} subtitle={<bdi className="num">{formatIntl(c.phone)}</bdi>}>
         <a className="a-btn a-btn--wa" href={waLink(c.phone)} target="_blank" rel="noopener noreferrer">
           تواصل عبر واتساب
         </a>
         {can(user, 'owner') && <DeleteOne kind="customers" ready={await hasDeletePassword()} id={c.id} name={c.name} />}
       </PageHead>
+      <div className="a-stats" style={{ marginBottom: '1rem' }}>
+        <div className="a-stat">
+          <span>مجموع مشترياته</span>
+          <b className="num">{m(sum.spent)}</b>
+          {vip && sum.spent < vip && <span>باقي {m(vip - sum.spent)} ليصير عميلاً مميزاً</span>}
+        </div>
+        <div className="a-stat a-stat--ok">
+          <span>المدفوع منها</span>
+          <b className="num">{m(sum.paid)}</b>
+        </div>
+        <div className={`a-stat ${sum.remaining ? 'a-stat--warn' : ''}`}>
+          <span>المتبقي عليه</span>
+          <b className="num">{m(sum.remaining)}</b>
+        </div>
+        <div className="a-stat">
+          <span>عدد الطلبات</span>
+          <b className="num">{sum.orders}</b>
+        </div>
+      </div>
       <div className="a-grid a-grid--side">
         <div className="a-card">
           <h2>سجل الطلبات ({orders.length})</h2>
@@ -67,8 +88,6 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             <dl className="a-kv">
               <dt>المدينة</dt>
               <dd>{[c.country, c.city, c.area].filter(Boolean).join('، ') || '—'}</dd>
-              <dt>قيمة الطلبات</dt>
-              <dd className="num">{m(totalValue)}</dd>
               <dt>أول طلب</dt>
               <dd>{formatDateTime(c.created_at, store.timezone)}</dd>
             </dl>

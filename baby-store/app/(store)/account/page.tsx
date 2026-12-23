@@ -36,11 +36,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       {points && (
         <section className="card points-card">
           <div>
-            <h2>نقاطي</h2>
-            <p className="points-card__n num">{points.balance}</p>
+            <h2>رصيدي</h2>
+            <p className="points-card__n num">{formatMoney(points.balance, store.currency)}</p>
             <p className="small muted" style={{ margin: 0 }}>
-              كل <span className="num">{points.settings.redeemPoints}</span> نقطة تساوي خصماً بقيمة <span className="num">{formatMoney(points.settings.redeemValue, store.currency)}</span>، وتختار استخدامها في صفحة إتمام الطلب.
-              تكسب <span className="num">{points.settings.earnRate}</span> نقطة عن كل <span className="num">{formatMoney(100, store.currency)}</span> بعد استلام طلبك.
+              استخدمه خصماً في صفحة إتمام الطلب. يرجع لك <span className="num">{points.percent}%</span> من كل طلب بعد استلامه.
             </p>
           </div>
           {points.history.length > 0 && (
@@ -51,7 +50,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                     {POINTS_LABELS[h.kind]} {h.order_number && <bdi className="num">{h.order_number}</bdi>}
                     <span className="small muted" style={{ display: 'block' }}>{formatDateTime(h.created_at, store.timezone, store.currency.numerals)}</span>
                   </span>
-                  <b className="num" dir="ltr">{h.points > 0 ? `+${h.points}` : h.points}</b>
+                  <b className="num">{h.points > 0 ? '+' : ''}{formatMoney(h.points, store.currency)}</b>
                 </li>
               ))}
             </ul>

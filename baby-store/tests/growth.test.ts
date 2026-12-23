@@ -1,4 +1,4 @@
-// اختبارات: التنبيه بالتوفر، هدية المشتريات، السلة المتروكة، نقاط الولاء
+// اختبارات: التنبيه بالتوفر، هدية المشتريات، السلة المتروكة، رصيد العميل
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -117,6 +117,10 @@ test('هدية المشتريات: تُضاف عند المبلغ بعد الخ�
   assert.equal(await stock(sample), 0)
   const none = await order(2, { phone: '771000013' })
   assert.equal((await m.orders.getOrderItems(none.id)).length, 1)
+  // بلا منتج ولا اسم: هدية مفاجأة. واسم المنتج المختار لا يُكشف في السلة
+  assert.equal(q1.spendGift?.name, null)
+  await m.settings.setSetting('spendGift', { enabled: true, threshold: 30000, productId: null, name: '' })
+  assert.equal((await m.orders.getOrderItems((await order(2, { phone: '771000015' })).id))[1].name, 'هدية مفاجأة')
   await m.settings.setSetting('spendGift', { enabled: true, threshold: 30000, productId: null, name: 'بطاقة إهداء' })
   assert.equal((await m.orders.getOrderItems((await order(2, { phone: '771000014' })).id))[1].name, 'هدية: بطاقة إهداء')
   await m.settings.setSetting('spendGift', { enabled: false, threshold: 30000, productId: null, name: '' })
@@ -163,9 +167,9 @@ test('السلة المتروكة: لا تظهر قبل المهلة، وراب�
   assert.equal((await m.db.db().prepare('SELECT COUNT(*) n FROM abandoned_carts WHERE order_id IS NULL').get<{ n: number }>())!.n, 0)
 })
 
-test('نقاط الولاء: تُكسب بعد الاكتمال والدفع، وتُستبدل، وتعود بالإلغاء، وتُسحب بالمرتجع', async () => {
+test('رصيد العميل: يُكسب بعد الاكتمال والدفع، ويُستخدم، ويعود بالإلغاء، ويُسحب بالمرتجع', async () => {
   const bal = () => m.loyalty.pointsBalance(accountId)
-  await m.settings.setSetting('loyalty', { enabled: true, earnRate: 1, redeemPoints: 100, redeemValue: 500, maxPercent: 50 })
+  await m.settings.setSetting('loyalty', { enabled: true, percent: 5 })
   const guest = await order(1, { phone: '771000031' })
   await finish(guest.id)
   assert.equal(await bal(), 0)
@@ -174,47 +178,45 @@ test('نقاط الولاء: تُكسب بعد الاكتمال والدفع، �
   await m.orders.updateOrderStatus(o1.id, 'completed', actor)
   assert.equal(await bal(), 0)
   // تغيير النسبة لاحقاً لا يغيّر ما وُعد به العميل
-  await m.settings.setSetting('loyalty', { enabled: true, earnRate: 3, redeemPoints: 100, redeemValue: 500, maxPercent: 50 })
+  await m.settings.setSetting('loyalty', { enabled: true, percent: 15 })
   await m.orders.updatePaymentStatus(o1.id, 'paid', actor)
   await m.loyalty.syncOrderPoints(o1.id)
-  assert.equal(await bal(), 400)
-  await m.settings.setSetting('loyalty', { enabled: true, earnRate: 1, redeemPoints: 100, redeemValue: 500, maxPercent: 50 })
+  assert.equal(await bal(), 2000)
+  await m.settings.setSetting('loyalty', { enabled: true, percent: 5 })
 
   const o2 = await order(1, { account: accountId, usePoints: true })
-  assert.deepEqual([o2.points_used, o2.points_discount, o2.total], [400, 2000, 20000 - 2000 + 1500])
+  assert.deepEqual([o2.points_used, o2.points_discount, o2.total], [2000, 2000, 20000 - 2000 + 1500])
   assert.equal(await bal(), 0)
-  assert.match(await m.orders.buildOrderWhatsappMessage(o2, await m.orders.getOrderItems(o2.id)), /خصم النقاط/)
+  assert.match(await m.orders.buildOrderWhatsappMessage(o2, await m.orders.getOrderItems(o2.id)), /من رصيد العميل/)
   await m.orders.cancelOrder(o2.id, actor, '')
   await m.loyalty.syncOrderPoints(o2.id)
-  assert.equal(await bal(), 400)
+  assert.equal(await bal(), 2000)
 
-  // حذف طلب لم يُسلَّم يعيد نقاطه
+  // حذف طلب لم يُسلَّم يعيد رصيده
   const o3 = await order(1, { account: accountId, usePoints: true })
   await m.deletion.deleteOrders([o3.id], actor)
-  assert.equal(await bal(), 400)
+  assert.equal(await bal(), 2000)
 
   const [item] = await m.orders.getOrderItems(o1.id)
   await m.orders.recordReturn(o1.id, [{ orderItemId: item.id, qty: 1 }], false, '', actor)
-  assert.equal(await bal(), 200)
+  assert.equal(await bal(), 1000)
   await m.orders.updatePaymentStatus(o1.id, 'refunded', actor)
   assert.equal(await bal(), 0)
 
   assert.equal(await m.loyalty.adjustPoints(accountId, 150, 'تعويض', actor), 150)
-  await assert.rejects(m.loyalty.adjustPoints(accountId, -200, '', actor), /150/)
+  await assert.rejects(m.loyalty.adjustPoints(accountId, -200, '', actor), /1\.5/)
 })
 
-test('السقف ومضاعفات الاستبدال، والنقاط لا تعمل بلا حساب مسجل', async () => {
-  const s = { enabled: true, earnRate: 1, redeemPoints: 100, redeemValue: 500, maxPercent: 50 }
-  assert.deepEqual(m.loyalty.redeemable(99, 100000, s), { points: 0, discount: 0 })
-  assert.deepEqual(m.loyalty.redeemable(1050, 100000, s), { points: 1000, discount: 5000 })
-  assert.deepEqual(m.loyalty.redeemable(5000, 8000, s), { points: 800, discount: 4000 })
-  assert.deepEqual(m.loyalty.redeemable(-50, 8000, s), { points: 0, discount: 0 })
+test('الخصم من الرصيد لا يتجاوز الرصيد ولا قيمة المنتجات، ولا يعمل بلا حساب مسجل', async () => {
+  assert.equal(m.loyalty.redeemable(1550, 8000), 1550)
+  assert.equal(m.loyalty.redeemable(9000, 8000), 8000)
+  assert.equal(m.loyalty.redeemable(-50, 8000), 0)
   const o = await order(1, { usePoints: true, phone: '771000041' })
   assert.deepEqual([o.points_used, o.total], [0, 21500])
 })
 
-test('طلبان متزامنان لا يستبدلان النقاط نفسها', async () => {
-  await m.loyalty.adjustPoints(accountId, 50, '', actor)
+test('طلبان متزامنان لا يستخدمان الرصيد نفسه', async () => {
+  await m.loyalty.adjustPoints(accountId, 850, '', actor)
   const r = await Promise.allSettled([order(1, { account: accountId, usePoints: true }), order(1, { account: accountId, usePoints: true })])
   assert.ok(r.some((x) => x.status === 'fulfilled'))
   assert.equal(await m.loyalty.pointsBalance(accountId), 0)
@@ -243,4 +245,63 @@ test('لا تصل أرقام العملاء الجديدة إلى شيّك، و�
     assert.equal((await m.db.db().prepare(`SELECT COUNT(*) n FROM ${t} WHERE phone='967771000001'`).get<{ n: number }>())!.n, 0)
   }
   assert.equal(await m.loyalty.pointsBalance(accountId), 0)
+})
+
+test('عميل مميز: مجموع المشتريات دون الملغي والمسترد، والتنبيه مرة واحدة عند بلوغ الحد', async () => {
+  const c = await import('../lib/server/customers')
+  const { listCustomers } = await import('../lib/server/admin/queries')
+  const d = m.db.db()
+  const phone = '967779990001'
+  const id = Number((await d.prepare("INSERT INTO customers(phone,name) VALUES(?,'مميزة')").run(phone)).lastInsertRowid)
+  const mk = async (total: number, status: string) =>
+    Number((await d.prepare("INSERT INTO orders(number,token,idempotency_key,customer_id,customer_name,customer_phone,fulfillment,subtotal,total,currency,currency_symbol,status) VALUES(?,?,?,?,'مميزة',?,'delivery',?,?,'SAR','ر.س',?)").run(`V${total}${status}`, `tok-vip-${total}-${status}-xxxxxxxxxxxx`, `k-vip-${total}-${status}`, id, phone, total, total, status)).lastInsertRowid)
+  const a = await mk(60000, 'completed')
+  await mk(50000, 'pending')
+  await mk(90000, 'cancelled')
+  await d.prepare('INSERT INTO payments(order_id,amount) VALUES(?,60000)').run(a)
+  await d.prepare('INSERT INTO refunds(order_id,amount) VALUES(?,10000)').run(a)
+  assert.deepEqual(await c.customerSpending(id), { spent: 100000, paid: 50000, remaining: 50000, orders: 2 })
+  assert.equal(await c.vipThreshold(), null)
+  await m.settings.setSetting('vip', { enabled: true, threshold: 100000 })
+  assert.equal(await c.vipThreshold(), 100000)
+  assert.deepEqual((await listCustomers('مميزة', 1, { vip: 100000 })).rows.map((r) => r.orders_total), [100000])
+  assert.equal((await listCustomers('مميزة', 1, { vip: 100001 })).total, 0)
+  // طلبان عبر المتجر: الأول دون الحد والثاني يتجاوزه، والثالث لا يكرر التنبيه
+  await m.settings.setSetting('vip', { enabled: true, threshold: 50000 })
+  const notes = async () => (await d.prepare("SELECT COUNT(*) n FROM notifications WHERE type='vip'").get<{ n: number }>())!.n
+  const seen: number[] = []
+  for (let i = 0; i < 3; i++) {
+    await order(2, { phone: '779990002' })
+    seen.push(await notes())
+  }
+  assert.deepEqual(seen, [0, 1, 1])
+  await m.settings.setSetting('vip', { enabled: false, threshold: 0 })
+})
+
+test('زر «استلمت التحويل»: يسجل المتبقي مرة واحدة ويؤكد الطلب والدفع', async () => {
+  const paid = async (id: number) => (await m.db.db().prepare('SELECT amount FROM payments WHERE order_id=? ORDER BY id').all<{ amount: number }>(id)).map((x) => x.amount)
+  const a = await order(1, { phone: '771000071' })
+  await m.orders.confirmTransfer(a.id, actor, { confirmOrder: true })
+  const again = await m.orders.confirmTransfer(a.id, actor, { confirmOrder: true })
+  assert.deepEqual([again.status, again.payment_status, await paid(a.id)], ['confirmed', 'paid', [a.total]])
+
+  // تحويل جزئي سابق: يسجل الباقي فقط، ومن لا يملك صلاحية الطلبات لا يغيّر حالة الطلب
+  const b = await order(1, { phone: '771000072' })
+  await m.db.db().prepare('INSERT INTO payments(order_id,amount) VALUES(?,?)').run(b.id, 5000)
+  const rb = await m.orders.confirmTransfer(b.id, actor, { confirmOrder: false })
+  assert.deepEqual([rb.status, rb.payment_status, await paid(b.id)], ['pending', 'paid', [5000, b.total - 5000]])
+
+  // طلب متقدم لا يرجع للوراء
+  const c = await order(1, { phone: '771000073' })
+  await m.orders.updateOrderStatus(c.id, 'shipped', actor)
+  assert.equal((await m.orders.confirmTransfer(c.id, actor, { confirmOrder: true })).status, 'shipped')
+
+  // حجز منتهٍ أو طلب ملغي أو مسترد: لا يُسجل أي مبلغ
+  const e = await order(1, { phone: '771000074' })
+  await m.db.db().prepare("UPDATE orders SET stock_state='released' WHERE id=?").run(e.id)
+  await assert.rejects(m.orders.confirmTransfer(e.id, actor, { confirmOrder: true }), (x: { code?: string }) => x.code === 'STOCK_RELEASED')
+  const f = await order(1, { phone: '771000075' })
+  await m.orders.cancelOrder(f.id, actor, '')
+  await assert.rejects(m.orders.confirmTransfer(f.id, actor, { confirmOrder: true }))
+  assert.deepEqual([await paid(e.id), await paid(f.id)], [[], []])
 })

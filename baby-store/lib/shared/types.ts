@@ -59,15 +59,14 @@ export type SpendGiftSettings = {
   name: string
 }
 
+/** رصيد العميل: نسبة من مشترياته تعود له خصماً في طلب قادم */
 export type LoyaltySettings = {
   enabled: boolean
-  /** نقاط لكل وحدة عملة واحدة */
-  earnRate: number
-  redeemPoints: number
-  redeemValue: number // هللة لكل redeemPoints
-  /** أقصى نسبة تُدفع بالنقاط من قيمة المنتجات */
-  maxPercent: number
+  percent: number
 }
+
+/** تمييز العميل عندما تبلغ مشترياته مبلغاً يحدده المالك (لوحة التحكم فقط) */
+export type VipSettings = { enabled: boolean; threshold: number }
 
 export type FollowupSettings = {
   alertsEnabled: boolean
@@ -107,6 +106,7 @@ export type AllSettings = {
   gifts: GiftSettings
   spendGift: SpendGiftSettings
   loyalty: LoyaltySettings
+  vip: VipSettings
   followup: FollowupSettings
   personalization: PersonalizationSettings
   inventory: InventorySettings
@@ -373,17 +373,15 @@ export type Quote = {
     freeAppliesToZone: boolean | null
   }
   /** هدية المشتريات، أو null إن كانت متوقفة أو نفدت */
-  spendGift: { name: string; image: string | null; threshold: number; remaining: number; earned: boolean } | null
+  spendGift: { name: string | null; threshold: number; remaining: number; earned: boolean } | null
   points: {
     loggedIn: boolean
     balance: number
-    /** أكبر ما يمكن استبداله في هذه السلة */
-    available: { points: number; discount: number }
-    used: number
+    /** ما يمكن خصمه من الرصيد في هذه السلة. كل المبالغ بالهللات */
+    available: number
     discount: number
-    /** ما سيكسبه هذا الطلب */
+    /** ما سيعود للعميل من هذا الطلب */
     earn: number
-    redeemPoints: number
   } | null
   total: number
   errors: string[]

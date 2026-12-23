@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { X, Upload, GripVertical, Search, Trash2, ImagePlus } from 'lucide-react'
+import { X, Upload, GripVertical, Search, Trash2, ImagePlus, Star } from 'lucide-react'
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, useSortable, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy, rectSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -129,7 +129,7 @@ export function useAction() {
 }
 
 // ===== عناصر الواجهة =====
-export function PageHead({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
+export function PageHead({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode }) {
   return (
     <div className="a-page-head">
       <div>
@@ -267,6 +267,14 @@ export function DateTimeInput({ value, onChange, id }: { value: string | null | 
         </button>
       )}
     </div>
+  )
+}
+
+export function VipBadge() {
+  return (
+    <span className="a-badge a-badge--vip">
+      <Star size={12} fill="currentColor" aria-hidden="true" /> عميل مميز
+    </span>
   )
 }
 

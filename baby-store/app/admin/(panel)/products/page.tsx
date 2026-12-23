@@ -17,7 +17,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const cats = await db().prepare('SELECT id, name FROM categories ORDER BY sort').all() as { id: number; name: string }[]
   return (
     <>
-      <PageHead title="المنتجات والمجموعات" subtitle={<span className="num">{r.total} منتج</span>}>
+      <PageHead title="المنتجات" subtitle={<span className="num">{r.total} منتج</span>}>
         <Link className="a-btn a-btn--ghost" href="/admin/products/new?type=bundle">
           <Gift size={16} /> مجموعة جديدة
         </Link>

@@ -165,17 +165,9 @@ const SETTING_SCHEMAS = {
   }),
   spendGift: z
     .object({ enabled: z.boolean(), threshold: z.number().int().min(0).max(1e9), productId: z.number().int().positive().nullable(), name: z.string().trim().max(80) })
-    .refine((v) => !v.enabled || v.threshold > 0, 'اكتب المبلغ الذي تُمنح عنده الهدية')
-    .refine((v) => !v.enabled || v.productId || v.name, 'اختر منتج الهدية أو اكتب اسمها'),
-  loyalty: z
-    .object({
-      enabled: z.boolean(),
-      earnRate: z.number().int().min(1).max(100),
-      redeemPoints: z.number().int().min(1).max(100000),
-      redeemValue: z.number().int().min(1).max(1e8),
-      maxPercent: z.number().int().min(1).max(100),
-    })
-    .refine((v) => (v.earnRate * v.redeemValue) / v.redeemPoints <= 50, 'هذه القيم تعيد للعميل أكثر من نصف ما دفعه. ارفع عدد النقاط أو قلل قيمتها'),
+    .refine((v) => !v.enabled || v.threshold > 0, 'اكتب المبلغ الذي تُمنح عنده الهدية'),
+  loyalty: z.object({ enabled: z.boolean(), percent: z.number().int().min(1, 'اكتب نسبة من 1 إلى 50').max(50, 'النسبة 50% بحد أقصى') }),
+  vip: z.object({ enabled: z.boolean(), threshold: z.number().int().min(0).max(1e10) }).refine((v) => !v.enabled || v.threshold > 0, 'اكتب المبلغ الذي يصير عنده العميل مميزاً'),
   followup: z.object({ alertsEnabled: z.boolean(), alertMessage: s(1500).min(1, 'اكتب نص الرسالة'), cartsEnabled: z.boolean(), cartDelayMinutes: z.number().int().min(15).max(4320), cartMessage: s(1500).min(1, 'اكتب نص الرسالة') }),
   personalization: z.object({ enabled: z.boolean() }),
   inventory: z.object({ lowStockThreshold: z.number().int().min(0).max(1000), showLowStockToCustomers: z.boolean() }),

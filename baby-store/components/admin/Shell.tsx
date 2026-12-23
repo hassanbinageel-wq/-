@@ -5,13 +5,15 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  LayoutDashboard, ShoppingBag, Users, Package, FolderTree, Boxes, FileSpreadsheet, BarChart3, TicketPercent, Landmark,
-  Truck, Gift, Palette, FileText, MessageCircle, Settings, ShieldCheck, DatabaseBackup, UserCog, Menu, Bell, BellRing, Volume2, VolumeX, LogOut, ExternalLink, Plug, HeartHandshake,
+  LayoutDashboard, ShoppingBag, Users, Package, FolderTree, Boxes, BarChart3, TicketPercent, Landmark,
+  Palette, FileText, MessageCircle, Settings, Menu, Bell, BellRing, Volume2, VolumeX, LogOut, ExternalLink, HeartHandshake,
 } from 'lucide-react'
 import { api, useAdmin } from './ui'
 import type { Permission } from '@/lib/shared/constants'
 
-type Item = { href: string; label: string; icon: typeof LayoutDashboard; perm?: Permission | Permission[]; count?: number }
+type Page = { href: string; label: string; perm?: Permission | Permission[] }
+/** صفحة واحدة، أو قسم يجمع عدة صفحات تظهر كأزرار أعلى الصفحة */
+type Item = { label: string; icon: typeof LayoutDashboard; count?: number } & ((Page & { pages?: undefined }) | { pages: Page[] })
 
 export function AdminShell({ children, storeName, counts }: { children: ReactNode; storeName: string; counts: { pending: number; review: number; followup: number } }) {
   const { user, can } = useAdmin()
@@ -22,7 +24,7 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
 
   const groups: { title: string; items: Item[] }[] = [
     {
-      title: 'الإدارة اليومية',
+      title: 'كل يوم',
       items: [
         { href: '/admin', label: 'الرئيسية', icon: LayoutDashboard },
         { href: '/admin/orders', label: 'الطلبات', icon: ShoppingBag, perm: ['orders', 'payments'], count: counts.pending + counts.review },
@@ -32,21 +34,37 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
       ],
     },
     {
-      title: 'الكتالوج',
+      title: 'المنتجات',
       items: [
-        { href: '/admin/products', label: 'المنتجات والمجموعات', icon: Package, perm: 'products' },
+        {
+          label: 'المنتجات', icon: Package,
+          pages: [
+            { href: '/admin/products', label: 'المنتجات', perm: 'products' },
+            { href: '/admin/import', label: 'استيراد وتصدير CSV', perm: 'products' },
+          ],
+        },
         { href: '/admin/categories', label: 'الأقسام', icon: FolderTree, perm: 'products' },
-        { href: '/admin/inventory', label: 'المخزون وسجل الحركة', icon: Boxes, perm: 'products' },
-        { href: '/admin/import', label: 'استيراد وتصدير CSV', icon: FileSpreadsheet, perm: 'products' },
+        { href: '/admin/inventory', label: 'المخزون', icon: Boxes, perm: 'products' },
       ],
     },
     {
-      title: 'البيع والدفع',
+      title: 'البيع',
       items: [
-        { href: '/admin/transfer-methods', label: 'وسائل التحويل', icon: Landmark, perm: 'owner' },
-        { href: '/admin/coupons', label: 'كوبونات الخصم', icon: TicketPercent, perm: 'owner' },
-        { href: '/admin/shipping', label: 'التوصيل والاستلام', icon: Truck, perm: 'owner' },
-        { href: '/admin/gifts', label: 'الهدايا والتخصيص', icon: Gift, perm: 'owner' },
+        {
+          label: 'الخصومات والهدايا', icon: TicketPercent,
+          pages: [
+            { href: '/admin/coupons', label: 'كوبونات الخصم', perm: 'owner' },
+            { href: '/admin/spend-gift', label: 'هدية المبلغ', perm: 'owner' },
+            { href: '/admin/gifts', label: 'الهدايا والتخصيص', perm: 'owner' },
+          ],
+        },
+        {
+          label: 'الدفع والتوصيل', icon: Landmark,
+          pages: [
+            { href: '/admin/transfer-methods', label: 'وسائل التحويل', perm: 'owner' },
+            { href: '/admin/shipping', label: 'التوصيل والاستلام', perm: 'owner' },
+          ],
+        },
         { href: '/admin/messages', label: 'رسائل واتساب', icon: MessageCircle, perm: 'owner' },
       ],
     },
@@ -55,17 +73,34 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
       items: [
         { href: '/admin/appearance', label: 'مظهر المتجر', icon: Palette, perm: 'owner' },
         { href: '/admin/pages', label: 'الصفحات والأسئلة', icon: FileText, perm: 'owner' },
-        { href: '/admin/settings', label: 'الإعدادات', icon: Settings, perm: 'owner' },
-        { href: '/admin/shayyek', label: 'ربط شيّك', icon: Plug, perm: 'owner' },
-        { href: '/admin/users', label: 'المستخدمون والصلاحيات', icon: ShieldCheck, perm: 'owner' },
-        { href: '/admin/backups', label: 'النسخ الاحتياطي', icon: DatabaseBackup, perm: 'owner' },
-        { href: '/admin/account', label: 'حسابي', icon: UserCog },
+        {
+          label: 'الإعدادات', icon: Settings,
+          pages: [
+            { href: '/admin/settings', label: 'عام', perm: 'owner' },
+            { href: '/admin/account', label: 'حسابي' },
+            { href: '/admin/users', label: 'المستخدمون', perm: 'owner' },
+            { href: '/admin/shayyek', label: 'ربط شيّك', perm: 'owner' },
+            { href: '/admin/backups', label: 'النسخ الاحتياطي', perm: 'owner' },
+          ],
+        },
       ],
     },
   ]
 
-  const isActive = (href: string) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href))
-  const current = groups.flatMap((g) => g.items).find((i) => isActive(i.href))
+  const isActive = (href: string) => (href === '/admin' ? pathname === '/admin' : pathname === href || pathname.startsWith(`${href}/`))
+  // الموظف الذي يرى صفحة واحدة من قسم مدموج (مثل «حسابي») يراها باسمها
+  const nav = groups
+    .map((g) => ({
+      title: g.title,
+      items: g.items.flatMap((i) => {
+        const pages = (i.pages || [i]).filter((x) => !x.perm || can(x.perm))
+        return pages.length ? [{ icon: i.icon, count: i.count, label: pages.length > 1 ? i.label : pages[0].label, pages, active: pages.some((x) => isActive(x.href)) }] : []
+      }),
+    }))
+    .filter((g) => g.items.length)
+  const current = nav.flatMap((g) => g.items).find((i) => i.active)
+  // تظهر الصفحات الفرعية في الصفحات الرئيسية للقسم فقط، لا داخل منتج مفتوح مثلاً
+  const subs = current && current.pages.length > 1 && current.pages.some((x) => x.href === pathname) ? current.pages : null
 
   const logout = async () => {
     await api('POST', 'auth/logout').catch(() => {})
@@ -80,21 +115,17 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
           <Bloom size={26} style={{ color: '#ebd2bd', flexShrink: 0 }} /> {storeName}
         </div>
         <nav className="a-nav">
-          {groups.map((g) => {
-            const items = g.items.filter((i) => !i.perm || can(i.perm))
-            if (!items.length) return null
-            return (
-              <div key={g.title} style={{ display: 'contents' }}>
-                <div className="a-nav__group">{g.title}</div>
-                {items.map((i) => (
-                  <Link key={i.href} href={i.href} aria-current={isActive(i.href) ? 'page' : undefined}>
-                    <i.icon size={18} /> {i.label}
-                    {!!i.count && <span className="count num">{i.count}</span>}
-                  </Link>
-                ))}
-              </div>
-            )
-          })}
+          {nav.map((g) => (
+            <div key={g.title} style={{ display: 'contents' }}>
+              <div className="a-nav__group">{g.title}</div>
+              {g.items.map((i) => (
+                <Link key={i.pages[0].href} href={i.pages[0].href} aria-current={i.active ? 'page' : undefined}>
+                  <i.icon size={18} /> {i.label}
+                  {!!i.count && <span className="count num">{i.count}</span>}
+                </Link>
+              ))}
+            </div>
+          ))}
         </nav>
         <div style={{ borderTop: '1px solid rgb(255 255 255 / 10%)', marginTop: '1rem', paddingTop: '0.8rem' }} className="a-nav">
           <a href="/" target="_blank" rel="noopener noreferrer">
@@ -120,7 +151,18 @@ export function AdminShell({ children, storeName, counts }: { children: ReactNod
           <Notifications />
           <span className="small muted a-hide-m">{user.name}</span>
         </header>
-        <main className="a-content">{children}</main>
+        <main className="a-content">
+          {subs && (
+            <nav className="a-subnav no-print" aria-label={current!.label}>
+              {subs.map((x) => (
+                <Link key={x.href} href={x.href} aria-current={x.href === pathname ? 'page' : undefined}>
+                  {x.label}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   )

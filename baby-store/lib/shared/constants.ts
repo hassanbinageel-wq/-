@@ -84,4 +84,4 @@ export const HOME_SECTION_TYPES = {
 } as const
 export type HomeSectionType = keyof typeof HOME_SECTION_TYPES
 
-export const POINTS_LABELS = { earn: 'نقاط الطلب', redeem: 'خصم في الطلب', return: 'نقاط عادت من الطلب', adjust: 'تعديل من المتجر' } as const
+export const POINTS_LABELS = { earn: 'من الطلب', redeem: 'استُخدم في الطلب', return: 'عاد من الطلب', adjust: 'تعديل من المتجر' } as const

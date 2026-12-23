@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import type { Facets } from '@/lib/server/catalog'
@@ -35,16 +35,64 @@ function useParamsState() {
   return { sp, list, toggle, set, push, pending }
 }
 
+/** شريط السعر بمقبضين. القيم بالعملة الأساسية وتُعرض بعملة العميل، والتصفية تحدث عند ترك المقبض */
+function PriceSlider({ floor, ceil, min, max, onPick }: { floor: number; ceil: number; min: string | null; max: string | null; onPick: (lo: number | null, hi: number | null) => void }) {
+  const { money } = useStore()
+  const clamp = (v: string | null, d: number) => (v && Number.isFinite(Number(v)) ? Math.min(ceil, Math.max(floor, Math.round(Number(v)))) : d)
+  const lo0 = clamp(min, floor)
+  const hi0 = Math.max(lo0, clamp(max, ceil))
+  const [val, setVal] = useState({ lo: lo0, hi: hi0 })
+  const root = useRef<HTMLDivElement>(null)
+  const latest = useRef({ val, onPick })
+  latest.current = { val, onPick }
+  useEffect(() => setVal({ lo: lo0, hi: hi0 }), [lo0, hi0])
+  // حدث change الأصلي يصل مرة واحدة عند ترك المقبض، بخلاف onChange في React
+  useEffect(() => {
+    const el = root.current
+    if (!el) return
+    const done = () => {
+      const { val: v, onPick: pick } = latest.current
+      pick(v.lo > floor ? v.lo : null, v.hi < ceil ? v.hi : null)
+    }
+    el.addEventListener('change', done)
+    return () => el.removeEventListener('change', done)
+  }, [floor, ceil])
+  const pct = (v: number) => ((v - floor) / (ceil - floor)) * 100
+  const thumb = (k: 'lo' | 'hi', label: string) => (
+    <input
+      type="range"
+      min={floor}
+      max={ceil}
+      step={1}
+      value={val[k]}
+      aria-label={label}
+      aria-valuetext={money(val[k] * 100)}
+      // عند تلاقي المقبضين في النهاية يبقى «من» في الأعلى حتى يمكن إرجاعه
+      style={k === 'lo' && pct(val.lo) > 50 ? { zIndex: 2 } : undefined}
+      onChange={(e) => {
+        const n = Number(e.target.value)
+        setVal((v) => (k === 'lo' ? { ...v, lo: Math.min(n, v.hi) } : { ...v, hi: Math.max(n, v.lo) }))
+      }}
+    />
+  )
+  return (
+    <div className="price-slider">
+      <div className="price-slider__values num">
+        <span>{money(val.lo * 100)}</span>
+        <span>{money(val.hi * 100)}</span>
+      </div>
+      <div ref={root} className="price-slider__bar">
+        <i style={{ insetInlineStart: `${pct(val.lo)}%`, insetInlineEnd: `${100 - pct(val.hi)}%` }} />
+        {thumb('lo', 'أقل سعر')}
+        {thumb('hi', 'أعلى سعر')}
+      </div>
+    </div>
+  )
+}
+
 function FilterBody({ facets, categories, showCategories }: { facets: Facets; categories: Cat[]; showCategories: boolean }) {
   const { sp, list, toggle, set, push } = useParamsState()
-  const { money } = useStore()
   const hidden = new Set(facets.hidden)
-  const [min, setMin] = useState(sp.get('min') || '')
-  const [max, setMax] = useState(sp.get('max') || '')
-  useEffect(() => {
-    setMin(sp.get('min') || '')
-    setMax(sp.get('max') || '')
-  }, [sp])
   const sizes = list('size')
   const colors = list('color')
 
@@ -62,6 +110,26 @@ function FilterBody({ facets, categories, showCategories }: { facets: Facets; ca
               </Link>
             ))}
           </div>
+        </details>
+      )}
+      {/* قبل الحجم واللون: هما يتغيران مع التصفية فيتحرك الشريط من تحت الإصبع لو كان بعدهما */}
+      {!hidden.has('price') && facets.price && facets.price.max > facets.price.min && (
+        <details className="filter-group" open>
+          <summary>
+            السعر <ChevronDown size={18} />
+          </summary>
+          <PriceSlider
+            floor={Math.floor(facets.price.min / 100)}
+            ceil={Math.ceil(facets.price.max / 100)}
+            min={sp.get('min')}
+            max={sp.get('max')}
+            onPick={(lo, hi) =>
+              push((p) => {
+                lo != null ? p.set('min', String(lo)) : p.delete('min')
+                hi != null ? p.set('max', String(hi)) : p.delete('max')
+              })
+            }
+          />
         </details>
       )}
       {!hidden.has('size') && facets.sizes.length > 0 && (
@@ -90,32 +158,6 @@ function FilterBody({ facets, categories, showCategories }: { facets: Facets; ca
               </button>
             ))}
           </div>
-        </details>
-      )}
-      {!hidden.has('price') && facets.price && facets.price.max > facets.price.min && (
-        <details className="filter-group" open>
-          <summary>
-            السعر <ChevronDown size={18} />
-          </summary>
-          <p className="small muted" style={{ margin: '0.4rem 0 0' }}>
-            من <span className="num">{money(facets.price.min)}</span> إلى <span className="num">{money(facets.price.max)}</span>
-          </p>
-          <form
-            className="price-range"
-            onSubmit={(e) => {
-              e.preventDefault()
-              push((p) => {
-                min ? p.set('min', min) : p.delete('min')
-                max ? p.set('max', max) : p.delete('max')
-              })
-            }}
-          >
-            <input className="input" inputMode="numeric" placeholder="من" value={min} onChange={(e) => setMin(e.target.value.replace(/[^\d.]/g, ''))} aria-label="أقل سعر" />
-            <input className="input" inputMode="numeric" placeholder="إلى" value={max} onChange={(e) => setMax(e.target.value.replace(/[^\d.]/g, ''))} aria-label="أعلى سعر" />
-            <button className="btn btn--soft btn--sm" type="submit">
-              تطبيق
-            </button>
-          </form>
         </details>
       )}
       {!hidden.has('stock') && (

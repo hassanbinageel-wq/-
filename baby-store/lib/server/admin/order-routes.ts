@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import { json, readJson, readFile } from '../api'
 import { ApiError } from '../errors'
+import { can } from '../auth'
 import { db, nowSql, parseJson, tx } from '../db'
 import { adminResetAccountPassword } from '../customer-auth'
 import { checkDeletePassword, deleteCustomers, deleteOrders } from '../deletion'
 import {
   addEvent,
   cancelOrder,
+  confirmTransfer,
   extendReservation,
   fillTemplate,
   getOrder,
@@ -86,6 +88,15 @@ export const ORDER_ROUTES: Route[] = [
       const o = await order(params.id)
       const r = await updatePaymentStatus(o.id, b.status, actor(user), b.note)
       return json({ ok: true, order: r })
+    },
+  },
+  {
+    method: 'POST',
+    path: 'orders/:id/confirm-transfer',
+    perm: 'payments',
+    handler: async ({ user, params }) => {
+      const o = await order(params.id)
+      return json({ ok: true, order: await confirmTransfer(o.id, actor(user), { confirmOrder: can(user, 'orders') }) })
     },
   },
   {
@@ -286,7 +297,7 @@ export const ORDER_ROUTES: Route[] = [
         if (!byOrder.has(i.order_id)) byOrder.set(i.order_id, [])
         byOrder.get(i.order_id)!.push(t)
       }
-      const head = ['رقم الطلب', 'التاريخ', 'العميل', 'الهاتف', 'المدينة', 'طريقة الاستلام', 'المنتجات', 'المجموع', 'الخصم', 'خصم النقاط', 'التغليف', 'التخصيص', 'الشحن', 'الإجمالي', 'المستلم', 'العملة', 'حالة الطلب', 'حالة الدفع', 'وسيلة التحويل', 'الكوبون', 'هدية']
+      const head = ['رقم الطلب', 'التاريخ', 'العميل', 'الهاتف', 'المدينة', 'طريقة الاستلام', 'المنتجات', 'المجموع', 'الخصم', 'من رصيد العميل', 'التغليف', 'التخصيص', 'الشحن', 'الإجمالي', 'المستلم', 'العملة', 'حالة الطلب', 'حالة الدفع', 'وسيلة التحويل', 'الكوبون', 'هدية']
       const csv = toCsv([
         head,
         ...rows.map((o) => [
@@ -333,7 +344,7 @@ export const ORDER_ROUTES: Route[] = [
     path: 'customer-accounts/:id/points',
     perm: 'owner',
     handler: async ({ req, params, user }) => {
-      const b = await readJson(req, z.object({ points: z.number().int().min(-1000000).max(1000000).refine((n) => n !== 0, 'اكتب عدد النقاط'), note: z.string().max(200).optional() }))
+      const b = await readJson(req, z.object({ points: z.number().int().min(-1e8).max(1e8).refine((n) => n !== 0, 'اكتب المبلغ'), note: z.string().max(200).optional() }))
       const balance = await tx(() => adjustPoints(num(params.id), b.points, b.note || '', actor(user)))
       return json({ ok: true, balance })
     },

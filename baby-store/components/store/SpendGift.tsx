@@ -1,28 +1,63 @@
 'use client'
 
-import { Gift } from 'lucide-react'
 import { useStore } from './StoreProvider'
 import type { Quote } from '@/lib/shared/types'
 
-/** شريط هدية المشتريات: كم بقي لها، ثم اسمها عند بلوغها */
+const Bow = () => (
+  <g fill="none" stroke="#d0a07c" strokeWidth="3.2" strokeLinejoin="round">
+    <path d="M32 19c-3-9-15-11-15-4 0 5 9 5 15 4z" />
+    <path d="M32 19c3-9 15-11 15-4 0 5-9 5-15 4z" />
+    <circle cx="32" cy="19" r="1.4" />
+  </g>
+)
+
+/** بوكس الهدية: مغلق، ثم ينفتح عند بلوغ المبلغ */
+function GiftBox({ open }: { open: boolean }) {
+  return (
+    <svg className="spend-gift__box" viewBox="0 0 64 64" aria-hidden="true">
+      {open ? (
+        <>
+          <g transform="rotate(-14 32 20) translate(-3 -5)">
+            <Bow />
+            <rect className="lid" x="8" y="20" width="48" height="10" rx="3" />
+            <rect className="rib" x="27.5" y="20" width="9" height="10" />
+          </g>
+          <path className="rib" d="M50 14l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z" />
+          <circle className="rib" cx="58" cy="29" r="1.6" />
+          <rect x="12" y="35" width="40" height="24" rx="4" />
+          <rect className="rib" x="27.5" y="35" width="9" height="24" />
+        </>
+      ) : (
+        <>
+          <Bow />
+          <rect x="12" y="29" width="40" height="29" rx="4" />
+          <rect className="lid" x="8" y="20" width="48" height="11" rx="3" />
+          <rect className="rib" x="27.5" y="20" width="9" height="38" />
+        </>
+      )}
+    </svg>
+  )
+}
+
+/** شريط هدية المشتريات: كم بقي لها، ثم تأكيدها عند بلوغها. لا يكشف منتج الهدية، بل الاسم الذي كتبه المالك إن وُجد */
 export function SpendGiftBar({ gift }: { gift: Quote['spendGift'] | undefined }) {
   const { money } = useStore()
   if (!gift) return null
-  const pct = gift.earned ? 100 : Math.max(4, Math.min(100, ((gift.threshold - gift.remaining) / gift.threshold) * 100))
+  const pct = Math.max(4, Math.min(100, ((gift.threshold - gift.remaining) / gift.threshold) * 100))
   return (
     <div className="spend-gift" role="status">
       <div className="spend-gift__row">
-        {gift.image ? <img src={gift.image} alt="" /> : <span className="spend-gift__icon"><Gift size={18} aria-hidden /></span>}
+        <GiftBox open={gift.earned} />
         <span className="small">
           {gift.earned ? (
             <>
-              <b>هديتك معك: {gift.name}</b>
-              <span className="muted">أُضيفت إلى طلبك مجاناً</span>
+              <b>{gift.name ? `مبروك، هديتك معك: ${gift.name}` : 'مبروك، هديتك معك'}</b>
+              <span className="muted">أُضيفت إلى طلبك <b className="free">مجاناً</b></span>
             </>
           ) : (
             <>
-              <span>أضف <b className="num">{money(gift.remaining)}</b> وتصلك هدية مجانية</span>
-              <span className="muted">{gift.name}</span>
+              <span>أضف <b className="num">{money(gift.remaining)}</b> وتصلك هدية <b className="free">مجانية</b></span>
+              <span className="muted">{gift.name || 'هدية مفاجأة منّا لك'}</span>
             </>
           )}
         </span>

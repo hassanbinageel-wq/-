@@ -7,6 +7,7 @@ import { randomToken } from './security'
 import { queueOrderEvent } from './shayyek'
 import { ApiError } from './errors'
 import { redeemPoints, syncOrderPoints } from './loyalty'
+import { customerSpending, vipThreshold } from './customers'
 import { settleCarts } from './followup'
 import { validatePhone, formatIntl, maskName, maskPhone, waLink } from '../shared/phone'
 import { formatMoney, convertMoney } from '../shared/money'
@@ -251,7 +252,7 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
       throw new ApiError(429, 'لديك طلبات سابقة بانتظار التحويل. أكمل تحويلها أو تواصل معنا عبر واتساب قبل إنشاء طلب جديد', 'PENDING_LIMIT')
     }
 
-    // قفل الحساب حتى لا تُستبدل النقاط نفسها في طلبين متزامنين
+    // قفل الحساب حتى لا يُستخدم الرصيد نفسه في طلبين متزامنين
     if (ctx.accountId && input.usePoints) await d.prepare('SELECT id FROM customer_accounts WHERE id=? FOR UPDATE').get(ctx.accountId)
     const quote = await quoteForOrder(input, v.phone, ctx.accountId)
     if (quote.coupon && !quote.coupon.valid) {
@@ -406,7 +407,7 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
 
     if (quote.giftItem) {
       const g = quote.giftItem
-      const itemId = Number((await insItem.run(orderId, g.productId, null, 'gift', `هدية: ${g.name}`, g.sku, '[]', g.image, 0, null, 1, 0, null, null, 0, '[]')).lastInsertRowid)
+      const itemId = Number((await insItem.run(orderId, g.productId, null, 'gift', g.name ? `هدية: ${g.name}` : 'هدية مفاجأة', g.sku, '[]', g.image, 0, null, 1, 0, null, null, 0, '[]')).lastInsertRowid)
       for (const n of quote.stockNeeds.filter((s) => s.lineKey === GIFT_LINE)) await insLine.run(orderId, itemId, n.productId, n.variantId, n.sku, n.name, n.qty)
     }
 
@@ -426,6 +427,17 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
       `${number} — ${clean(c.name, 80)} — ${formatMoney(quote.total, store.currency)}`,
       `/admin/orders/${orderId}`,
     )
+    // العميل تجاوز بهذا الطلب حد «عميل مميز»: تنبيه مرة واحدة
+    const vip = await vipThreshold()
+    if (vip) {
+      const { spent } = await customerSpending(customerId)
+      if (spent >= vip && spent - quote.total < vip) {
+        await d.prepare("INSERT INTO notifications(type,title,body,link,permission) VALUES('vip','عميل مميز جديد',?,?,'orders')").run(
+          `${clean(c.name, 80)} — مشترياته ${formatMoney(spent, store.currency)}`,
+          `/admin/customers/${customerId}`,
+        )
+      }
+    }
     // عملة العرض التي رأى بها العميل الأسعار، بسعر الصرف وقت الطلب
     const shown = pickCurrency(store, ctx.currencyId)
     if (shown.id !== 'base' && shown.rate) {
@@ -435,8 +447,8 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
     }
     if (ctx.accountId) await d.prepare('UPDATE orders SET account_id=? WHERE id=?').run(ctx.accountId, orderId)
     // نسبة الكسب تُثبت مع الطلب فلا يغيّرها تعديل الإعدادات لاحقاً
-    if (quote.points) await d.prepare('UPDATE orders SET points_rate=?, points_used=?, points_discount=? WHERE id=?').run(quote.pointsRate, quote.points.used, quote.points.discount, orderId)
-    if (ctx.accountId && quote.points?.used) await redeemPoints(ctx.accountId, orderId, number, quote.points.used)
+    if (quote.points) await d.prepare('UPDATE orders SET points_rate=?, points_used=?, points_discount=? WHERE id=?').run(quote.pointsRate, quote.points.discount, quote.points.discount, orderId)
+    if (ctx.accountId && quote.points?.discount) await redeemPoints(ctx.accountId, orderId, number, quote.points.discount)
     await settleCarts(v.phone, orderId, number)
     await queueOrderEvent('order.created', orderId)
     return { id: orderId, number, token, existing: false }
@@ -557,6 +569,33 @@ async function updatePaymentStatusTx(orderId: number, to: PaymentStatus, actor: 
   await queueOrderEvent('order.updated', o.id)
   if (note) await addEvent(o.id, 'note', note, actor, false)
   return (await getOrder(o.id))!
+}
+
+/**
+ * «استلمت التحويل»: يسجل المتبقي كاملاً ويجعل الدفع «مدفوع»، ويؤكد الطلب المعلّق إن كانت للموظف صلاحية الطلبات.
+ * معاملة واحدة، وتكرار الضغط لا يسجل المبلغ مرتين.
+ */
+export function confirmTransfer(orderId: number, actor: Actor, opts: { confirmOrder: boolean }) {
+  return tx(async () => {
+    const o = await getOrder(orderId)
+    if (!o) throw new ApiError(404, 'الطلب غير موجود')
+    if (o.status === 'cancelled') throw new ApiError(400, 'الطلب ملغي')
+    if (o.payment_status === 'refunded' || o.payment_status === 'partially_refunded') throw new ApiError(400, 'المبلغ مسترد. غيّر حالة الدفع من قسم الدفع والتحويلات')
+    if (o.payment_status !== 'paid') {
+      const { balance } = await paymentSummary(o.id, o.total)
+      if (balance > 0) {
+        await db()
+          .prepare('INSERT INTO payments(order_id,method_id,method_name,amount,transfer_date,recorded_by,recorded_by_name) VALUES(?,?,?,?,?,?,?)')
+          .run(o.id, o.transfer_method_id, o.transfer_method_name, balance, nowSql().slice(0, 10), actor?.id ?? null, actor?.name ?? null)
+        const cur = (await getSetting('store')).currency
+        await addEvent(o.id, 'payment', `تسجيل تحويل مستلم بمبلغ ${(balance / 100).toLocaleString('en-US')} ${cur.symbol}`, actor, false)
+      }
+    }
+    // يرفض إذا تحرر حجز المنتجات، فتُلغى المعاملة كلها ولا يُسجل المبلغ
+    if (opts.confirmOrder && o.status === 'pending') await updateOrderStatus(o.id, 'confirmed', actor)
+    await updatePaymentStatusTx(o.id, 'paid', actor)
+    return (await getOrder(o.id))!
+  })
 }
 
 export async function extendReservation(orderId: number, hours: number, actor: Actor) {
@@ -699,7 +738,7 @@ export async function buildOrderWhatsappMessage(o: OrderRow, items: OrderItemRow
   L.push('ملخص الحساب')
   L.push(`مجموع المنتجات: ${m(o.subtotal)}`)
   if (o.discount) L.push(`الخصم: -${m(o.discount)}${o.coupon_code ? ` (${ltr(o.coupon_code)})` : ''}`)
-  if (o.points_discount) L.push(`خصم النقاط: -${m(o.points_discount)} (${o.points_used} نقطة)`)
+  if (o.points_discount) L.push(`من رصيد العميل: -${m(o.points_discount)}`)
   if (o.wrap_fee || o.gift_wrap_name) L.push(`التغليف: ${o.gift_wrap_name ? `${o.gift_wrap_name} — ` : ''}${m(o.wrap_fee)}`)
   if (o.personalization_fee) L.push(`التخصيص: ${m(o.personalization_fee)}`)
   if (o.fulfillment === 'delivery') L.push(`الشحن: ${o.shipping_fee ? m(o.shipping_fee) : 'مجاني'}`)

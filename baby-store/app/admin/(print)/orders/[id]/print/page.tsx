@@ -134,7 +134,7 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
           <tbody>
             <tr><td>مجموع المنتجات</td><td>{m(o.subtotal)}</td></tr>
             {o.discount > 0 && <tr><td>الخصم</td><td>-{m(o.discount)}</td></tr>}
-            {o.points_discount > 0 && <tr><td>خصم النقاط</td><td>-{m(o.points_discount)}</td></tr>}
+            {o.points_discount > 0 && <tr><td>من رصيد العميل</td><td>-{m(o.points_discount)}</td></tr>}
             {o.wrap_fee > 0 && <tr><td>التغليف</td><td>{m(o.wrap_fee)}</td></tr>}
             {o.personalization_fee > 0 && <tr><td>التخصيص</td><td>{m(o.personalization_fee)}</td></tr>}
             <tr><td>الشحن</td><td>{m(o.shipping_fee)}</td></tr>

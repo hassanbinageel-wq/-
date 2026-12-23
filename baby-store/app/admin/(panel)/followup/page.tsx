@@ -1,6 +1,6 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { can, requirePage } from '@/lib/server/auth'
-import { db } from '@/lib/server/db'
 import { getSetting } from '@/lib/server/settings'
 import { listAlerts, listCarts } from '@/lib/server/followup'
 import { loyaltyStats, topAccounts } from '@/lib/server/loyalty'
@@ -8,15 +8,14 @@ import { formatDateTime } from '@/lib/shared/dates'
 import { formatMoney } from '@/lib/shared/money'
 import { formatIntl } from '@/lib/shared/phone'
 import { PageHead } from '@/components/admin/ui'
-import { FollowupActions, FollowupSettingsCard, LoyaltyCard, SpendGiftCard } from '@/components/admin/FollowupPanel'
+import { FollowupActions, FollowupSettingsCard, LoyaltyCard } from '@/components/admin/FollowupPanel'
 
 export const metadata = { title: 'المتابعة والولاء' }
 
 const TABS = [
   { key: 'alerts', label: 'التوفر' },
   { key: 'carts', label: 'السلات' },
-  { key: 'gift', label: 'الهدية', owner: true },
-  { key: 'points', label: 'النقاط', owner: true },
+  { key: 'points', label: 'رصيد العميل', owner: true },
 ]
 
 export default async function FollowupPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -24,6 +23,7 @@ export default async function FollowupPage({ searchParams }: { searchParams: Pro
   const owner = can(user, 'owner')
   const tabs = TABS.filter((t) => owner || !t.owner)
   const sp = await searchParams
+  if (sp.tab === 'gift') redirect('/admin/spend-gift')
   const tab = tabs.find((t) => t.key === sp.tab)?.key || 'alerts'
   const store = await getSetting('store')
   const at = (s: string) => formatDateTime(s, store.timezone)
@@ -140,11 +140,6 @@ export default async function FollowupPage({ searchParams }: { searchParams: Pro
         {owner && <FollowupSettingsCard kind="carts" initial={settings} />}
       </>
     )
-  } else if (tab === 'gift') {
-    const products = await db()
-      .prepare("SELECT id, name, status, track_stock, stock FROM products WHERE type='simple' AND status<>'archived' ORDER BY name")
-      .all<{ id: number; name: string; status: string; track_stock: number; stock: number }>()
-    content = <SpendGiftCard initial={await getSetting('spendGift')} products={products.map((p) => ({ id: p.id, name: p.name, draft: p.status !== 'published', stock: p.track_stock ? p.stock : null }))} />
   } else {
     const stats = await loyaltyStats()
     const top = await topAccounts()
@@ -163,7 +158,7 @@ export default async function FollowupPage({ searchParams }: { searchParams: Pro
                         {c.customer_id ? <Link className="rowlink" href={`/admin/customers/${c.customer_id}`}>{c.name}</Link> : <b>{c.name}</b>}
                         <div className="small muted"><bdi className="num">{formatIntl(c.phone)}</bdi></div>
                       </td>
-                      <td className="num" style={{ textAlign: 'end' }}>{c.balance} نقطة</td>
+                      <td className="num" style={{ textAlign: 'end' }}>{formatMoney(c.balance, store.currency)}</td>
                     </tr>
                   ))}
                 </tbody>

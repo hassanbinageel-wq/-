@@ -1,15 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  Printer, Gift, MessageCircle, Copy, ExternalLink, Clock, AlertTriangle, RefreshCw, Trash2, Upload, Truck, RotateCcw, Ban, FileText, Image as ImageIcon, MapPin, User,
+  Printer, Gift, MessageCircle, Copy, ExternalLink, Clock, AlertTriangle, Trash2, Upload, Truck, RotateCcw, FileText, Image as ImageIcon, MapPin, User,
 } from 'lucide-react'
-import { api, useAction, useAdmin, Field, MoneyInput, Modal, OrderStatusBadge, PaymentStatusBadge, confirmAction, prepareUpload } from './ui'
-import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAYMENT_STATUSES, PAYMENT_STATUS_LABELS, STOCK_STATE_LABELS, FULFILLMENT_LABELS } from '@/lib/shared/constants'
+import { api, useAction, useAdmin, Field, MoneyInput, Modal, OrderStatusBadge, PaymentStatusBadge, VipBadge, confirmAction, prepareUpload } from './ui'
+import { PAYMENT_STATUSES, PAYMENT_STATUS_LABELS, STOCK_STATE_LABELS, FULFILLMENT_LABELS } from '@/lib/shared/constants'
 import { formatDateTime, relativeHours, toDate } from '@/lib/shared/dates'
 import { formatIntl, waLink } from '@/lib/shared/phone'
 import { DeleteOne } from './DeleteTools'
+import { NextStep } from './NextStep'
 import type { OrderRow } from '@/lib/server/orders'
 
 type Item = {
@@ -18,7 +19,7 @@ type Item = {
   options: { name: string; value: string }[]; components: { name: string; sku: string; qty: number; options: { name: string; value: string }[] }[]
 }
 
-type Props = {
+export type Props = {
   o: OrderRow
   items: Item[]
   stockLines: { id: number; order_item_id: number; sku: string; name: string; qty: number; deducted: number }[]
@@ -32,6 +33,7 @@ type Props = {
   templates: { key: string; title: string }[]
   summary: { received: number; refunded: number; net: number; balance: number }
   customerOrders: number
+  vip: boolean
   trackingLink: string
   timezone: string
   perms: { orders: boolean; payments: boolean }
@@ -44,27 +46,15 @@ export function OrderDetail(p: Props) {
   const { money } = useAdmin()
   const { run, busy } = useAction()
   const fmt = (s: string | null) => formatDateTime(s, p.timezone)
-  const [status, setStatus] = useState(o.status)
-  const [statusNote, setStatusNote] = useState('')
   const [pstatus, setPstatus] = useState(o.payment_status)
   const [pnote, setPnote] = useState('')
+  // الزر الواحد يغيّر حالة الدفع من مكان آخر في الصفحة
+  useEffect(() => setPstatus(o.payment_status), [o.payment_status])
   const [shortages, setShortages] = useState<{ sku: string; name: string; needed: number; available: number }[] | null>(null)
-  const [modal, setModal] = useState<null | 'payment' | 'refund' | 'return' | 'message' | 'shipping' | 'cancel'>(null)
+  const [modal, setModal] = useState<null | 'payment' | 'refund' | 'return' | 'message' | 'shipping' | 'ship' | 'cancel'>(null)
   const [noteText, setNoteText] = useState('')
   const expires = toDate(o.reservation_expires_at)
   const paidSuggestion = p.summary.received >= o.total ? 'paid' : p.summary.received > 0 ? 'partially_paid' : null
-
-  const changeStatus = () =>
-    run(async () => {
-      try {
-        await api('POST', `orders/${o.id}/status`, { status, note: statusNote || undefined })
-        setStatusNote('')
-      } catch (e) {
-        const err = e as Error & { data?: { code?: string } }
-        if (err.data?.code === 'STOCK_RELEASED') setStatus(o.status)
-        throw e
-      }
-    }, 'تم تحديث حالة الطلب')
 
   const rereserve = () =>
     run(async () => {
@@ -137,11 +127,6 @@ export function OrderDetail(p: Props) {
                   تمديد {h} ساعة
                 </button>
               ))}
-            {o.stock_state === 'released' && (
-              <button type="button" className="a-btn a-btn--sm" disabled={busy} onClick={rereserve}>
-                <RefreshCw size={15} /> التحقق من التوفر وإعادة الحجز
-              </button>
-            )}
           </div>
         </div>
       )}
@@ -216,7 +201,7 @@ export function OrderDetail(p: Props) {
               )}
               {o.points_discount > 0 && (
                 <>
-                  <dt>خصم النقاط ({o.points_used} نقطة)</dt>
+                  <dt>من رصيد العميل</dt>
                   <dd className="num">-{money(o.points_discount)}</dd>
                 </>
               )}
@@ -304,7 +289,7 @@ export function OrderDetail(p: Props) {
               )}
             </dl>
             <div className="a-notice small" style={{ marginBottom: 10 }}>
-              السند يصل من العميل عبر واتساب. سجّل التحويل وأرفق نسخة السند هنا بعد مراجعته، ثم حدّث حالة الدفع يدوياً.
+              السند يصل من العميل عبر واتساب. إذا وصل المبلغ كاملاً اضغط «استلمت التحويل» في أعلى الصفحة. ومن هنا تسجّل مبلغاً مختلفاً أو ترفق السند.
             </div>
             {p.payments.length > 0 && (
               <div className="a-table-wrap" style={{ marginBottom: 10 }}>
@@ -489,40 +474,7 @@ export function OrderDetail(p: Props) {
         </div>
 
         <div className="a-grid a-side-first">
-          {/* حالة الطلب */}
-          <section className="a-card">
-            <h2>حالة الطلب</h2>
-            {p.perms.orders && o.status !== 'cancelled' ? (
-              <div className="a-form">
-                <select className="a-select" aria-label="حالة الطلب" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-                  {ORDER_STATUSES.filter((s) => s !== 'cancelled').map((s) => (
-                    <option key={s} value={s}>
-                      {ORDER_STATUS_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
-                <input className="a-input" placeholder="ملاحظة داخلية (اختياري)" value={statusNote} onChange={(e) => setStatusNote(e.target.value)} />
-                {status !== 'pending' && o.payment_status !== 'paid' && status !== o.status && (
-                  <div className="a-notice a-notice--warn small">تنبيه: لم يتم تأكيد الدفع بعد ({PAYMENT_STATUS_LABELS[o.payment_status]}).</div>
-                )}
-                <div className="a-row">
-                  <button type="button" className="a-btn a-grow" disabled={busy || status === o.status} onClick={changeStatus}>
-                    حفظ الحالة
-                  </button>
-                  <button type="button" className="a-btn a-btn--ghost" onClick={() => setModal('cancel')} disabled={o.status === 'completed'}>
-                    <Ban size={15} /> إلغاء
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <p style={{ margin: 0 }}>
-                <OrderStatusBadge status={o.status} /> {o.cancel_reason && <span className="small muted">— {o.cancel_reason}</span>}
-              </p>
-            )}
-            <p className="small muted" style={{ marginBottom: 0, marginTop: 8 }}>
-              المخزون: {STOCK_STATE_LABELS[o.stock_state]}
-            </p>
-          </section>
+          <NextStep p={p} onShip={() => setModal('ship')} onCancel={() => setModal('cancel')} onRereserve={rereserve} busyOuter={busy} />
 
           {/* العميل */}
           <section className="a-card">
@@ -530,7 +482,7 @@ export function OrderDetail(p: Props) {
               <User size={18} /> العميل
             </h2>
             <p style={{ margin: 0 }}>
-              <b>{o.customer_name}</b>
+              <b>{o.customer_name}</b> {p.vip && <VipBadge />}
               <br />
               <bdi className="num">{formatIntl(o.customer_phone)}</bdi>
             </p>
@@ -645,6 +597,7 @@ export function OrderDetail(p: Props) {
       {modal === 'payment' && <PaymentModal o={o} methods={p.methods} remaining={Math.max(0, p.summary.balance)} onClose={() => setModal(null)} />}
       {modal === 'refund' && <RefundModal orderId={o.id} max={p.summary.net} onClose={() => setModal(null)} />}
       {modal === 'return' && <ReturnModal orderId={o.id} items={p.items} onClose={() => setModal(null)} />}
+      {modal === 'ship' && <ShippingModal o={o} ship onClose={() => setModal(null)} />}
       {modal === 'shipping' && <ShippingModal o={o} onClose={() => setModal(null)} />}
       {modal === 'message' && <MessageModal o={o} templates={p.templates} onClose={() => setModal(null)} />}
       {modal === 'cancel' && <CancelModal o={o} onClose={() => setModal(null)} />}
@@ -816,12 +769,13 @@ function ReturnModal({ orderId, items, onClose }: { orderId: number; items: Item
   )
 }
 
-function ShippingModal({ o, onClose }: { o: OrderRow; onClose: () => void }) {
+function ShippingModal({ o, ship = false, onClose }: { o: OrderRow; ship?: boolean; onClose: () => void }) {
   const { run, busy } = useAction()
-  const [f, setF] = useState({ carrier: o.shipping_carrier || '', trackingNumber: o.tracking_number || '', trackingUrl: o.tracking_url || '', markShipped: o.status !== 'shipped' && o.status !== 'completed' })
+  const [f, setF] = useState({ carrier: o.shipping_carrier || '', trackingNumber: o.tracking_number || '', trackingUrl: o.tracking_url || '', markShipped: ship || (o.status !== 'shipped' && o.status !== 'completed') })
   return (
-    <Modal title="بيانات الشحن" onClose={onClose}>
+    <Modal title={ship ? 'شحنت الطلب' : 'بيانات الشحن'} onClose={onClose}>
       <div className="a-form">
+        {ship && <p className="small muted" style={{ margin: 0 }}>كلها اختيارية. ما تكتبه يظهر للعميل في صفحة متابعة طلبه.</p>}
         <Field label="شركة الشحن / المندوب">
           <input className="a-input" value={f.carrier} onChange={(e) => setF({ ...f, carrier: e.target.value })} />
         </Field>
@@ -831,14 +785,14 @@ function ShippingModal({ o, onClose }: { o: OrderRow; onClose: () => void }) {
         <Field label="رابط التتبع (اختياري)">
           <input className="a-input" dir="ltr" value={f.trackingUrl} onChange={(e) => setF({ ...f, trackingUrl: e.target.value })} placeholder="https://" />
         </Field>
-        {o.status !== 'shipped' && o.status !== 'completed' && (
+        {!ship && o.status !== 'shipped' && o.status !== 'completed' && (
           <label className="a-check">
             <input type="checkbox" checked={f.markShipped} onChange={(e) => setF({ ...f, markShipped: e.target.checked })} />
             <span>تغيير حالة الطلب إلى «تم الشحن»</span>
           </label>
         )}
-        <button type="button" className="a-btn" disabled={busy} onClick={() => run(() => api('POST', `orders/${o.id}/shipping`, f).then(onClose), 'تم حفظ بيانات الشحن')}>
-          حفظ
+        <button type="button" className="a-btn" disabled={busy} onClick={() => run(() => api('POST', `orders/${o.id}/shipping`, f).then(onClose), ship ? 'تم الشحن' : 'تم حفظ بيانات الشحن')}>
+          {ship ? 'تأكيد الشحن' : 'حفظ'}
         </button>
       </div>
     </Modal>
