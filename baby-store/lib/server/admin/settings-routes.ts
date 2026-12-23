@@ -139,7 +139,6 @@ const SETTING_SCHEMAS = {
     mapUrl: href,
     orderPrefix: z.string().regex(/^[A-Za-z0-9]{0,8}$/, 'بادئة الطلب حروف إنجليزية وأرقام فقط'),
     skuPrefix: z.string().regex(/^[A-Za-z0-9]{1,8}$/, 'بادئة رقم المنتج حروف إنجليزية وأرقام فقط'),
-    defaultCountry: s(60),
     defaultPhoneCode: z.string().regex(/^\d{1,4}$/),
   }),
   checkout: z.object({

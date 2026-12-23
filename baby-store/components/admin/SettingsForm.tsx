@@ -84,9 +84,6 @@ export function SettingsForm({ initial, tab: tab0, demo, hasDeletePassword, mail
             <Field label="المنطقة الزمنية">
               <input className="a-input" dir="ltr" value={store.timezone} onChange={(e) => setStore({ timezone: e.target.value })} />
             </Field>
-            <Field label="الدولة الافتراضية في نموذج الطلب">
-              <input className="a-input" value={store.defaultCountry} onChange={(e) => setStore({ defaultCountry: e.target.value })} />
-            </Field>
             <Field label="مفتاح هاتف العميل الافتراضي">
               <input className="a-input" dir="ltr" value={store.defaultPhoneCode} onChange={(e) => setStore({ defaultPhoneCode: e.target.value.replace(/\D/g, '') })} />
             </Field>

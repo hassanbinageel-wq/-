@@ -1,15 +1,15 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Ban, Check, ChevronDown, RefreshCw } from 'lucide-react'
-import { api, confirmAction, OrderStatusBadge, useAction, useAdmin } from './ui'
+import { Ban, Check, ChevronDown, Lock, Plus, RefreshCw } from 'lucide-react'
+import { api, OrderStatusBadge, useAction, useAdmin } from './ui'
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, STOCK_STATE_LABELS, type OrderStatus } from '@/lib/shared/constants'
 import type { Props as OrderProps } from './OrderDetail'
 
-type Step = { label: string; done: boolean; button: string; hint: string; allowed: boolean; denied: string; act: () => void }
+type Step = { label: string; done: boolean; button: string; hint: string; allowed: boolean; denied: string; act: () => void; needsTransfer?: boolean }
 
 /** بطاقة واحدة لحالة الطلب: زر للخطوة التالية فقط، والتغيير اليدوي مطوي تحته */
-export function NextStep({ p, onShip, onCancel, onRereserve, busyOuter }: { p: OrderProps; onShip: () => void; onCancel: () => void; onRereserve: () => void; busyOuter: boolean }) {
+export function NextStep({ p, onPayment, onShip, onCancel, onRereserve, busyOuter }: { p: OrderProps; onPayment: () => void; onShip: () => void; onCancel: () => void; onRereserve: () => void; busyOuter: boolean }) {
   const { o, perms, summary } = p
   const { money } = useAdmin()
   const { run, busy: busyInner } = useAction()
@@ -46,14 +46,18 @@ export function NextStep({ p, onShip, onCancel, onRereserve, busyOuter }: { p: O
       ...(paid
         ? { button: 'تأكيد الطلب', hint: 'التحويل مسجل، والطلب ينتظر التأكيد', allowed: perms.orders, denied: noOrders, act: () => setTo('confirmed', 'تم تأكيد الطلب') }
         : {
-            button: due <= 0 ? 'تأكيد الدفع' : summary.received > 0 ? `استلمت الباقي — ${money(due)}` : `استلمت التحويل — ${money(due)}`,
-            hint: `${due > 0 ? 'يسجّل المبلغ' : 'المبلغ مسجل كاملاً'}، ويصير ${perms.orders && o.status === 'pending' ? 'الطلب مؤكداً ومدفوعاً' : 'الدفع مدفوعاً بالكامل'}`,
+            // لا يُضغط إلا بعد تسجيل التحويل كاملاً، كي يبقى لكل تأكيد تحويل مسجل
+            needsTransfer: due > 0,
+            button: `استلمت التحويل — ${money(due > 0 ? due : o.total)}`,
+            hint:
+              due > 0
+                ? summary.received > 0
+                  ? `مسجل ${money(summary.received)}، وباقي ${money(due)}. سجّل الباقي ليُفتح الزر`
+                  : 'سجّل التحويل أولاً ليُفتح الزر'
+                : `المبلغ مسجل كاملاً، ويصير ${perms.orders && o.status === 'pending' ? 'الطلب مؤكداً ومدفوعاً' : 'الدفع مدفوعاً بالكامل'}`,
             allowed: perms.payments,
             denied: 'بانتظار تأكيد التحويل من مراجع المدفوعات',
-            act: () => {
-              if (due > 0 && !confirmAction(`وصلك ${money(due)} كاملاً؟`)) return
-              run(() => api('POST', `orders/${o.id}/confirm-transfer`), 'تم تسجيل التحويل وتأكيد الدفع')
-            },
+            act: () => run(() => api('POST', `orders/${o.id}/confirm-transfer`), 'تم تأكيد الدفع'),
           }),
     },
     { label: 'التجهيز', done: reached('preparing'), button: 'بدأت التجهيز', hint: 'يشوف العميل: قيد التجهيز', allowed: perms.orders, denied: noOrders, act: () => setTo('preparing', 'الطلب قيد التجهيز') },
@@ -102,10 +106,15 @@ export function NextStep({ p, onShip, onCancel, onRereserve, busyOuter }: { p: O
         </>
       ) : step.allowed ? (
         <>
-          <button type="button" className="a-btn a-next__go" disabled={busy} onClick={step.act}>
-            {step.button}
+          {step.needsTransfer && (
+            <button type="button" className="a-btn a-btn--ok a-next__go" disabled={busy} onClick={onPayment}>
+              <Plus size={18} /> تسجيل تحويل مستلم
+            </button>
+          )}
+          <button type="button" className="a-btn a-next__go" disabled={busy || step.needsTransfer} aria-describedby="next-hint" onClick={step.act}>
+            {step.needsTransfer && <Lock size={16} />} {step.button}
           </button>
-          <p className="a-next__hint">{step.hint}</p>
+          <p className="a-next__hint" id="next-hint">{step.hint}</p>
         </>
       ) : (
         <p className="a-next__hint">{step.denied}</p>

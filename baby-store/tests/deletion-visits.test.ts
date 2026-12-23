@@ -124,3 +124,22 @@ test('عدّاد الزيارات: الزائر يُحسب مرة في اليو�
   await m.visits.cleanupVisits()
   assert.equal((await m.visits.visitStats({ from: '2020-01-01', to: '2020-01-02' })).visitors, 0)
 })
+
+test('الطلبات مجمعة حسب العميل: مجموعه والباقي من كل طلباته، والتصفية تحدد المعروض فقط', async () => {
+  const { ordersByCustomer } = await import('../lib/server/admin/queries')
+  const add = (no: string, phone: string, total: number, status: string, pay: string) =>
+    num("INSERT INTO orders(number,token,customer_name,customer_phone,total,subtotal,status,payment_status,fulfillment,currency,currency_symbol) VALUES(?,?,?,?,?,?,?,?,'delivery','SAR','ر.س') RETURNING id n", no, 'tk' + no, 'مجمّع ' + no, phone, total, total, status, pay)
+  const a1 = await add('G1', '967700000901', 10000, 'confirmed', 'paid')
+  await add('G2', '967700000902', 7000, 'pending', 'awaiting_transfer')
+  await add('G3', '967700000901', 4000, 'pending', 'awaiting_transfer')
+  await add('G4', '967700000901', 9000, 'cancelled', 'awaiting_transfer')
+  await m.db.db().prepare('INSERT INTO payments(order_id,amount) VALUES(?,?)').run(a1, 10000)
+  const all = await ordersByCustomer({ q: 'مجمّع' })
+  assert.deepEqual([all.total, all.peopleTotal, all.people.map((x) => x.phone)], [4, 2, ['967700000901', '967700000902']])
+  assert.deepEqual(all.rows.map((x) => x.number), ['G4', 'G3', 'G1'])
+  assert.deepEqual([all.person!.orders, all.person!.active, all.person!.spent, all.person!.paid, all.person!.remaining], [3, 2, 14000, 10000, 4000])
+  const paid = await ordersByCustomer({ q: 'مجمّع', payment: 'paid' })
+  assert.deepEqual([paid.rows.map((x) => x.number), paid.person!.orders, paid.person!.remaining], [['G1'], 3, 4000])
+  assert.deepEqual((await ordersByCustomer({ q: 'مجمّع' }, '967700000902')).rows.map((x) => x.number), ['G2'])
+  assert.equal((await ordersByCustomer({ q: 'مجمّع' }, '967700000999')).person, null)
+})

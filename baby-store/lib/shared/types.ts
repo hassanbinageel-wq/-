@@ -19,7 +19,6 @@ export type StoreSettings = {
   mapUrl: string
   orderPrefix: string
   skuPrefix: string
-  defaultCountry: string
   defaultPhoneCode: string
 }
 

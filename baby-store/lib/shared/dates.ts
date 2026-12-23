@@ -34,6 +34,16 @@ export function formatDay(s: string | Date | null | undefined, tz = 'Asia/Aden',
   return new Intl.DateTimeFormat('ar-YE-u-nu-latn', { timeZone: tz, month: 'long', day: 'numeric', ...(year(d) === year(now) ? {} : { year: 'numeric' }) }).format(d)
 }
 
+/** للقوائم: «اليوم 3:20 م» أو «أمس 3:20 م» أو «20 ديسمبر 3:20 م» */
+export function formatWhen(s: string | Date | null | undefined, tz = 'Asia/Aden', now = new Date()): string {
+  const d = toDate(s)
+  if (!d) return ''
+  const key = (x: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(x)
+  const time = new Intl.DateTimeFormat('ar-YE-u-nu-latn', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(d)
+  const day = key(d) === key(now) ? 'اليوم' : key(d) === key(new Date(now.getTime() - 86400e3)) ? 'أمس' : formatDay(d, tz, now)
+  return `${day} ${time}`
+}
+
 /** قيمة input[type=datetime-local] بتوقيت المتصفح من تاريخ ISO */
 export function toLocalInput(iso: string | null | undefined): string {
   const d = toDate(iso || null)

@@ -572,8 +572,8 @@ async function updatePaymentStatusTx(orderId: number, to: PaymentStatus, actor: 
 }
 
 /**
- * «استلمت التحويل»: يسجل المتبقي كاملاً ويجعل الدفع «مدفوع»، ويؤكد الطلب المعلّق إن كانت للموظف صلاحية الطلبات.
- * معاملة واحدة، وتكرار الضغط لا يسجل المبلغ مرتين.
+ * «استلمت التحويل»: يجعل الدفع «مدفوع»، ويؤكد الطلب المعلّق إن كانت للموظف صلاحية الطلبات.
+ * يُرفض حتى يُسجَّل التحويل المستلم كاملاً، ولا يسجل أي مبلغ من نفسه.
  */
 export function confirmTransfer(orderId: number, actor: Actor, opts: { confirmOrder: boolean }) {
   return tx(async () => {
@@ -583,15 +583,9 @@ export function confirmTransfer(orderId: number, actor: Actor, opts: { confirmOr
     if (o.payment_status === 'refunded' || o.payment_status === 'partially_refunded') throw new ApiError(400, 'المبلغ مسترد. غيّر حالة الدفع من قسم الدفع والتحويلات')
     if (o.payment_status !== 'paid') {
       const { balance } = await paymentSummary(o.id, o.total)
-      if (balance > 0) {
-        await db()
-          .prepare('INSERT INTO payments(order_id,method_id,method_name,amount,transfer_date,recorded_by,recorded_by_name) VALUES(?,?,?,?,?,?,?)')
-          .run(o.id, o.transfer_method_id, o.transfer_method_name, balance, nowSql().slice(0, 10), actor?.id ?? null, actor?.name ?? null)
-        const cur = (await getSetting('store')).currency
-        await addEvent(o.id, 'payment', `تسجيل تحويل مستلم بمبلغ ${(balance / 100).toLocaleString('en-US')} ${cur.symbol}`, actor, false)
-      }
+      if (balance > 0) throw new ApiError(400, 'سجّل التحويل المستلم أولاً، ثم أكّد الدفع', 'NO_PAYMENT')
     }
-    // يرفض إذا تحرر حجز المنتجات، فتُلغى المعاملة كلها ولا يُسجل المبلغ
+    // يرفض إذا تحرر حجز المنتجات، فتُلغى المعاملة كلها
     if (opts.confirmOrder && o.status === 'pending') await updateOrderStatus(o.id, 'confirmed', actor)
     await updatePaymentStatusTx(o.id, 'paid', actor)
     return (await getOrder(o.id))!

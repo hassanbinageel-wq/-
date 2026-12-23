@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation'
+import { Coins, Gift } from 'lucide-react'
 import { requirePage } from '@/lib/server/auth'
 import { parseJson } from '@/lib/server/db'
 import { getOrder, getOrderItems, paymentSummary } from '@/lib/server/orders'
 import { getSetting } from '@/lib/server/settings'
+import { orderEarn } from '@/lib/server/loyalty'
 import { getPublishedAppearance } from '@/lib/server/appearance'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDateTime } from '@/lib/shared/dates'
@@ -24,9 +26,15 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
   const items = await getOrderItems(o.id)
   const sum = await paymentSummary(o.id, o.total)
   const showPrices = !slip
+  const gift = items.find((i) => i.product_type === 'gift')
+  const loyalty = await getSetting('loyalty')
+  // الرصيد يُحفظ في حساب العميل، فطلب الزائر لا يُوعد بمبلغ لن يصله. وورقة الهدية لا تذكره لأنها لمستلم آخر
+  const alive = !slip && o.status !== 'cancelled' && o.payment_status !== 'refunded'
+  const earn = alive && o.account_id && o.points_rate > 0 ? await orderEarn(o) : 0
+  const invite = alive && !o.account_id && loyalty.enabled && loyalty.percent > 0
   return (
     <div style={{ background: '#fff', minHeight: '100vh', padding: '24px', maxWidth: 820, margin: '0 auto', color: '#222' }}>
-      <style>{`@page { size: A4; margin: 14mm } @media print { .no-print { display: none !important } body { background: #fff } } table { width: 100%; border-collapse: collapse } th, td { border-bottom: 1px solid #ddd; padding: 6px 4px; text-align: start; font-size: 13px; vertical-align: top } th { background: #f6f4f8 }`}</style>
+      <style>{`@page { size: A4; margin: 14mm } @media print { .no-print { display: none !important } body { background: #fff } } .rw { border: 1px dashed #b98a92; border-radius: 12px; padding: 4px 14px; margin-bottom: 14px; font-size: 13px; line-height: 1.7; break-inside: avoid } .rw > div { display: flex; align-items: center; gap: 12px; padding: 8px 0 } .rw > div + div { border-top: 1px dashed #ddc3c7 } .rw img { width: 46px; height: 54px; object-fit: cover; border-radius: 8px } .rw i { display: grid; place-items: center; width: 46px; flex: none; color: #6b1c34 } .rw p { margin: 0 } .rw strong { color: #1f6b4a } table { width: 100%; border-collapse: collapse } th, td { border-bottom: 1px solid #ddd; padding: 6px 4px; text-align: start; font-size: 13px; vertical-align: top } th { background: #f6f4f8 }`}</style>
       <div className="no-print" style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
         <PrintButton />
         <span className="small muted">لحفظه PDF اختر «حفظ بتنسيق PDF» من نافذة الطباعة.</span>
@@ -93,6 +101,41 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
         </section>
       )}
 
+      {(gift || earn > 0 || invite) && (
+        <section className="rw">
+          {gift && (
+            <div>
+              {gift.image ? <img src={gift.image} alt="" /> : <i><Gift size={26} /></i>}
+              <p>
+                <b>{slip ? `ومعها هدية من ${a.brand.name}` : 'مبروك، هديتك معك'}</b>
+                <br />
+                {gift.name.replace(/^هدية: /, '')} — <strong>مجاناً</strong>
+              </p>
+            </div>
+          )}
+          {earn > 0 && (
+            <div>
+              <i><Coins size={24} /></i>
+              <p>
+                ويرجع لك <strong>{m(earn)}</strong> رصيداً تستخدمه خصماً في طلبك القادم
+                <br />
+                تجده في حسابك بعد وصول طلبك
+              </p>
+            </div>
+          )}
+          {invite && (
+            <div>
+              <i><Coins size={24} /></i>
+              <p>
+                <b>طلبك القادم يرجع لك منه <strong>{loyalty.percent}%</strong> رصيداً</b>
+                <br />
+                سجّل حسابك في متجرنا قبل الطلب، ويُحفظ لك خصماً للطلب الذي يليه
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
       <table>
         <thead>
           <tr>
@@ -121,8 +164,8 @@ export default async function PrintOrder({ params, searchParams }: { params: Pro
                   {i.personalization_text && <div>{i.personalization_label}: «{i.personalization_text}»</div>}
                 </td>
                 <td>{i.qty}</td>
-                {showPrices && <td>{m(i.unit_price)}</td>}
-                {showPrices && <td>{m(i.line_total)}</td>}
+                {showPrices && <td>{i.product_type === 'gift' ? 'مجاناً' : m(i.unit_price)}</td>}
+                {showPrices && <td>{i.product_type === 'gift' ? 'مجاناً' : m(i.line_total)}</td>}
               </tr>
             )
           })}

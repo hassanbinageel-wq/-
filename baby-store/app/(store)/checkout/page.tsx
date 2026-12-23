@@ -23,7 +23,6 @@ export default async function CheckoutPage() {
         pickupNotes={checkout.pickupNotes}
         reservationMinutes={checkout.reservationMinutes}
         gifts={gifts}
-        defaultCountry={store.defaultCountry}
         defaultPhoneCode={store.defaultPhoneCode}
         saveCart={(await getSetting('followup')).cartsEnabled}
         account={

@@ -6,6 +6,8 @@ import { AlertCircle, LogOut, MailCheck } from 'lucide-react'
 import { useStore } from './StoreProvider'
 import { formatIntl } from '@/lib/shared/phone'
 import { PhoneInput } from './PhoneInput'
+import { FixedCountry } from './FixedCountry'
+import { COUNTRY } from '@/lib/shared/constants'
 
 async function post(path: string, body: unknown) {
   const r = await fetch(`/api/account/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -245,13 +247,13 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
 
 type Profile = { name: string; phone: string; email: string; emailVerified: boolean; country: string; city: string }
 
-export function AccountProfile({ account, countries }: { account: Profile; countries: string[] }) {
+export function AccountProfile({ account }: { account: Profile }) {
   const router = useRouter()
   const { toast } = useStore()
   const [p, setP] = useState(account)
   const [busy, setBusy] = useState(false)
   const [pw, setPw] = useState({ current: '', next: '' })
-  const set = (k: 'name' | 'country' | 'city', v: string) => setP((x) => ({ ...x, [k]: v }))
+  const set = (k: 'name' | 'city', v: string) => setP((x) => ({ ...x, [k]: v }))
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     if (busy) return
@@ -267,7 +269,7 @@ export function AccountProfile({ account, countries }: { account: Profile; count
     }
   }
 
-  const input = (k: 'name' | 'country' | 'city', label: string) => (
+  const input = (k: 'name' | 'city', label: string) => (
     <div className="field">
       <label htmlFor={`p-${k}`}>{label}</label>
       <input id={`p-${k}`} className="input" value={p[k]} onChange={(e) => set(k, e.target.value)} />
@@ -290,25 +292,11 @@ export function AccountProfile({ account, countries }: { account: Profile; count
           className="stack"
           onSubmit={(e) => {
             e.preventDefault()
-            run(() => post('profile', { name: p.name, country: p.country, city: p.city }), 'تم حفظ بياناتك')
+            run(() => post('profile', { name: p.name, country: COUNTRY, city: p.city }), 'تم حفظ بياناتك')
           }}
         >
           {input('name', 'الاسم الكامل')}
-          <div className="field">
-            <label htmlFor="p-country">الدولة</label>
-            {countries.length ? (
-              <select id="p-country" className="select" value={p.country} onChange={(e) => set('country', e.target.value)}>
-                <option value="">—</option>
-                {Array.from(new Set([...countries, ...(p.country ? [p.country] : [])])).map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input id="p-country" className="input" value={p.country} onChange={(e) => set('country', e.target.value)} />
-            )}
-          </div>
+          <FixedCountry />
           {input('city', 'المدينة')}
           <button type="submit" className="btn" disabled={busy}>
             حفظ البيانات

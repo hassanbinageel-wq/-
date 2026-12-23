@@ -29,6 +29,14 @@ type O = {
   subtotal: number; discount: number; points_discount: number; points_used: number; points_rate: number
 }
 
+/** ما يعود للعميل من طلب بعد خصم ما استُرد أو أُرجع منه */
+export async function orderEarn(o: { id: number; subtotal: number; discount: number; points_discount: number; points_rate: number }): Promise<number> {
+  const d = db()
+  const refunded = (await d.prepare('SELECT COALESCE(SUM(amount),0) n FROM refunds WHERE order_id=?').get<{ n: number }>(o.id))!.n
+  const returned = (await d.prepare('SELECT COALESCE(SUM(returned_qty*unit_price),0) n FROM order_items WHERE order_id=?').get<{ n: number }>(o.id))!.n
+  return earnedPoints(o.subtotal - o.discount - o.points_discount - Math.max(refunded, returned), o.points_rate)
+}
+
 /** يطابق رصيد الطلب المكتسب مع حالته الحالية. آمن للاستدعاء بعد أي تغيير */
 export async function syncOrderPoints(orderId: number): Promise<void> {
   const d = db()
@@ -41,9 +49,7 @@ export async function syncOrderPoints(orderId: number): Promise<void> {
 
   let target = 0
   if (o.points_rate > 0 && o.status === 'completed' && ['paid', 'partially_refunded'].includes(o.payment_status)) {
-    const refunded = (await d.prepare('SELECT COALESCE(SUM(amount),0) n FROM refunds WHERE order_id=?').get<{ n: number }>(o.id))!.n
-    const returned = (await d.prepare('SELECT COALESCE(SUM(returned_qty*unit_price),0) n FROM order_items WHERE order_id=?').get<{ n: number }>(o.id))!.n
-    target = earnedPoints(o.subtotal - o.discount - o.points_discount - Math.max(refunded, returned), o.points_rate)
+    target = await orderEarn(o)
   }
   const diff = target - (await sum("'earn'"))
   if (diff) await add(diff, 'earn')
@@ -92,6 +98,51 @@ export async function topAccounts(limit = 20) {
        FROM loyalty_points l JOIN customer_accounts a ON a.id=l.account_id GROUP BY a.id, a.name, a.phone HAVING SUM(l.points)<>0 ORDER BY balance DESC LIMIT ?`,
     )
     .all<{ id: number; name: string; phone: string; balance: number; customer_id: number | null }>(limit)
+}
+
+export type CustomerPerks = {
+  /** taken_at: يوم اكتمل طلبها (أخذها). shipped_at: خرجت له ولم يستلمها بعد */
+  gifts: { id: number; order_id: number; number: string; name: string; image: string | null; taken: boolean; taken_at: string | null; shipped_at: string | null }[]
+  /** null: ليس له حساب، فلا رصيد له. pending: يُضاف بعد اكتمال طلباته ودفعها */
+  points: { balance: number; used: number; pending: number } | null
+  enabled: boolean
+}
+
+/** ما أخذه العميل من المتجر: هدايا طلباته ورصيده. يُعرف برقمه */
+export async function customerPerks(phone: string): Promise<CustomerPerks> {
+  const d = db()
+  const gifts = await d
+    .prepare(
+      `SELECT i.id, o.id order_id, o.number, i.name, i.image, o.status, o.completed_at, o.shipped_at FROM order_items i JOIN orders o ON o.id=i.order_id
+       WHERE i.product_type='gift' AND o.customer_phone=? AND o.status<>'cancelled' ORDER BY o.id DESC`,
+    )
+    .all<{ id: number; order_id: number; number: string; name: string; image: string | null; status: string; completed_at: string | null; shipped_at: string | null }>(phone)
+  // حسابه برقمه، أو الحساب الذي طلب منه إن كتب في الطلب رقماً آخر
+  const account =
+    (await d.prepare('SELECT id FROM customer_accounts WHERE phone=?').get<{ id: number }>(phone)) ??
+    (await d.prepare('SELECT a.id FROM orders o JOIN customer_accounts a ON a.id=o.account_id WHERE o.customer_phone=? ORDER BY o.id DESC LIMIT 1').get<{ id: number }>(phone))
+  let points: CustomerPerks['points'] = null
+  if (account) {
+    const used = (await d.prepare("SELECT COALESCE(-SUM(points),0) n FROM loyalty_points WHERE account_id=? AND kind IN ('redeem','return')").get<{ n: number }>(account.id))!.n
+    const open = await d
+      .prepare(
+        `SELECT id, subtotal, discount, points_discount, points_rate FROM orders WHERE account_id=? AND points_rate>0 AND status<>'cancelled' AND payment_status<>'refunded'
+         AND NOT (status='completed' AND payment_status IN ('paid','partially_refunded'))`,
+      )
+      .all<{ id: number; subtotal: number; discount: number; points_discount: number; points_rate: number }>(account.id)
+    points = { balance: Number(await pointsBalance(account.id)), used: Number(used), pending: (await Promise.all(open.map(orderEarn))).reduce((a, b) => a + b, 0) }
+  }
+  return {
+    gifts: gifts.map(({ status, completed_at, shipped_at, ...g }) => ({
+      ...g,
+      name: g.name.replace(/^هدية: /, ''),
+      taken: status === 'completed',
+      taken_at: status === 'completed' ? completed_at : null,
+      shipped_at: status === 'shipped' ? shipped_at : null,
+    })),
+    points,
+    enabled: (await getSetting('loyalty')).enabled,
+  }
 }
 
 /** ملخص الرصيد لصفحة حساب العميل، أو null إن كانت الميزة متوقفة */

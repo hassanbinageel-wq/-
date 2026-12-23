@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Plus, Pencil, Trash2, MapPin } from 'lucide-react'
 import { api, useAction, useAdmin, PageHead, SortableList, Modal, Field, Switch, MoneyInput, confirmAction } from './ui'
 import type { CheckoutSettings, ShippingSettings } from '@/lib/shared/types'
+import { COUNTRY } from '@/lib/shared/constants'
 
 type Z = { id: number; name: string; country: string; cities: string[]; fee: number; freeShippingEligible: boolean; etaText: string; active: boolean; isDemo: boolean }
 
@@ -21,11 +22,11 @@ export function ShippingManager({ checkout, shipping, zones }: { checkout: Check
         <div className="a-card">
           <div className="a-row a-row--between" style={{ marginBottom: 10 }}>
             <h2 style={{ margin: 0 }}>مناطق التوصيل</h2>
-            <button type="button" className="a-btn a-btn--sm" onClick={() => setEdit({ id: 0, name: '', country: 'اليمن', cities: [], citiesText: '', fee: 0, freeShippingEligible: true, etaText: '', active: true, isDemo: false })}>
+            <button type="button" className="a-btn a-btn--sm" onClick={() => setEdit({ id: 0, name: '', country: COUNTRY, cities: [], citiesText: '', fee: 0, freeShippingEligible: true, etaText: '', active: true, isDemo: false })}>
               <Plus size={15} /> منطقة
             </button>
           </div>
-          <p className="small muted" style={{ marginTop: 0 }}>يختار العميل المدينة فتُحدد المنطقة ورسومها. المنطقة بدون مدن تشمل «باقي مدن الدولة».</p>
+          <p className="small muted" style={{ marginTop: 0 }}>يختار العميل المدينة فتُحدد المنطقة ورسومها. المنطقة بدون مدن تشمل «باقي المدن».</p>
           <SortableList
             items={items}
             getId={(z) => z.id}
@@ -40,7 +41,7 @@ export function ShippingManager({ checkout, shipping, zones }: { checkout: Check
                 <span className="a-grow">
                   <b>{z.name}</b> {!z.active && <span className="a-badge a-badge--danger">معطلة</span>} {z.isDemo && <span className="a-badge">تجريبية</span>}
                   <div className="small muted">
-                    {z.country} — {z.cities.length ? z.cities.join('، ') : 'باقي المدن'} — {money(z.fee)} {z.etaText && `— ${z.etaText}`} {!z.freeShippingEligible && '— خارج الشحن المجاني'}
+                    {z.cities.length ? z.cities.join('، ') : 'باقي المدن'} — {money(z.fee)} {z.etaText && `— ${z.etaText}`} {!z.freeShippingEligible && '— خارج الشحن المجاني'}
                   </div>
                 </span>
                 <button type="button" className="a-icon-btn" aria-label="تعديل" onClick={() => setEdit({ ...z, citiesText: z.cities.join('\n') })}>
@@ -90,13 +91,10 @@ export function ShippingManager({ checkout, shipping, zones }: { checkout: Check
       {edit && (
         <Modal title={edit.id ? `تعديل ${edit.name}` : 'منطقة توصيل جديدة'} onClose={() => setEdit(null)}>
           <div className="a-form a-form--2">
-            <Field label="اسم المنطقة">
+            <Field label="اسم المنطقة" className="a-span-2">
               <input className="a-input" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
             </Field>
-            <Field label="الدولة">
-              <input className="a-input" value={edit.country} onChange={(e) => setEdit({ ...edit, country: e.target.value })} />
-            </Field>
-            <Field label="المدن (مدينة في كل سطر)" hint="اتركه فارغاً لتشمل المنطقة باقي مدن الدولة" className="a-span-2">
+            <Field label="المدن (مدينة في كل سطر)" hint="اتركه فارغاً لتشمل المنطقة باقي المدن" className="a-span-2">
               <textarea className="a-textarea" rows={3} value={edit.citiesText} onChange={(e) => setEdit({ ...edit, citiesText: e.target.value })} />
             </Field>
             <Field label="رسوم التوصيل">
@@ -114,7 +112,7 @@ export function ShippingManager({ checkout, shipping, zones }: { checkout: Check
             style={{ marginTop: 12 }}
             onClick={() =>
               run(async () => {
-                const body = { name: edit.name, country: edit.country, cities: edit.citiesText.split(/\n|،|,/).map((x) => x.trim()).filter(Boolean), fee: edit.fee, freeShippingEligible: edit.freeShippingEligible, etaText: edit.etaText, active: edit.active }
+                const body = { name: edit.name, country: COUNTRY, cities: edit.citiesText.split(/\n|،|,/).map((x) => x.trim()).filter(Boolean), fee: edit.fee, freeShippingEligible: edit.freeShippingEligible, etaText: edit.etaText, active: edit.active }
                 if (edit.id) await api('PUT', `shipping-zones/${edit.id}`, body)
                 else await api('POST', 'shipping-zones', body)
                 window.location.reload()

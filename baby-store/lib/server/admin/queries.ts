@@ -33,6 +33,7 @@ export type OrderFilters = {
   page?: number
   perPage?: number
   flag?: string // reserved_expiring | released
+  phone?: string // طلبات عميل واحد
 }
 
 export async function orderWhere(f: OrderFilters): Promise<{ sql: string; args: unknown[] }> {
@@ -53,6 +54,10 @@ export async function orderWhere(f: OrderFilters): Promise<{ sql: string; args: 
   if (f.to && /^\d{4}-\d{2}-\d{2}$/.test(f.to)) {
     w.push('o.created_at <= ?')
     args.push(await localDayBoundary(f.to, true))
+  }
+  if (f.phone) {
+    w.push('o.customer_phone=?')
+    args.push(f.phone)
   }
   if (f.flag === 'released') w.push("o.stock_state='released' AND o.status='pending'")
   if (f.q && f.q.trim()) {
@@ -78,11 +83,69 @@ export async function listOrders(f: OrderFilters) {
   const rows = await db()
       .prepare(
         `SELECT o.*, (SELECT COALESCE(SUM(amount),0) FROM payments p WHERE p.order_id=o.id) AS received,
-        (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id) AS items_count
+        (SELECT COUNT(*) FROM order_items i WHERE i.order_id=o.id AND i.product_type<>'gift') AS items_count,
+        EXISTS (SELECT 1 FROM order_items i WHERE i.order_id=o.id AND i.product_type='gift') AS has_gift
        FROM orders o ${sql} ORDER BY o.id DESC LIMIT ? OFFSET ?`,
       )
-      .all(...args, perPage, (page - 1) * perPage) as (OrderRow & { received: number; items_count: number })[]
+      .all(...args, perPage, (page - 1) * perPage) as (OrderRow & { received: number; items_count: number; has_gift: boolean })[]
   return { rows, total, page, pages: Math.max(1, Math.ceil(total / perPage)) }
+}
+
+export type OrderCustomer = {
+  phone: string; name: string; customer_id: number | null; last_at: string
+  /** كل طلباته، وعدد غير الملغي منها */
+  orders: number; active: number
+  spent: number; paid: number; remaining: number
+}
+
+/** حساب كل عميل من كل طلباته (لا من المفلترة فقط)، بنفس حساب صفحة العميل. العميل يُعرف برقمه كي يبقى جامعاً حتى لو حُذف سجله */
+async function orderCustomers(phones: string[]): Promise<Map<string, OrderCustomer>> {
+  if (!phones.length) return new Map()
+  const rows = await db()
+    .prepare(
+      `SELECT o.customer_phone phone, (array_agg(o.customer_name ORDER BY o.id DESC))[1] AS name, MAX(o.customer_id) customer_id, MAX(o.created_at) last_at,
+        COUNT(*) orders, COALESCE(SUM(CASE WHEN o.status<>'cancelled' THEN 1 ELSE 0 END),0) active,
+        COALESCE(SUM(CASE WHEN o.status<>'cancelled' THEN o.total ELSE 0 END),0) total,
+        COALESCE(SUM(CASE WHEN o.status<>'cancelled' THEN (SELECT COALESCE(SUM(p.amount),0) FROM payments p WHERE p.order_id=o.id) ELSE 0 END),0) received,
+        COALESCE(SUM(CASE WHEN o.status<>'cancelled' THEN (SELECT COALESCE(SUM(r.amount),0) FROM refunds r WHERE r.order_id=o.id) ELSE 0 END),0) refunded
+       FROM orders o WHERE o.customer_phone IN (${phones.map(() => '?').join(',')}) GROUP BY o.customer_phone`,
+    )
+    .all<Omit<OrderCustomer, 'spent' | 'paid' | 'remaining'> & { total: number; received: number; refunded: number }>(...phones)
+  return new Map(
+    rows.map(({ total, received, refunded, ...r }) => {
+      const spent = Number(total) - Number(refunded)
+      const paid = Math.max(0, Number(received) - Number(refunded))
+      return [r.phone, { ...r, orders: Number(r.orders), active: Number(r.active), spent, paid, remaining: Math.max(0, spent - paid) }]
+    }),
+  )
+}
+
+/** قائمة الطلبات مجمعة: صفحة من العملاء (الأحدث طلباً أولاً)، وطلبات العميل المختار أو الأول */
+export async function ordersByCustomer(f: OrderFilters, selected?: string) {
+  const { sql, args } = await orderWhere(f)
+  const perPage = 20
+  const page = Math.max(1, f.page || 1)
+  const count = (await db().prepare(`SELECT COUNT(*) orders, COUNT(DISTINCT o.customer_phone) people FROM orders o ${sql}`).get<{ orders: number; people: number }>(...args))!
+  const phones = (
+    await db()
+      .prepare(`SELECT o.customer_phone phone FROM orders o ${sql} GROUP BY o.customer_phone ORDER BY MAX(o.id) DESC LIMIT ? OFFSET ?`)
+      .all<{ phone: string }>(...args, perPage, (page - 1) * perPage)
+  ).map((x) => x.phone)
+  const current = selected || phones[0]
+  const [info, list] = await Promise.all([
+    orderCustomers([...new Set([...phones, ...(current ? [current] : [])])]),
+    current ? listOrders({ ...f, phone: current, page: 1, perPage: 200 }) : null,
+  ])
+  const person = current ? info.get(current) : undefined
+  return {
+    people: phones.flatMap((p) => info.get(p) || []),
+    person: person && list?.rows.length ? person : null,
+    rows: list?.rows || [],
+    total: Number(count.orders),
+    peopleTotal: Number(count.people),
+    page,
+    pages: Math.max(1, Math.ceil(Number(count.people) / perPage)),
+  }
 }
 
 export async function listCustomers(q: string, page = 1, f: { vip?: number | null; top?: boolean } = {}) {
@@ -92,8 +155,9 @@ export async function listCustomers(q: string, page = 1, f: { vip?: number | nul
   if (q.trim()) {
     const raw = toLatinDigits(q.trim())
     const digits = raw.replace(/\D/g, '').replace(/^0+/, '')
-    w.push(digits.length >= 4 ? '(c.name ILIKE ? OR c.phone ILIKE ?)' : 'c.name ILIKE ?')
-    args.push(`%${raw}%`)
+    // رقم الطلب يُطابق كاملاً كي لا يختلط بأرقام الجوال
+    w.push(`(c.name ILIKE ? OR EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=c.id AND UPPER(o.number)=?)${digits.length >= 4 ? ' OR c.phone ILIKE ?' : ''})`)
+    args.push(`%${raw}%`, raw.replace(/^#/, '').toUpperCase())
     if (digits.length >= 4) args.push(`%${digits}%`)
   }
   if (f.vip) {

@@ -3,12 +3,12 @@
 import { toLatinDigits } from '@/lib/shared/arabic'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { X, Upload, GripVertical, Search, Trash2, ImagePlus, Star } from 'lucide-react'
+import { CalendarDays, X, Upload, GripVertical, Search, Trash2, ImagePlus, Star } from 'lucide-react'
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, useSortable, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy, rectSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { formatMoney, type CurrencyConfig } from '@/lib/shared/money'
-import { toLocalInput, fromLocalInput } from '@/lib/shared/dates'
+import { formatDate, toLocalInput, fromLocalInput } from '@/lib/shared/dates'
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from '@/lib/shared/constants'
 import type { Permission } from '@/lib/shared/constants'
 
@@ -256,15 +256,39 @@ export function NumInput({ value, onChange, min = 0, max, id, allowEmpty, placeh
   )
 }
 
-export function DateTimeInput({ value, onChange, id }: { value: string | null | undefined; onChange: (iso: string | null) => void; id?: string }) {
+/** تاريخ مكتوب بالعربي «23 ديسمبر 2026»، والضغط يفتح تقويم الجهاز. نص المتصفح نفسه تنعكس حروفه بالعربي فلا يُعرض */
+export function DateInput({ value, onChange, id, label }: { value: string; onChange: (v: string) => void; id?: string; label?: string }) {
   return (
-    <div className="a-row" style={{ flexWrap: 'nowrap', gap: 6 }}>
-      <input id={id} className="a-input" type="datetime-local" value={toLocalInput(value)} onChange={(e) => onChange(fromLocalInput(e.target.value))} />
+    <span className="a-date" data-empty={!value || undefined}>
+      <CalendarDays size={17} aria-hidden />
+      <span aria-hidden>{value ? formatDate(`${value}T00:00:00Z`, 'UTC') : 'اختر التاريخ'}</span>
+      <input
+        id={id}
+        type="date"
+        aria-label={label && `${label} تاريخ`}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker()
+          } catch {}
+        }}
+      />
+    </span>
+  )
+}
+
+export function DateTimeInput({ value, onChange, id }: { value: string | null | undefined; onChange: (iso: string | null) => void; id?: string }) {
+  const [day = '', time = ''] = toLocalInput(value).split('T')
+  return (
+    <div className="a-row" style={{ gap: 6 }}>
+      <DateInput id={id} value={day} onChange={(d) => onChange(d ? fromLocalInput(`${d}T${time || '00:00'}`) : null)} />
       {value && (
         <button type="button" className="a-icon-btn" aria-label="مسح التاريخ" onClick={() => onChange(null)}>
           <X size={16} />
         </button>
       )}
+      {day && <input className="a-input a-time" type="time" dir="ltr" aria-label="الساعة" value={time} onChange={(e) => e.target.value && onChange(fromLocalInput(`${day}T${e.target.value}`))} />}
     </div>
   )
 }
@@ -286,6 +310,17 @@ export function PaymentStatusBadge({ status }: { status: string }) {
   const cls =
     status === 'paid' ? 'a-badge--ok' : ['needs_review'].includes(status) ? 'a-badge--danger' : status === 'under_review' ? 'a-badge--info' : status.includes('refund') ? 'a-badge--primary' : 'a-badge--warn'
   return <span className={`a-badge ${cls}`}>{PAYMENT_STATUS_LABELS[status as keyof typeof PAYMENT_STATUS_LABELS] || status}</span>
+}
+
+/** حالة الطلب والدفع معاً: كلمة واحدة ما دام الدفع ماشياً مع الطلب، وكلمتان إذا سبق الطلبُ الدفع */
+export function OrderStateBadge({ o }: { o: { status: string; payment_status: string; total: number; received: number } }) {
+  const paid = o.payment_status === 'paid'
+  const refund = o.payment_status.includes('refund')
+  if (o.status === 'cancelled') return refund ? <><OrderStatusBadge status={o.status} /> <PaymentStatusBadge status={o.payment_status} /></> : <OrderStatusBadge status={o.status} />
+  const pay = o.payment_status === 'awaiting_transfer' && o.received >= o.total ? <span className="a-badge a-badge--info">التحويل مسجل</span> : <PaymentStatusBadge status={o.payment_status} />
+  if (o.status === 'pending') return paid ? <span className="a-badge a-badge--info">مدفوع، بانتظار التأكيد</span> : pay
+  if (paid) return o.status === 'confirmed' ? <span className="a-badge a-badge--ok">مؤكد ومدفوع</span> : <OrderStatusBadge status={o.status} />
+  return <><OrderStatusBadge status={o.status} /> {pay}</>
 }
 
 export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {

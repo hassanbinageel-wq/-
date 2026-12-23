@@ -12,6 +12,8 @@ import { FreeShippingBar } from './CartDrawer'
 import { CartRewards } from './SpendGift'
 import { splitIntl, validatePhone } from '@/lib/shared/phone'
 import { PhoneInput } from './PhoneInput'
+import { FixedCountry } from './FixedCountry'
+import { COUNTRY } from '@/lib/shared/constants'
 import type { Quote } from '@/lib/shared/types'
 
 export type CheckoutProps = {
@@ -22,7 +24,6 @@ export type CheckoutProps = {
   pickupNotes: string
   reservationMinutes: number
   gifts: { giftOrderEnabled: boolean; giftMessageEnabled: boolean; giftMessageMax: number; recipientEnabled: boolean; hidePricesEnabled: boolean }
-  defaultCountry: string
   defaultPhoneCode: string
   /** حفظ سلة من كتب رقمه ولم يكمل طلبه، ليتابعه المالك */
   saveCart: boolean
@@ -32,9 +33,9 @@ export type CheckoutProps = {
 
 type Form = {
   name: string; phoneCode: string; phone: string; fulfillment: 'delivery' | 'pickup'
-  country: string; city: string; cityOther: string
+  city: string; cityOther: string
   isGift: boolean; giftMessage: string; hidePrices: boolean; toRecipient: boolean
-  rName: string; rPhoneCode: string; rPhone: string; rCountry: string; rCity: string; rCityOther: string
+  rName: string; rPhoneCode: string; rPhone: string; rCity: string; rCityOther: string
 }
 
 const K_KEY = 'gh_checkout_key'
@@ -85,9 +86,9 @@ export function CheckoutForm(props: CheckoutProps) {
   const defaultFulfillment: 'delivery' | 'pickup' = props.deliveryEnabled ? 'delivery' : 'pickup'
   const initial: Form = {
     name: '', phoneCode: props.defaultPhoneCode, phone: '', fulfillment: defaultFulfillment,
-    country: props.shipping.find((s) => s.country === props.defaultCountry)?.country || props.shipping[0]?.country || '', city: '', cityOther: '',
+    city: '', cityOther: '',
     isGift: false, giftMessage: '', hidePrices: false, toRecipient: false,
-    rName: '', rPhoneCode: props.defaultPhoneCode, rPhone: '', rCountry: '', rCity: '', rCityOther: '',
+    rName: '', rPhoneCode: props.defaultPhoneCode, rPhone: '', rCity: '', rCityOther: '',
   }
   const [f, setF] = useState<Form>(initial)
   const [step, setStep] = useState<'info' | 'review'>('info')
@@ -112,15 +113,13 @@ export function CheckoutForm(props: CheckoutProps) {
       // بيانات الحساب تملأ الحقول الفارغة فقط
       const ph = splitIntl(a.phone)
       setF((x) => {
-        const sameCountry = !a.country || props.shipping.some((s) => s.country === a.country)
-        const cities = props.shipping.find((s) => s.country === (a.country || x.country))?.cities || []
+        const cities = props.shipping.find((s) => s.country === COUNTRY)?.cities || []
         const cityKnown = !a.city || !cities.length || cities.includes(a.city)
         return {
           ...x,
           name: x.name || a.name,
           phoneCode: x.phone ? x.phoneCode : ph.code || x.phoneCode,
           phone: x.phone || ph.local,
-          country: x.city ? x.country : (sameCountry && a.country) || x.country,
           city: x.city || (a.city ? (cityKnown ? a.city : OTHER) : ''),
           cityOther: x.city ? x.cityOther : a.city && !cityKnown ? a.city : x.cityOther,
         }
@@ -171,7 +170,6 @@ export function CheckoutForm(props: CheckoutProps) {
 
   const giftOn = props.gifts.giftOrderEnabled && f.isGift
   const recipientOn = giftOn && props.gifts.recipientEnabled && f.toRecipient
-  const locCountry = recipientOn ? f.rCountry || f.country : f.country
   const locCityRaw = recipientOn ? f.rCity : f.city
   const locCity = locCityRaw === OTHER ? (recipientOn ? f.rCityOther : f.cityOther) : locCityRaw
 
@@ -179,12 +177,12 @@ export function CheckoutForm(props: CheckoutProps) {
     () => ({
       coupon,
       fulfillment: f.fulfillment,
-      country: f.fulfillment === 'delivery' ? locCountry : null,
+      country: f.fulfillment === 'delivery' ? COUNTRY : null,
       city: f.fulfillment === 'delivery' ? locCity : null,
       isGift: giftOn,
       usePoints,
     }),
-    [usePoints, coupon, f.fulfillment, locCountry, locCity, giftOn],
+    [usePoints, coupon, f.fulfillment, locCity, giftOn],
   )
   const { quote: liveQuote, loading } = useQuote(cart, quoteOpts, hydrated)
   const quote = serverQuote || liveQuote
@@ -202,7 +200,6 @@ export function CheckoutForm(props: CheckoutProps) {
     )
   }
 
-  const countryCities = (c: string) => props.shipping.find((s) => s.country === c)
   const resolvedCity = (city: string, other: string) => (city === OTHER ? other.trim() : city)
 
   const validate = (): Record<string, string> => {
@@ -211,7 +208,6 @@ export function CheckoutForm(props: CheckoutProps) {
     const ph = validatePhone(f.phoneCode, f.phone)
     if (!ph.ok) e.phone = ph.error
     if (f.fulfillment === 'delivery' && !recipientOn) {
-      if (!f.country) e.country = 'يرجى اختيار الدولة'
       if (!resolvedCity(f.city, f.cityOther)) e.city = f.city === OTHER ? 'يرجى كتابة اسم المدينة' : 'يرجى اختيار المدينة'
     }
     if (giftOn) {
@@ -221,12 +217,11 @@ export function CheckoutForm(props: CheckoutProps) {
         const rp = validatePhone(f.rPhoneCode, f.rPhone)
         if (!rp.ok) e.rPhone = rp.error
         if (f.fulfillment === 'delivery') {
-          if (!(f.rCountry || f.country)) e.rCountry = 'اختر الدولة'
           if (!resolvedCity(f.rCity, f.rCityOther)) e.rCity = f.rCity === OTHER ? 'يرجى كتابة اسم المدينة' : 'يرجى اختيار المدينة'
         }
       }
     }
-    if (f.fulfillment === 'delivery' && quote && !quote.shipping.zone && locCountry && locCity) e.city = e.city || 'عذراً، التوصيل غير متاح لهذه المدينة حالياً'
+    if (f.fulfillment === 'delivery' && quote && !quote.shipping.zone && locCity) e.city = e.city || 'عذراً، التوصيل غير متاح لهذه المدينة حالياً'
     return e
   }
 
@@ -272,7 +267,7 @@ export function CheckoutForm(props: CheckoutProps) {
       fulfillment: f.fulfillment,
       customer: {
         name: f.name, phoneCode: f.phoneCode, phone: f.phone,
-        country: f.fulfillment === 'delivery' ? f.country : null,
+        country: f.fulfillment === 'delivery' ? COUNTRY : null,
         city: f.fulfillment === 'delivery' ? resolvedCity(f.city, f.cityOther) || null : null,
       },
       gift: giftOn
@@ -282,7 +277,7 @@ export function CheckoutForm(props: CheckoutProps) {
             hidePrices: props.gifts.hidePricesEnabled && f.hidePrices,
             toRecipient: recipientOn,
             recipient: recipientOn
-              ? { name: f.rName, phoneCode: f.rPhoneCode, phone: f.rPhone, country: f.rCountry || f.country, city: resolvedCity(f.rCity, f.rCityOther) }
+              ? { name: f.rName, phoneCode: f.rPhoneCode, phone: f.rPhone, country: COUNTRY, city: resolvedCity(f.rCity, f.rCityOther) }
               : null,
           }
         : null,
@@ -334,8 +329,7 @@ export function CheckoutForm(props: CheckoutProps) {
   }
 
   const cityPicker = (prefix: '' | 'r') => {
-    const country = prefix ? f.rCountry || f.country : f.country
-    const info = countryCities(country)
+    const info = props.shipping.find((s) => s.country === COUNTRY)
     const cityKey = (prefix ? 'rCity' : 'city') as 'rCity' | 'city'
     const otherKey = (prefix ? 'rCityOther' : 'cityOther') as 'rCityOther' | 'cityOther'
     const val = f[cityKey]
@@ -552,22 +546,21 @@ export function CheckoutForm(props: CheckoutProps) {
                   <p className="small muted">سنتواصل معك عبر واتساب عند جاهزية الطلب للاستلام.</p>
                 </div>
               ) : (
-                !recipientOn && (
+                recipientOn ? (
+                  <div className="notice ship-note" role="status">
+                    <MapPin size={20} aria-hidden="true" />
+                    <span>
+                      <b>عنوان التوصيل:</b> الطلب يوصل لمستلم الهدية. اكتب مدينته تحت بياناته.
+                    </span>
+                  </div>
+                ) : (
                   <div className="card">
                     <h2 style={{ fontSize: '1.15rem', display: 'flex', gap: 8, alignItems: 'center' }}>
                       <MapPin size={20} /> عنوان التوصيل
                     </h2>
                     {!props.shipping.length && <div className="notice notice--warn small">لم تُضبط مناطق التوصيل بعد. تواصل مع المتجر عبر واتساب.</div>}
                     <div className="form-grid form-grid--2">
-                      <Field id="country" label="الدولة" error={errors.country}>
-                        <select id="country" className="select" value={f.country} onChange={(e) => { set('country', e.target.value); set('city', '') }} aria-invalid={!!errors.country}>
-                          {props.shipping.map((s) => (
-                            <option key={s.country} value={s.country}>
-                              {s.country}
-                            </option>
-                          ))}
-                        </select>
-                      </Field>
+                      <FixedCountry />
                       {cityPicker('')}
                     </div>
                   </div>
@@ -615,15 +608,7 @@ export function CheckoutForm(props: CheckoutProps) {
                           </div>
                           {f.fulfillment === 'delivery' && (
                             <>
-                              <Field id="rCountry" label="الدولة" error={errors.rCountry}>
-                                <select id="rCountry" className="select" value={f.rCountry || f.country} onChange={(e) => { set('rCountry', e.target.value); set('rCity', '') }}>
-                                  {props.shipping.map((s) => (
-                                    <option key={s.country} value={s.country}>
-                                      {s.country}
-                                    </option>
-                                  ))}
-                                </select>
-                              </Field>
+                              <FixedCountry />
                               {cityPicker('r')}
                             </>
                           )}
@@ -665,11 +650,11 @@ export function CheckoutForm(props: CheckoutProps) {
                   <p style={{ margin: 0 }}>
                     {f.rName} — <bdi className="num">+{f.rPhoneCode} {f.rPhone}</bdi>
                     <br />
-                    {[f.rCountry || f.country, resolvedCity(f.rCity, f.rCityOther)].filter(Boolean).join('، ')}
+                    {[COUNTRY, resolvedCity(f.rCity, f.rCityOther)].filter(Boolean).join('، ')}
                   </p>
                 ) : (
                   <p style={{ margin: 0 }}>
-                    {[f.country, resolvedCity(f.city, f.cityOther)].filter(Boolean).join('، ')}
+                    {[COUNTRY, resolvedCity(f.city, f.cityOther)].filter(Boolean).join('، ')}
                   </p>
                 )}
                 {zone?.eta && f.fulfillment === 'delivery' && <p className="small muted" style={{ margin: 0 }}>مدة التوصيل التقريبية: {zone.eta}</p>}

@@ -190,6 +190,21 @@ test('رصيد العميل: يُكسب بعد الاكتمال والدفع، �
   assert.deepEqual([o2.points_used, o2.points_discount, o2.total], [2000, 2000, 20000 - 2000 + 1500])
   assert.equal(await bal(), 0)
   assert.match(await m.orders.buildOrderWhatsappMessage(o2, await m.orders.getOrderItems(o2.id)), /من رصيد العميل/)
+  // «الهدايا والرصيد»: المستخدم والقادم والهدايا، وزائر بلا حساب لا رصيد له
+  await m.db.db().prepare("INSERT INTO order_items(order_id,product_type,name,sku,options,unit_price,qty,line_total,personalization_fee,components) VALUES(?,'gift','هدية: عينة','GIFT','[]',0,1,0,0,'[]')").run(o2.id)
+  const perks = await m.loyalty.customerPerks((await m.db.db().prepare('SELECT phone FROM customer_accounts WHERE id=?').get<{ phone: string }>(accountId))!.phone)
+  assert.deepEqual(perks.points, { balance: 0, used: 2000, pending: 900 })
+  assert.deepEqual((await m.loyalty.customerPerks(o2.customer_phone)).points, perks.points)
+  const [gift] = (await m.loyalty.customerPerks(o2.customer_phone)).gifts
+  assert.deepEqual([gift.number, gift.name, gift.taken, gift.taken_at], [o2.number, 'عينة', false, null])
+  // أخذها: يوم اكتمال الطلب، ثم نعيد الطلب كما كان
+  await m.db.db().prepare("UPDATE orders SET status='completed', completed_at='2026-01-05 10:00:00' WHERE id=?").run(o2.id)
+  const [took] = (await m.loyalty.customerPerks(o2.customer_phone)).gifts
+  assert.deepEqual([took.taken, took.taken_at], [true, '2026-01-05 10:00:00'])
+  await m.db.db().prepare('UPDATE orders SET status=?, completed_at=NULL WHERE id=?').run(o2.status, o2.id)
+  assert.equal((await m.loyalty.customerPerks(guest.customer_phone)).points, null)
+  const { listCustomers: findCustomers } = await import('../lib/server/admin/queries')
+  assert.deepEqual((await findCustomers(guest.number)).rows.map((r) => r.phone), [guest.customer_phone])
   await m.orders.cancelOrder(o2.id, actor, '')
   await m.loyalty.syncOrderPoints(o2.id)
   assert.equal(await bal(), 2000)
@@ -280,32 +295,41 @@ test('عميل مميز: مجموع المشتريات دون الملغي وا�
   await m.settings.setSetting('vip', { enabled: false, threshold: 0 })
 })
 
-test('زر «استلمت التحويل»: يسجل المتبقي مرة واحدة ويؤكد الطلب والدفع', async () => {
+test('زر «استلمت التحويل»: مقفل حتى يُسجل التحويل كاملاً، ثم يؤكد الطلب والدفع', async () => {
   const paid = async (id: number) => (await m.db.db().prepare('SELECT amount FROM payments WHERE order_id=? ORDER BY id').all<{ amount: number }>(id)).map((x) => x.amount)
+  const add = (id: number, amount: number) => m.db.db().prepare('INSERT INTO payments(order_id,amount) VALUES(?,?)').run(id, amount)
+  const locked = (x: { code?: string }) => x.code === 'NO_PAYMENT'
   const a = await order(1, { phone: '771000071' })
+  await assert.rejects(m.orders.confirmTransfer(a.id, actor, { confirmOrder: true }), locked)
+  assert.equal((await m.orders.getOrder(a.id))!.status, 'pending')
+  await add(a.id, a.total)
   await m.orders.confirmTransfer(a.id, actor, { confirmOrder: true })
   const again = await m.orders.confirmTransfer(a.id, actor, { confirmOrder: true })
   assert.deepEqual([again.status, again.payment_status, await paid(a.id)], ['confirmed', 'paid', [a.total]])
 
-  // تحويل جزئي سابق: يسجل الباقي فقط، ومن لا يملك صلاحية الطلبات لا يغيّر حالة الطلب
+  // تحويل جزئي: يبقى مقفلاً حتى يكتمل، ومن لا يملك صلاحية الطلبات لا يغيّر حالة الطلب
   const b = await order(1, { phone: '771000072' })
-  await m.db.db().prepare('INSERT INTO payments(order_id,amount) VALUES(?,?)').run(b.id, 5000)
+  await add(b.id, 5000)
+  await assert.rejects(m.orders.confirmTransfer(b.id, actor, { confirmOrder: false }), locked)
+  await add(b.id, b.total - 5000)
   const rb = await m.orders.confirmTransfer(b.id, actor, { confirmOrder: false })
   assert.deepEqual([rb.status, rb.payment_status, await paid(b.id)], ['pending', 'paid', [5000, b.total - 5000]])
 
   // طلب متقدم لا يرجع للوراء
   const c = await order(1, { phone: '771000073' })
   await m.orders.updateOrderStatus(c.id, 'shipped', actor)
+  await add(c.id, c.total)
   assert.equal((await m.orders.confirmTransfer(c.id, actor, { confirmOrder: true })).status, 'shipped')
 
-  // حجز منتهٍ أو طلب ملغي أو مسترد: لا يُسجل أي مبلغ
+  // حجز منتهٍ أو طلب ملغي: يُرفض ولا يتغير الدفع
   const e = await order(1, { phone: '771000074' })
   await m.db.db().prepare("UPDATE orders SET stock_state='released' WHERE id=?").run(e.id)
+  await add(e.id, e.total)
   await assert.rejects(m.orders.confirmTransfer(e.id, actor, { confirmOrder: true }), (x: { code?: string }) => x.code === 'STOCK_RELEASED')
   const f = await order(1, { phone: '771000075' })
   await m.orders.cancelOrder(f.id, actor, '')
   await assert.rejects(m.orders.confirmTransfer(f.id, actor, { confirmOrder: true }))
-  assert.deepEqual([await paid(e.id), await paid(f.id)], [[], []])
+  assert.equal((await m.orders.getOrder(e.id))!.payment_status, 'awaiting_transfer')
 })
 
 test('رقم لا يطابق الدولة المختارة: يُقترح تصحيح الدولة، ولا يُلمس الرقم الصحيح', async () => {

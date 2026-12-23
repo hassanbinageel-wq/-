@@ -57,9 +57,8 @@ export function CustomerAccountBox({ account }: { account: { id: number; email: 
   )
 }
 
-export function CustomerPoints({ accountId, balance, history, editable }: {
+export function CustomerPoints({ accountId, history, editable }: {
   accountId: number
-  balance: number
   history: { id: number; points: number; kind: keyof typeof POINTS_LABELS; order_number: string | null; note: string | null; at: string }[]
   editable: boolean
 }) {
@@ -74,9 +73,7 @@ export function CustomerPoints({ accountId, balance, history, editable }: {
     }), points > 0 ? 'أُضيف الرصيد' : 'خُصم من الرصيد')
   return (
     <div className="a-card a-form">
-      <h2 style={{ margin: 0 }}>
-        الرصيد: <span className="num">{money(balance)}</span>
-      </h2>
+      <h2 style={{ margin: 0 }}>{editable ? 'إضافة رصيد أو خصمه' : 'حركات الرصيد'}</h2>
       {history.length > 0 && (
         <ul className="small" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
           {history.map((h) => (

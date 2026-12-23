@@ -6,7 +6,6 @@ import { accountPoints } from '@/lib/server/loyalty'
 import { currentAccount, accountOrders } from '@/lib/server/customer-auth'
 import { orderCurrency } from '@/lib/server/currency'
 import { getSetting } from '@/lib/server/settings'
-import { shippingOptions } from '@/lib/server/pricing'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDateTime } from '@/lib/shared/dates'
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, POINTS_LABELS, type OrderStatus, type PaymentStatus } from '@/lib/shared/constants'
@@ -99,7 +98,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </section>
         <AccountProfile
           account={{ name: acct.name, phone: acct.phone, email: acct.email || '', emailVerified: !!acct.email_verified, country: acct.country || '', city: acct.city || '' }}
-          countries={(await shippingOptions()).map((s) => s.country)}
         />
       </div>
     </div>

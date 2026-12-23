@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import {
   Printer, Gift, MessageCircle, Copy, ExternalLink, Clock, AlertTriangle, Trash2, Upload, Truck, RotateCcw, FileText, Image as ImageIcon, MapPin, User,
 } from 'lucide-react'
-import { api, useAction, useAdmin, Field, MoneyInput, Modal, OrderStatusBadge, PaymentStatusBadge, VipBadge, confirmAction, prepareUpload } from './ui'
+import { api, useAction, useAdmin, DateInput, Field, MoneyInput, Modal, OrderStatusBadge, PaymentStatusBadge, VipBadge, confirmAction, prepareUpload } from './ui'
 import { PAYMENT_STATUSES, PAYMENT_STATUS_LABELS, STOCK_STATE_LABELS, FULFILLMENT_LABELS } from '@/lib/shared/constants'
 import { formatDateTime, relativeHours, toDate } from '@/lib/shared/dates'
 import { formatIntl, waLink } from '@/lib/shared/phone'
@@ -15,7 +15,7 @@ import { NextStep } from './NextStep'
 import type { OrderRow } from '@/lib/server/orders'
 
 type Item = {
-  id: number; name: string; sku: string; image: string | null; qty: number; unit_price: number; compare_price: number | null; line_total: number
+  id: number; product_type: string; name: string; sku: string; image: string | null; qty: number; unit_price: number; compare_price: number | null; line_total: number
   personalization_label: string | null; personalization_text: string | null; personalization_fee: number; returned_qty: number; product_id: number | null
   options: { name: string; value: string }[]; components: { name: string; sku: string; qty: number; options: { name: string; value: string }[] }[]
 }
@@ -77,7 +77,7 @@ export function OrderDetail(p: Props) {
             الطلب <bdi>{o.number}</bdi>
           </h1>
           <p>
-            {fmt(o.created_at)} · <OrderStatusBadge status={o.status} /> <PaymentStatusBadge status={o.payment_status} /> {o.is_gift ? <span className="a-badge a-badge--primary"><Gift size={12} /> هدية</span> : null}
+            {fmt(o.created_at)} · <OrderStatusBadge status={o.status} /> <PaymentStatusBadge status={o.payment_status} /> {o.is_gift ? <span className="a-badge a-badge--primary">{o.recipient_name ? `إهداء إلى ${o.recipient_name}` : 'إهداء'}</span> : null} {p.items.some((i) => i.product_type === 'gift') && <span className="a-badge a-badge--primary">معه هدية مجانية</span>}
           </p>
         </div>
         <div className="a-row">
@@ -182,10 +182,10 @@ export function OrderDetail(p: Props) {
                       </td>
                       <td className="num">{i.qty}</td>
                       <td className="num">
-                        {money(i.unit_price)}
+                        {i.product_type === 'gift' ? 'مجاناً' : money(i.unit_price)}
                         {i.compare_price ? <div className="small muted"><s>{money(i.compare_price)}</s></div> : null}
                       </td>
-                      <td className="num">{money(i.line_total)}</td>
+                      <td className="num">{i.product_type === 'gift' ? 'مجاناً' : money(i.line_total)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -290,7 +290,7 @@ export function OrderDetail(p: Props) {
               )}
             </dl>
             <div className="a-notice small" style={{ marginBottom: 10 }}>
-              السند يصل من العميل عبر واتساب. إذا وصل المبلغ كاملاً اضغط «استلمت التحويل» في أعلى الصفحة. ومن هنا تسجّل مبلغاً مختلفاً أو ترفق السند.
+              السند يصل من العميل عبر واتساب. سجّل التحويل من هنا أولاً، وبعد تسجيل المبلغ كاملاً يُفتح زر «استلمت التحويل».
             </div>
             {p.payments.length > 0 && (
               <div className="a-table-wrap" style={{ marginBottom: 10 }}>
@@ -475,7 +475,7 @@ export function OrderDetail(p: Props) {
         </div>
 
         <div className="a-grid a-side-first">
-          <NextStep p={p} onShip={() => setModal('ship')} onCancel={() => setModal('cancel')} onRereserve={rereserve} busyOuter={busy} />
+          <NextStep p={p} onPayment={() => setModal('payment')} onShip={() => setModal('ship')} onCancel={() => setModal('cancel')} onRereserve={rereserve} busyOuter={busy} />
 
           {/* العميل */}
           <section className="a-card">
@@ -646,7 +646,7 @@ function PaymentModal({ o, methods, remaining, onClose }: { o: OrderRow; methods
         attachmentId = (await api<{ id: number }>('POST', `orders/${o.id}/attachments`, fd)).id
       }
       const r = await api<{ suggestion: string }>('POST', `orders/${o.id}/payments`, { ...f, amount: f.amount / 100, attachmentId })
-      if (r.suggestion && r.suggestion !== o.payment_status) toast(`اقتراح: غيّر حالة الدفع إلى «${PAYMENT_STATUS_LABELS[r.suggestion as keyof typeof PAYMENT_STATUS_LABELS]}» بعد التأكد`)
+      if (r.suggestion === 'paid' && o.payment_status !== 'paid') toast('المبلغ مسجل كاملاً. اضغط «استلمت التحويل» لتأكيد الطلب')
       onClose()
     }, 'تم تسجيل التحويل')
   return (
@@ -666,7 +666,7 @@ function PaymentModal({ o, methods, remaining, onClose }: { o: OrderRow; methods
           <MoneyInput value={f.amount} onChange={(v) => setF({ ...f, amount: v || 0 })} />
         </Field>
         <Field label="تاريخ التحويل">
-          <input type="date" className="a-input" value={f.transferDate} onChange={(e) => setF({ ...f, transferDate: e.target.value })} />
+          <DateInput value={f.transferDate} onChange={(v) => setF({ ...f, transferDate: v })} />
         </Field>
         <Field label="رقم مرجع العملية">
           <input className="a-input" dir="ltr" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
@@ -685,7 +685,7 @@ function PaymentModal({ o, methods, remaining, onClose }: { o: OrderRow; methods
         <button type="button" className="a-btn a-btn--ok" disabled={busy || f.amount <= 0} onClick={save}>
           حفظ التحويل
         </button>
-        <span className="small muted">لا تتغير حالة الدفع تلقائياً؛ غيّرها بعد المراجعة.</span>
+        <span className="small muted">بعد الحفظ اضغط «استلمت التحويل» لتأكيد الدفع.</span>
       </div>
     </Modal>
   )

@@ -56,7 +56,6 @@ export const DEFAULT_SETTINGS: AllSettings = {
     mapUrl: '',
     orderPrefix: '',
     skuPrefix: 'ZR',
-    defaultCountry: 'اليمن',
     defaultPhoneCode: '967',
   },
   checkout: {

@@ -30,7 +30,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       {owner && <VipCard initial={await getSetting('vip')} />}
       <Suspense>
         <Toolbar>
-          <SearchInput placeholder="ابحث بالاسم أو رقم الهاتف" />
+          <SearchInput placeholder="ابحث بالاسم أو الجوال أو رقم الطلب" />
           {vip && <SelectFilter param="show" label="كل العملاء" options={[{ value: 'vip', label: 'المميزون فقط' }]} />}
           {!only && <SelectFilter param="sort" label="الأحدث طلباً" options={[{ value: 'top', label: 'الأعلى شراءً' }]} />}
         </Toolbar>

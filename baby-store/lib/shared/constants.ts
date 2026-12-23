@@ -85,3 +85,6 @@ export const HOME_SECTION_TYPES = {
 export type HomeSectionType = keyof typeof HOME_SECTION_TYPES
 
 export const POINTS_LABELS = { earn: 'من الطلب', redeem: 'استُخدم في الطلب', return: 'عاد من الطلب', adjust: 'تعديل من المتجر' } as const
+
+/** المتجر يوصل داخل اليمن فقط: الدولة ثابتة في كل النماذج */
+export const COUNTRY = 'اليمن'
