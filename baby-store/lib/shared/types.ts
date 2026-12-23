@@ -203,7 +203,7 @@ export type Appearance = {
     endsAt: string | null
   }
   header: { menu: LinkItem[] }
-  home: { sections: HomeSection[]; v?: number }
+  home: { sections: HomeSection[] }
   productCard: {
     aspect: '1/1' | '4/5' | '3/4'
     fit: 'cover' | 'contain'

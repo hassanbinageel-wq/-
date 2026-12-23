@@ -43,7 +43,7 @@ export const getStoreContext = cache(async (): Promise<StoreContext> => {
     config: {
       storeName: a.brand.name,
       currency: pickCurrency(store, jar.get(CURRENCY_COOKIE)?.value),
-      currencies: storeCurrencies(store).map((c) => ({ id: c.id!, label: c.label || c.code, symbol: c.symbol })),
+      currencies: storeCurrencies(store).map((c) => ({ id: c.id!, code: c.code, label: c.label || c.code, symbol: c.symbol })),
       account: account ? { name: account.name } : null,
       labels: a.labels,
       whatsapp: await storeWhatsapp(),

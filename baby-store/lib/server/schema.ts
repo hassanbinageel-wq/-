@@ -835,4 +835,11 @@ export const MIGRATIONS: string[] = [
     'colors', '{"bg": "#FFFBF8", "onBg": "#35121C", "onBgMuted": "#75565D", "surface": "#FFFFFF", "soft": "#F8EFEA", "text": "#35121C", "muted": "#75565D", "primary": "#541528", "onPrimary": "#FFFFFF", "accent": "#C99A7C", "pink": "#F6E3E1", "blue": "#EFE9E6", "green": "#E4EFE3", "yellow": "#F8ECD8", "border": "#EADCD5", "sale": "#A3243F"}'::jsonb))::text
   WHERE status='published' AND data::jsonb->'theme'->>'preset' <> 'burgundy-light' AND data::jsonb->'theme'->'dark' IS NULL;
   `,
+  /* 15 */ `
+  -- حذف قسم «نسّق مجموعتك» من المظهر المحفوظ
+  UPDATE appearance_versions SET data=jsonb_set(data::jsonb, '{home,sections}', (
+    SELECT COALESCE(jsonb_agg(x ORDER BY n), '[]'::jsonb) FROM jsonb_array_elements(data::jsonb->'home'->'sections') WITH ORDINALITY AS t(x, n)
+    WHERE x->>'type' <> 'set_builder'))::text
+  WHERE status IN ('published','draft') AND data LIKE '%set_builder%';
+  `,
 ]

@@ -137,18 +137,9 @@ export function newSection(type: HomeSection['type'], partial: Partial<HomeSecti
   }
 }
 
-/** نسخة أقسام الرئيسية: تُحفظ مع المظهر حتى لا يعود قسم حذفه المالك */
-const HOME_VERSION = 2
-const builderSection = () => newSection('set_builder', { id: 'set-builder', title: 'نسّق مجموعتك', subtitle: 'اختر العطر والمكياج والعناية وشاهد المجموع أولاً بأول', buttonText: 'ابدأ الآن' })
-
 function homeOf(home: Appearance['home'] | undefined, d: Appearance['home']): Appearance['home'] {
   const sections = (home?.sections || d.sections).filter((s) => s.type in HOME_SECTION_TYPES).map((s) => ({ ...newSection(s.type), ...s }))
-  // مظهر محفوظ قبل إضافة «نسّق مجموعتك»: يُضاف القسم مرة واحدة بعد المجموعات أو الأقسام
-  if ((home?.v ?? 1) < HOME_VERSION && sections.length < 30 && !sections.some((s) => s.type === 'set_builder')) {
-    const after = ['bundles', 'categories', 'hero'].map((t) => sections.findIndex((s) => s.type === t)).find((i) => i >= 0) ?? -1
-    sections.splice(after + 1, 0, builderSection())
-  }
-  return { sections, v: HOME_VERSION }
+  return { sections }
 }
 
 export function defaultAppearance(): Appearance {
@@ -211,12 +202,10 @@ export function defaultAppearance(): Appearance {
         newSection('categories', { id: 'cats', title: 'تسوّق حسب القسم', subtitle: 'عطور ومكياج وعناية في مكان واحد', layout: 'grid' }),
         newSection('new', { id: 'new', title: 'وصل حديثاً', subtitle: 'أحدث ما أضفناه للمتجر', buttonText: 'عرض الكل', buttonLink: '/products?sort=newest' }),
         newSection('bundles', { id: 'bundles', title: 'مجموعات مختارة', subtitle: 'عطور وعناية معاً بسعر أوفر', buttonText: 'كل المجموعات', buttonLink: '/products?type=bundle' }),
-        builderSection(),
         newSection('offers', { id: 'offers', title: 'العروض', buttonText: 'كل العروض', buttonLink: '/products?sale=1' }),
         newSection('featured', { id: 'featured', title: 'اخترنا لك', subtitle: 'منتجات نحبها ونرشحها' }),
         newSection('recently_viewed', { id: 'recent', title: 'شاهدت مؤخراً' }),
       ],
-      v: HOME_VERSION,
     },
     productCard: { aspect: '4/5', fit: 'cover', hoverSecondImage: true, quickView: true, columnsMobile: 2, columnsDesktop: 4 },
     labels: { ...DEFAULT_LABELS },

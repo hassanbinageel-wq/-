@@ -7,6 +7,7 @@ import { CouponLink } from '@/components/store/CouponLink'
 import { RestoreCart } from '@/components/store/RestoreCart'
 import { Header } from '@/components/store/Header'
 import { MobileNav } from '@/components/store/MobileNav'
+import { FloatingCurrency } from '@/components/store/CurrencySwitch'
 import { VisitBeacon } from '@/components/store/VisitBeacon'
 import { Footer } from '@/components/store/Footer'
 import { CartDrawer } from '@/components/store/CartDrawer'
@@ -69,6 +70,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <main id="main">{children}</main>
         <Footer a={{ ...a, footer }} store={await getSetting('store')} whatsapp={wa} logos={logos} />
         <MobileNav />
+        <FloatingCurrency />
         <CartDrawer />
         <QuickView />
         <CouponLink />

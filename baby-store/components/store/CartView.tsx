@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Tag, X, Lock } from 'lucide-react'
+import { CurrencySwitch } from './CurrencySwitch'
 import { useStore } from './StoreProvider'
 import { useQuote } from './useQuote'
 import { CartLineView } from './CartLine'
@@ -74,7 +75,10 @@ export function CartView() {
         </div>
         <aside className="summary">
           <div className="card stack">
-            <h2 style={{ fontSize: '1.15rem', margin: 0 }}>ملخص السلة</h2>
+            <div className="summary__head">
+              <h2 style={{ fontSize: '1.15rem', margin: 0 }}>ملخص السلة</h2>
+              <span className="mobile-only"><CurrencySwitch /></span>
+            </div>
             <CouponBox />
             {quote?.coupon && !quote.coupon.valid && (
               <div className="notice notice--danger small">

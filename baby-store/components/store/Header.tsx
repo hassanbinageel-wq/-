@@ -219,12 +219,6 @@ export function Header({ name, logos, modeSwitch, menu, categories, announcement
               </ul>
             </div>
             <div className="drawer__foot">
-              {config.currencies.length > 1 && (
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: '0.7rem' }}>
-                  <span className="small muted">عرض الأسعار بـ</span>
-                  <CurrencySwitch />
-                </div>
-              )}
               <a className="btn btn--wa btn--block" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
                 <WhatsAppIcon /> تواصل معنا عبر واتساب
               </a>

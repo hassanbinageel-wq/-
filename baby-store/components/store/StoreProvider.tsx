@@ -8,7 +8,7 @@ export type StoreConfig = {
   storeName: string
   /** عملة العرض التي اختارها الزائر (بسعر الصرف) */
   currency: CurrencyConfig
-  currencies: { id: string; label: string; symbol: string }[]
+  currencies: { id: string; code: string; label: string; symbol: string }[]
   account: { name: string } | null
   labels: Record<string, string>
   whatsapp: string

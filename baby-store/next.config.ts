@@ -26,6 +26,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['sharp', 'pg', '@electric-sql/pglite', 'nodemailer', 'mailchecker'],
+  // صفحة حُذفت: من حفظ رابطها يصل إلى المنتجات
+  async redirects() {
+    return [{ source: '/build', destination: '/products', permanent: false }]
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },
