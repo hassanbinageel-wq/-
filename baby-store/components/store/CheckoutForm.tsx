@@ -163,6 +163,7 @@ export function CheckoutForm(props: CheckoutProps) {
     })
   }
 
+  const clearError = (k: string) => setErrors(({ [k]: _gone, ...rest }) => rest)
   const setPhone = (k: 'phone' | 'rPhone', v: { code: string; phone: string }) => {
     set(k, v.phone)
     set(`${k}Code`, v.code)
@@ -211,7 +212,7 @@ export function CheckoutForm(props: CheckoutProps) {
     if (!ph.ok) e.phone = ph.error
     if (f.fulfillment === 'delivery' && !recipientOn) {
       if (!f.country) e.country = 'يرجى اختيار الدولة'
-      if (!resolvedCity(f.city, f.cityOther)) e.city = 'يرجى اختيار المدينة'
+      if (!resolvedCity(f.city, f.cityOther)) e.city = f.city === OTHER ? 'يرجى كتابة اسم المدينة' : 'يرجى اختيار المدينة'
     }
     if (giftOn) {
       if (props.gifts.giftMessageEnabled && f.giftMessage.length > props.gifts.giftMessageMax) e.giftMessage = `الحد الأقصى ${props.gifts.giftMessageMax} حرفاً`
@@ -221,7 +222,7 @@ export function CheckoutForm(props: CheckoutProps) {
         if (!rp.ok) e.rPhone = rp.error
         if (f.fulfillment === 'delivery') {
           if (!(f.rCountry || f.country)) e.rCountry = 'اختر الدولة'
-          if (!resolvedCity(f.rCity, f.rCityOther)) e.rCity = 'اختر مدينة المستلم'
+          if (!resolvedCity(f.rCity, f.rCityOther)) e.rCity = f.rCity === OTHER ? 'يرجى كتابة اسم المدينة' : 'يرجى اختيار المدينة'
         }
       }
     }
@@ -343,7 +344,10 @@ export function CheckoutForm(props: CheckoutProps) {
       return (
         <Field id={errKey} label="المدينة" error={errors[errKey]}>
           <select id={errKey} className="select" value={val} onChange={(e) => set(cityKey, e.target.value)} aria-invalid={!!errors[errKey]}>
-            <option value="">اختر المدينة</option>
+            {/* نص الحقل قبل الاختيار فقط، ولا يظهر ضمن قائمة المدن */}
+            <option value="" disabled hidden>
+              اختر المدينة
+            </option>
             {info.cities.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -351,7 +355,7 @@ export function CheckoutForm(props: CheckoutProps) {
             ))}
             {info.allowOther && <option value={OTHER}>مدينة أخرى</option>}
           </select>
-          {val === OTHER && <input className="input" style={{ marginTop: 6 }} placeholder="اكتب اسم المدينة" value={f[otherKey]} onChange={(e) => set(otherKey, e.target.value)} />}
+          {val === OTHER && <input className="input" style={{ marginTop: 6 }} placeholder="اكتب اسم المدينة" aria-label="اسم المدينة" maxLength={60} autoFocus={!f[otherKey]} aria-invalid={!!errors[errKey]} value={f[otherKey]} onChange={(e) => { set(otherKey, e.target.value); clearError(errKey) }} />}
         </Field>
       )
     }
