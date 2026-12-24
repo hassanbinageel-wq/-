@@ -59,6 +59,11 @@ def main():
                 d = q.get("dur", .75); last = 0
                 for j in range(1, 200): u = 1 - (1 - j / 200) ** 4; c = int(u * 22); (c > last) and add(tick(1700 + 25 * c), q["at"] + d * j / 200, -13); last = c
                 add(thump(60), q["at"] + d * .8, -3)
+    KIT = {"thump": lambda: thump(64, .4), "boom": boom, "tick": tick, "slash": slash,
+           "key": lambda: thump(150, .09, .9), "drop": lambda: thump(105, .2, .35), "whoosh": lambda: whoosh(.6, .5, 0, 300, 2400)}
+    for h in so.get("hits", []): add(KIT[h["k"]](), h["t"], h.get("g", -4))          # objects of this film: {"t":3.2,"k":"key","g":-4}
+    for c in so.get("clicks", []):                                                   # a run of ticks that slows down: {"from":1,"to":2,"n":30}
+        for j in range(c["n"]): add(tick(1900 + 12 * j), c["from"] + (c["to"] - c["from"]) * (1 - (1 - j / c["n"]) ** (1 / 2.4)), c.get("g", -13))
     e = np.sqrt(low(np.abs(voice).mean(1) ** 2, 6, 1).clip(0)); duck = 1 - .5 * np.clip(e / (np.percentile(e, 90) + 1e-9), 0, 1)
     mix = voice + fx * db(a.sfx_db) * (.55 + .45 * duck)[:, None]
     if not a.no_music:

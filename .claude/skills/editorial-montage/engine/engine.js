@@ -30,7 +30,7 @@ async function build(p) {
     o.enter = i ? s.enter || 'pushR' : 'cut'; o.exit = n ? n.enter || 'pushR' : null; o.root.style.zIndex = o.exit === 'portal' ? 40 : 10 + i;
     if (s.visual?.type !== 'door') o.bg = el(o.root, 'bg');
     // a body cut by the bottom edge must stay glued to it while the scene scales
-    if (!s.focus && [].concat(s.visual || []).some(v => v.type === 'poster' || (v.type === 'speaker' && s.theme && s.theme !== 'dark'))) s.focus = [.5, 1];
+    if (!s.focus && [].concat(s.visual || []).some(v => v.type === 'poster' || v.type === 'dial' || (v.type === 'speaker' && s.theme && s.theme !== 'dark'))) s.focus = [.5, 1];
     if (s.ghost) { o.ghost = el(o.root, 'ghost', { top: (s.ghostY ?? .2) * H + 'px', fontSize: '560px' }); o.ghost.textContent = s.ghost }
     if (o.theme === 'paper' && s.header !== false) { if (s.newPage !== false) page++; const h = el(o.root, 'head'); for (const [t, x] of [['b', p.meta.speaker], ['span', p.meta.topic], ['u', page || 1]]) { const q = document.createElement(t); q.textContent = x || ''; h.append(q) } }
     o.vis = []; for (const v of [].concat(s.visual || [])) o.vis.push(await VIS[v.type](o, v, i));

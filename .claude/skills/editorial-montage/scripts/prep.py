@@ -86,13 +86,14 @@ def words(wav, out, lang):
     raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", wav, "-af", "highpass=f=90", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"])
     x = np.frombuffer(raw, np.float32); R = 16000; n = len(x) // 320
     e = np.convolve(np.abs(x[:n * 320]).reshape(n, 320).mean(1), np.ones(9) / 9, "same"); cuts = [0]
-    while len(x) - cuts[-1] > 16 * R:                # 20 ms hops: look for the quietest point 9-15 s on
-        a, b = cuts[-1] // 320 + 450, cuts[-1] // 320 + 750; cuts.append((a + int(np.argmin(e[a:b]))) * 320)
+    while len(x) - cuts[-1] > 22 * R:                # 20 ms hops: look for the quietest point 14-20 s on
+        a, b = cuts[-1] // 320 + 700, cuts[-1] // 320 + 1000; cuts.append((a + int(np.argmin(e[a:b]))) * 320)
     cuts.append(len(x)); W = []
+    PAD = 4800                                       # 0.3 s of silence each side: without it the models drop the first words
     for a, b in zip(cuts, cuts[1:]):
         r = []
-        for rec in (A, B): s = rec.create_stream(); s.set_option("max_tokens_per_second", "14"); s.accept_waveform(R, x[a:b]); rec.decode_stream(s); r.append(s.result)
-        ct = [(q, t) for k, t in zip(r[1].tokens, r[1].timestamps) for q in norm(k)]
+        for rec in (A, B): s = rec.create_stream(); s.set_option("max_tokens_per_second", "14"); s.accept_waveform(R, np.pad(x[a:b], PAD)); rec.decode_stream(s); r.append(s.result)
+        ct = [(q, max(0, t - PAD / R)) for k, t in zip(r[1].tokens, r[1].timestamps) for q in norm(k)]
         got = align(r[0].text, [q for q, _ in ct], [t for _, t in ct], (b - a) / R)
         W += [{"t": t, "s": round(s + a / R, 2), "e": round(z + a / R, 2), **({"guess": 1} if g else {})} for t, s, z, g in got]
         print("TEXT", r[0].text, "\nCTC ", r[1].text)
