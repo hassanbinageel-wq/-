@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Editorial montage</title>
+<style>
+@font-face{font-family:P;font-weight:300;src:url(fonts/ibm-plex-sans-arabic-arabic-300-normal.woff2);unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:P;font-weight:400;src:url(fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2);unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:P;font-weight:700;src:url(fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2);unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:P;font-weight:300;src:url(fonts/ibm-plex-sans-arabic-latin-300-normal.woff2);unicode-range:U+0-0FF,U+2000-200B,U+2010-206F}
+@font-face{font-family:P;font-weight:400;src:url(fonts/ibm-plex-sans-arabic-latin-400-normal.woff2);unicode-range:U+0-0FF,U+2000-200B,U+2010-206F}
+@font-face{font-family:P;font-weight:700;src:url(fonts/ibm-plex-sans-arabic-latin-700-normal.woff2);unicode-range:U+0-0FF,U+2000-200B,U+2010-206F}
+:root{--paper:#ece5d6;--ink:#2d2926;--red:#d1152e;--night:#0d0b0b;--milk:#f6f1e8}
+*{box-sizing:border-box;margin:0}body{background:#000;overflow:hidden}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#000;font-family:P;-webkit-font-smoothing:antialiased}
+.sc,.sc>*{position:absolute}.sc{inset:0;overflow:hidden;transform-origin:50% 50%;will-change:transform}
+.bg{inset:-2px}.paper .bg{background:radial-gradient(ellipse at 50% 42%,#f2ecdf 0,var(--paper) 55%,#dcd4c3 100%)}
+.dark .bg{background:radial-gradient(ellipse 85% 48% at 104% 0,#4a0d18 0,#260a0e 34%,transparent 74%),radial-gradient(ellipse at 50% 55%,#161313,var(--night) 70%)}
+.red .bg{background:radial-gradient(ellipse at 50% 35%,#e21a35,var(--red) 55%,#a90f22)}
+.ln{direction:rtl;white-space:nowrap;display:flex;align-items:baseline;line-height:1.25}
+.w{display:inline-flex;align-items:baseline;will-change:transform,filter,opacity}
+.k{display:inline-block;width:0;white-space:nowrap}.k i{display:inline-block;font-style:normal;transform-origin:100% 50%}
+.paper .ln{color:var(--ink)}.dark .ln,.red .ln{color:var(--milk)}
+.dark .hero .w,.red .hero .w{text-shadow:0 0 26px rgba(255,245,230,.5),0 0 70px rgba(255,240,220,.22)}
+.dark .ln{text-shadow:0 0 16px rgba(255,245,230,.25)}
+.head{top:176px;left:64px;right:64px;height:52px;border-bottom:2.5px solid var(--ink);color:var(--ink);font-size:27px;font-weight:700}
+.head b,.head span,.head u{position:absolute;bottom:6px;text-decoration:none;line-height:1.3;white-space:nowrap}.head b{right:0}.head span{left:0;right:0;text-align:center;font-weight:400}.head u{left:0}
+.ghost{white-space:nowrap;font-weight:700;filter:blur(9px);line-height:1.1;left:50%}
+.paper .ghost{color:#2d2926;opacity:.075}.dark .ghost{color:#ff9d92;opacity:.085}.red .ghost{color:#fff;opacity:.13}
+.src{bottom:56px;left:0;right:0;text-align:center;font-size:23px;opacity:.62;z-index:9}.paper .src{color:var(--ink)}.dark .src,.red .src{color:var(--milk)}
+canvas{position:absolute}.st{height:9px;background:var(--red);border-radius:5px;transform-origin:100% 50%;box-shadow:0 0 18px rgba(230,20,50,.6)}
+#grain{position:absolute;inset:-128px;opacity:.11;mix-blend-mode:overlay;z-index:50}#dith{position:absolute;inset:-128px;opacity:.03;z-index:51}#vig{position:absolute;inset:0;z-index:49;background:radial-gradient(ellipse at 50% 48%,transparent 62%,rgba(0,0,0,.2) 100%)}
+</style></head><body><div id="stage"><div id="grain"></div><div id="dith"></div><div id="vig"></div></div>
+<svg width="0" height="0"><filter id="mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur id="mbg" stdDeviation="0 0"/></filter></svg>
+<script src="visuals.js"></script><script src="engine.js"></script></body></html>
