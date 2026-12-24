@@ -11,6 +11,17 @@ Only the edit itself is wanted: never add the reference's monitor, chat window, 
 
 Paths below are relative to this folder. `P` is a project folder outside the repo (scratchpad).
 
+## What is fixed and what is new in every film
+**Fixed, the style:** palette, type, words on their syllables, kashida, camera feel, rhythm, one red accent, cut-out speaker, sound logic.
+**New every time, the content:** objects, sets, metaphors, scene order, and which transition goes where. They come from what *this* speaker says.
+The door, coffee pot, rug, tree ring, coins, chain, seal and dunes belong to the reference's story (an old man from Zulfi, a word of honour).
+Never reuse one because it is already built; use it only if this script calls for it. A film about money, health or code should share
+none of them. `example/plan.json` shows the format and the pacing: do not copy its scenes.
+
+Before writing the plan, list for each idea: the spoken line → what the idea does → the object or action that shows it → how the camera
+gets there. Build the missing objects (step 5). The transition grows from the content too: a door only if someone enters a place;
+otherwise go through whatever the scene offers (a screen, an eye, a letter, a page turning), or use a plain whip, zoom or dip.
+
 ## Steps
 1. **Setup** (once per container): `pip install sherpa-onnx opencv-python-headless scipy onnxruntime pillow`. All models (about 1 GB,
    first run only) come from github.com releases, so no API key and no extra network permission is needed.
@@ -20,7 +31,7 @@ Paths below are relative to this folder. `P` is a project folder outside the rep
    Matting takes about 0.3–0.5 s a frame on 4 cores: run it in the background.
    Look at 4 cut-outs over red before going on. Correct obvious mishearings in `words.json` from context, list them for the user (you cannot hear), and **never change what was said**.
 4. **Plan**: write `P/plan.json` (format: `references/plan.md`; a full worked film: `example/plan.json`).
-5. **Props**: `python3 scripts/props3d.py P/img NAME` for the built-in ones. For anything else add an SDF scene to that script
+5. **Props**: `python3 scripts/props3d.py P/img NAME` for a built-in one the script really calls for. Normally most objects are new: add an SDF scene to that script
    (20 lines), or use a photo the user has rights to, made monochrome with one red object. Generated images need the user's credits: ask first.
 6. **Check**: `node scripts/render.js P --qa` must print `layout ok`; then `--sheet sheet.png` and look at every scene.
 7. **Sound**: `python3 scripts/sound.py P --out P/mix.wav`. Source already has music → add `--no-music --raw-voice --sfx-db -19`.
@@ -37,9 +48,10 @@ Paths below are relative to this folder. `P` is a project folder outside the rep
 - **One red thing** per frame. Red = the point: the key word, the object that matters, the disc behind the head.
 - **Alternate** paper → black → paper; full red at most once a film. No more than two scenes running in the same theme and layout.
 - **Speaker in 40–50% of the time**, at a different size and place each time. Objects carry the rest.
-- **Metaphor, not illustration**: relationship = a chain with one red link; 114 years = a tree ring counting up; generations = a network
+- **Metaphor, not illustration**. In the reference: relationship = a chain with one red link; 114 years = a tree ring counting up; generations = a network
   from one red node; a word of honour = a wax seal. Ask "what does this idea *do*?" and animate that.
-- **Join scenes by something**: a door you go through, a red disc that fills the frame and becomes the next background, the light that stays.
+- **Join scenes by something from this film's content** at two or three key moments: a shape that fills the frame and becomes the next
+  background, an opening you pass through, a light that stays. Plain whips carry the rest.
 - **Return**: the closing scene repeats the opening layout with the final line. Hold it 1.2–1.6 s.
 - **Religious words and figures**: dignified, still, centred; no strikes, jokes or objects over them.
 

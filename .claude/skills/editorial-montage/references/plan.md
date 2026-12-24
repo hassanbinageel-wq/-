@@ -32,5 +32,6 @@ Times are seconds from the start of `voice.wav`. `y`, `x`, `w`, `r`, `head` are 
 | `swarm` | coins stamped with a word gather | `text` `r` |
 | `door` | mud wall and red door; next scene must `enter: portal` | `open` |
 
+These are a starting kit from one film, not a menu to pick from: expect to write two to five new visuals for each new film.
 New visual: add a function to `VIS` in `engine/visuals.js`; it returns `t => draw`. It must depend only on `t` (frames render out of order).
 Built-in pictures (`props3d.py`): `chain` `dallah` `cup` `pot` `table` `phone`.
