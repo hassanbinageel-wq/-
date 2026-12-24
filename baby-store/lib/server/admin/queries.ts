@@ -36,6 +36,13 @@ export type OrderFilters = {
   phone?: string // طلبات عميل واحد
 }
 
+/** بحث الجوال من أول رقم يُكتب. مفتاح اليمن لا يُحسب وإلا طابق 9 و6 و7 كل الأرقام، إلا إن كُتب هو نفسه */
+function phoneMatch(raw: string) {
+  const digits = /^[\d\s+()-]+$/.test(raw) ? raw.replace(/\D/g, '').replace(/^0+/, '') : ''
+  if (!digits) return null
+  return { sql: (col: string) => (digits.startsWith('967') ? `${col} LIKE ?` : `REGEXP_REPLACE(${col},'^967','') LIKE ?`), arg: `%${digits}%` }
+}
+
 export async function orderWhere(f: OrderFilters): Promise<{ sql: string; args: unknown[] }> {
   const w: string[] = []
   const args: unknown[] = []
@@ -62,13 +69,13 @@ export async function orderWhere(f: OrderFilters): Promise<{ sql: string; args: 
   if (f.flag === 'released') w.push("o.stock_state='released' AND o.status='pending'")
   if (f.q && f.q.trim()) {
     const raw = toLatinDigits(f.q.trim())
-    const digits = raw.replace(/\D/g, '')
-    const like = `%${raw.toUpperCase()}%`
+    const like = `%${raw.replace(/^#/, '').toUpperCase()}%`
     const parts = ['UPPER(o.number) ILIKE ?', 'o.customer_name ILIKE ?', 'EXISTS (SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.reference ILIKE ?)']
     args.push(like, `%${raw}%`, `%${raw}%`)
-    if (digits.length >= 4) {
-      parts.push('o.customer_phone ILIKE ?', 'o.recipient_phone ILIKE ?')
-      args.push(`%${digits.replace(/^0+/, '')}%`, `%${digits.replace(/^0+/, '')}%`)
+    const phone = phoneMatch(raw)
+    if (phone) {
+      parts.push(phone.sql('o.customer_phone'), phone.sql('o.recipient_phone'))
+      args.push(phone.arg, phone.arg)
     }
     w.push(`(${parts.join(' OR ')})`)
   }
@@ -154,11 +161,10 @@ export async function listCustomers(q: string, page = 1, f: { vip?: number | nul
   const args: unknown[] = []
   if (q.trim()) {
     const raw = toLatinDigits(q.trim())
-    const digits = raw.replace(/\D/g, '').replace(/^0+/, '')
-    // رقم الطلب يُطابق كاملاً كي لا يختلط بأرقام الجوال
-    w.push(`(c.name ILIKE ? OR EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=c.id AND UPPER(o.number)=?)${digits.length >= 4 ? ' OR c.phone ILIKE ?' : ''})`)
-    args.push(`%${raw}%`, raw.replace(/^#/, '').toUpperCase())
-    if (digits.length >= 4) args.push(`%${digits}%`)
+    const phone = phoneMatch(raw)
+    w.push(`(c.name ILIKE ? OR EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=c.id AND UPPER(o.number) LIKE ?)${phone ? ` OR ${phone.sql('c.phone')}` : ''})`)
+    args.push(`%${raw}%`, `${raw.replace(/^#/, '').toUpperCase()}%`)
+    if (phone) args.push(phone.arg)
   }
   if (f.vip) {
     w.push(`${spentSql('c.id')} >= ?`)

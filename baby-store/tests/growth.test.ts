@@ -205,6 +205,19 @@ test('رصيد العميل: يُكسب بعد الاكتمال والدفع، �
   assert.equal((await m.loyalty.customerPerks(guest.customer_phone)).points, null)
   const { listCustomers: findCustomers } = await import('../lib/server/admin/queries')
   assert.deepEqual((await findCustomers(guest.number)).rows.map((r) => r.phone), [guest.customer_phone])
+  // مع الكتابة: كل رقم يضيّق النتيجة، ومفتاح الدولة لا يُطابق الجميع
+  const { listOrders: findOrders } = await import('../lib/server/admin/queries')
+  const typed = '771000031'
+  let last = Infinity
+  for (let i = 1; i <= typed.length; i++) {
+    const { rows } = await findOrders({ q: typed.slice(0, i) })
+    assert.ok(rows.some((r) => r.id === guest.id) && rows.length <= last)
+    assert.ok((await findCustomers(typed.slice(0, i))).rows.some((r) => r.phone === guest.customer_phone))
+    last = rows.length
+  }
+  assert.equal(last, 1)
+  assert.equal((await findOrders({ q: '96' })).rows.length, 0)
+  assert.ok((await findOrders({ q: guest.number.slice(0, 3) })).rows.some((r) => r.id === guest.id))
   await m.orders.cancelOrder(o2.id, actor, '')
   await m.loyalty.syncOrderPoints(o2.id)
   assert.equal(await bal(), 2000)

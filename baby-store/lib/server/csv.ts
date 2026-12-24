@@ -43,7 +43,7 @@ export function parseCsv(text: string): string[][] {
 export const PRODUCT_COLUMNS = [
   'type', 'sku', 'parent_sku', 'name', 'category', 'status', 'price', 'sale_price', 'stock', 'track_stock',
   'option1_name', 'option1_value', 'option2_name', 'option2_value', 'option3_name', 'option3_value',
-  'short_description', 'description', 'material', 'care_instructions', 'pieces_count', 'prep_days_min', 'prep_days_max',
+  'short_description', 'description', 'material', 'care_instructions', 'pieces_count', 'prep_days_min', 'prep_days_max', 'cost',
 ] as const
 
 export const COLUMN_HELP: Record<string, string> = {
@@ -51,7 +51,8 @@ export const COLUMN_HELP: Record<string, string> = {
   sku: 'رقم المنتج أو الخيار (فريد). اتركه فارغاً لمنتج جديد ليُنشأ تلقائياً',
   parent_sku: 'لأسطر variant فقط: رقم المنتج الأصلي',
   status: 'draft أو published أو archived',
-  price: 'السعر بالأرقام (مثل 3500)',
+  price: 'سعر البيع بالأرقام (مثل 3500)',
+  cost: 'سعر الشراء لحساب أرباحك (لا يظهر للعميل)',
   track_stock: '1 لتتبع المخزون أو 0 لعدم التتبع',
 }
 
@@ -68,14 +69,14 @@ export async function productsCsv(): Promise<string> {
       p.type === 'simple' ? p.stock : '', p.track_stock ? 1 : 0,
       opts[0]?.name || '', '', opts[1]?.name || '', '', opts[2]?.name || '', '',
       p.short_description || '', p.description || '', p.material || '', p.care_instructions || '',
-      p.pieces_count ?? '', p.prep_days_min ?? '', p.prep_days_max ?? '',
+      p.pieces_count ?? '', p.prep_days_min ?? '', p.prep_days_max ?? '', money(p.cost),
     ])
     if (p.type === 'variable') {
       for (const v of await getVariants(p.id as number)) {
         out.push([
           'variant', v.sku, p.sku, '', '', v.active ? 'published' : 'draft', money(v.price), money(v.sale_price), v.stock, '',
           opts[0]?.name || '', v.option1 || '', opts[1]?.name || '', v.option2 || '', opts[2]?.name || '', v.option3 || '',
-          '', '', '', '', '', '', '',
+          '', '', '', '', '', '', '', money(v.cost),
         ])
       }
     }
@@ -86,10 +87,10 @@ export async function productsCsv(): Promise<string> {
 export function templateCsv(): string {
   return toCsv([
     [...PRODUCT_COLUMNS],
-    ['simple', '', '', 'كريم مرطب (مثال)', 'العناية بالبشرة', 'draft', 4500, '', 10, 1, '', '', '', '', '', '', 'وصف مختصر', 'وصف تفصيلي', '', '', '', '', ''],
-    ['variable', 'EX-100', '', 'عطر بأحجام (مثال)', 'العطور النسائية', 'draft', 12000, '', '', 1, 'الحجم', '', '', '', '', '', '', '', 'النوتات: ورد، ياسمين، مسك', '', '', '', ''],
-    ['variant', 'EX-100-01', 'EX-100', '', '', 'published', '', '', 5, '', 'الحجم', '50 مل', '', '', '', '', '', '', '', '', '', '', ''],
-    ['variant', 'EX-100-02', 'EX-100', '', '', 'published', 18000, '', 3, '', 'الحجم', '100 مل', '', '', '', '', '', '', '', '', '', '', ''],
+    ['simple', '', '', 'كريم مرطب (مثال)', 'العناية بالبشرة', 'draft', 4500, '', 10, 1, '', '', '', '', '', '', 'وصف مختصر', 'وصف تفصيلي', '', '', '', '', '', 3000],
+    ['variable', 'EX-100', '', 'عطر بأحجام (مثال)', 'العطور النسائية', 'draft', 12000, '', '', 1, 'الحجم', '', '', '', '', '', '', '', 'النوتات: ورد، ياسمين، مسك', '', '', '', '', 8000],
+    ['variant', 'EX-100-01', 'EX-100', '', '', 'published', '', '', 5, '', 'الحجم', '50 مل', '', '', '', '', '', '', '', '', '', '', '', ''],
+    ['variant', 'EX-100-02', 'EX-100', '', '', 'published', 18000, '', 3, '', 'الحجم', '100 مل', '', '', '', '', '', '', '', '', '', '', '', 12000],
   ])
 }
 
@@ -136,6 +137,8 @@ async function plan(text: string): Promise<Plan> {
     if (r.price && (price === null || price < 0)) errors.push('السعر غير صحيح')
     const sale = r.sale_price ? toCents(r.sale_price) : null
     if (r.sale_price && (sale === null || sale < 0)) errors.push('سعر التخفيض غير صحيح')
+    const cost = r.cost ? toCents(r.cost) : null
+    if (r.cost && (cost === null || cost < 0)) errors.push('سعر الشراء غير صحيح')
     if (r.stock && !/^\d+$/.test(r.stock)) errors.push('المخزون يجب أن يكون رقماً صحيحاً')
     if (r.status && !['draft', 'published', 'archived'].includes(r.status)) errors.push('الحالة غير صحيحة')
     let action: PreviewRow['action'] = 'create'
@@ -227,6 +230,7 @@ export async function commitImport(text: string, actor: Actor): Promise<{ create
         if (h.status) input.status = h.status as ProductInput['status']
         if (h.price) input.price = toCents(h.price)!
         if (h.sale_price !== undefined) input.salePrice = h.sale_price ? toCents(h.sale_price) : null
+        if (h.cost) input.cost = toCents(h.cost)
         if (h.track_stock) input.trackStock = h.track_stock !== '0'
         if (h.stock && input.type === 'simple') input.stock = Number(h.stock)
         if (h.category) input.categoryId = cats.find((c) => c.name === h.category || c.slug === h.category)?.id ?? input.categoryId
@@ -257,6 +261,7 @@ export async function commitImport(text: string, actor: Actor): Promise<{ create
             options: vals,
             price: v.price ? toCents(v.price) : idx >= 0 ? variants[idx].price ?? null : null,
             salePrice: v.sale_price ? toCents(v.sale_price) : idx >= 0 ? variants[idx].salePrice ?? null : null,
+            cost: v.cost ? toCents(v.cost) : idx >= 0 ? variants[idx].cost ?? null : null,
             stock: v.stock ? Number(v.stock) : idx >= 0 ? variants[idx].stock : 0,
             active: v.status ? v.status === 'published' : idx >= 0 ? variants[idx].active : true,
           }

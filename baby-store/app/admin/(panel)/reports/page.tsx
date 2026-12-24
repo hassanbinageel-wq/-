@@ -2,6 +2,8 @@ import { Suspense } from 'react'
 import { requirePage } from '@/lib/server/auth'
 import { getSetting } from '@/lib/server/settings'
 import { dailySeries, moneyStats, resolveRange, statusBreakdown, topProducts } from '@/lib/server/admin/stats'
+import { profitStats } from '@/lib/server/admin/profit'
+import { ProfitSection } from '@/components/admin/ProfitSection'
 import { formatMoney } from '@/lib/shared/money'
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from '@/lib/shared/constants'
 import { PageHead } from '@/components/admin/ui'
@@ -16,6 +18,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const store = await getSetting('store')
   const m = (c: number) => formatMoney(c, store.currency)
   const s = await moneyStats(r)
+  const profit = await profitStats(r)
   const series = await dailySeries(r)
   const top = await topProducts(r, 15)
   const br = await statusBreakdown(r)
@@ -31,6 +34,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           rows={[['اليوم', 'عدد الطلبات', 'قيمة الطلبات', 'المحصل'], ...series.map((d) => [d.date, d.orders, d.value / 100, d.collected / 100])]}
         />
       </PageHead>
+      <ProfitSection stats={profit} label={r.label} money={m} editable />
       <div className="a-stats" style={{ marginBottom: '1rem' }}>
         <div className="a-stat">
           <span>عدد الطلبات (غير الملغاة)</span>

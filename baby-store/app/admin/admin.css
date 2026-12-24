@@ -60,6 +60,7 @@ a.a-stat:hover { border-color: var(--a-primary); }
 .a-stat b { font-size: 1.45rem; }
 .a-stat--warn b { color: var(--a-warn); }
 .a-stat--ok b { color: var(--a-ok); }
+.a-stat--bad b { color: var(--a-danger); }
 
 .a-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 40px; padding: 0.4rem 1rem; border-radius: 10px;

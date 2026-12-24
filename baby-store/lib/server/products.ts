@@ -19,6 +19,8 @@ export type ProductInput = {
   status: 'draft' | 'published' | 'archived'
   price: number
   salePrice?: number | null
+  /** سعر الشراء */
+  cost?: number | null
   saleStartsAt?: string | null
   saleEndsAt?: string | null
   trackStock: boolean
@@ -27,7 +29,7 @@ export type ProductInput = {
   lowStockThreshold?: number | null
   maxPerOrder?: number | null
   options?: ProductOption[]
-  variants?: { id?: number | null; sku?: string | null; options: (string | null)[]; price?: number | null; salePrice?: number | null; stock: number; active: boolean }[]
+  variants?: { id?: number | null; sku?: string | null; options: (string | null)[]; price?: number | null; salePrice?: number | null; cost?: number | null; stock: number; active: boolean }[]
   images?: { mediaId: number; alt?: string | null; optionValue?: string | null }[]
   material?: string | null
   careInstructions?: string | null
@@ -146,6 +148,8 @@ export async function saveProduct(input: ProductInput, actor: Actor): Promise<nu
       status: input.status,
       price: input.price,
       sale_price: input.salePrice ?? null,
+      // المجموعة تكلفتها من مكوناتها
+      cost: input.type === 'bundle' ? null : input.cost ?? null,
       sale_starts_at: input.salePrice != null ? input.saleStartsAt || null : null,
       sale_ends_at: input.salePrice != null ? input.saleEndsAt || null : null,
       track_stock: trackStock,
@@ -224,8 +228,8 @@ export async function saveProduct(input: ProductInput, actor: Actor): Promise<nu
         usedSkus.add(vsku)
         const stock = Math.max(0, Math.floor(v.stock || 0))
         if (prev) {
-          await d.prepare('UPDATE variants SET sku=?, option1=?, option2=?, option3=?, price=?, sale_price=?, active=?, sort=? WHERE id=?').run(
-            vsku, vals[0], vals[1], vals[2], vPrice, v.salePrice ?? null, v.active ? 1 : 0, i, prev.id,
+          await d.prepare('UPDATE variants SET sku=?, option1=?, option2=?, option3=?, price=?, sale_price=?, cost=?, active=?, sort=? WHERE id=?').run(
+            vsku, vals[0], vals[1], vals[2], vPrice, v.salePrice ?? null, v.cost ?? null, v.active ? 1 : 0, i, prev.id,
           )
           keep.add(prev.id)
           if (trackStock && stock !== prev.stock) {
@@ -234,8 +238,8 @@ export async function saveProduct(input: ProductInput, actor: Actor): Promise<nu
         } else {
           const vid = (
             await d
-              .prepare('INSERT INTO variants(product_id,sku,option1,option2,option3,price,sale_price,stock,active,sort) VALUES(?,?,?,?,?,?,?,0,?,?)')
-              .run(id, vsku, vals[0], vals[1], vals[2], vPrice, v.salePrice ?? null, v.active ? 1 : 0, i)
+              .prepare('INSERT INTO variants(product_id,sku,option1,option2,option3,price,sale_price,cost,stock,active,sort) VALUES(?,?,?,?,?,?,?,?,0,?,?)')
+              .run(id, vsku, vals[0], vals[1], vals[2], vPrice, v.salePrice ?? null, v.cost ?? null, v.active ? 1 : 0, i)
           ).lastInsertRowid
           keep.add(vid)
           if (trackStock && stock > 0) await adjustStock({ productId: id, variantId: vid, change: stock, reason: input.stockReason || 'initial', actor, note: input.stockNote || null, allowNegative: true })
@@ -324,6 +328,7 @@ export async function productToInput(id: number): Promise<ProductInput | null> {
     status: p.status,
     price: p.price,
     salePrice: p.sale_price,
+    cost: p.cost,
     saleStartsAt: p.sale_starts_at,
     saleEndsAt: p.sale_ends_at,
     trackStock: !!p.track_stock,
@@ -332,7 +337,7 @@ export async function productToInput(id: number): Promise<ProductInput | null> {
     lowStockThreshold: p.low_stock_threshold,
     maxPerOrder: p.max_per_order,
     options: parseJson<ProductOption[]>(p.options, []),
-    variants: variants.map((v) => ({ id: v.id, sku: v.sku, options: [v.option1, v.option2, v.option3], price: v.price, salePrice: v.sale_price, stock: v.stock, active: !!v.active })),
+    variants: variants.map((v) => ({ id: v.id, sku: v.sku, options: [v.option1, v.option2, v.option3], price: v.price, salePrice: v.sale_price, cost: v.cost, stock: v.stock, active: !!v.active })),
     images: images.map((i) => ({ mediaId: i.media_id, alt: i.alt, optionValue: i.option_value })),
     material: p.material,
     careInstructions: p.care_instructions,

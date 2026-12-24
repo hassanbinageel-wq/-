@@ -842,4 +842,10 @@ export const MIGRATIONS: string[] = [
     WHERE x->>'type' <> 'set_builder'))::text
   WHERE status IN ('published','draft') AND data LIKE '%set_builder%';
   `,
+  /* 16 */ `
+  -- سعر الشراء لحساب الأرباح (لا يظهر للعميل). NULL: لم يُكتب بعد. وسعر القطعة وقت البيع يُثبت مع الطلب
+  ALTER TABLE products ADD COLUMN cost BIGINT;
+  ALTER TABLE variants ADD COLUMN cost BIGINT;
+  ALTER TABLE order_items ADD COLUMN unit_cost BIGINT;
+  `,
 ]

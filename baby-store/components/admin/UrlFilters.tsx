@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CalendarDays, ListFilter, Search } from 'lucide-react'
 import { DateInput } from './ui'
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAYMENT_STATUSES, PAYMENT_STATUS_LABELS } from '@/lib/shared/constants'
@@ -11,30 +11,44 @@ export function useUrlParams() {
   const router = useRouter()
   const pathname = usePathname()
   const sp = useSearchParams()
-  const set = (patch: Record<string, string | null>, keepPage = false) => {
+  const set = (patch: Record<string, string | null>, { keepPage = false, replace = false } = {}) => {
     const p = new URLSearchParams(sp.toString())
     for (const [k, v] of Object.entries(patch)) (v ? p.set(k, v) : p.delete(k))
     if (!keepPage) p.delete('page')
-    router.push(`${pathname}${p.toString() ? `?${p}` : ''}`)
+    router[replace ? 'replace' : 'push'](`${pathname}${p.toString() ? `?${p}` : ''}`, { scroll: !replace })
   }
   return { sp, set }
 }
 
-/** reset: معامل يُمسح مع كل تغيير */
+/** النتائج تتصفّى مع الكتابة. reset: معامل يُمسح مع كل تغيير */
 export function SearchInput({ placeholder, param = 'q', reset }: { placeholder: string; param?: string; reset?: string }) {
   const { sp, set } = useUrlParams()
   const [v, setV] = useState(sp.get(param) || '')
-  useEffect(() => setV(sp.get(param) || ''), [sp, param])
+  const input = useRef<HTMLInputElement>(null)
+  const search = () => {
+    const q = v.trim()
+    if (q !== (sp.get(param) || '')) set({ ...(reset ? { [reset]: null } : {}), [param]: q || null }, { replace: true })
+  }
+  const latest = useRef(search)
+  latest.current = search
+  useEffect(() => {
+    const t = setTimeout(() => latest.current(), 250)
+    return () => clearTimeout(t)
+  }, [v])
+  // من خارج الحقل فقط (مسح التصفية): وصول نتيجة أقدم لا يمحو ما يُكتب الآن
+  useEffect(() => {
+    if (document.activeElement !== input.current) setV(sp.get(param) || '')
+  }, [sp, param])
   return (
     <form
       className="a-row a-grow"
       style={{ minWidth: 220, flexWrap: 'nowrap' }}
       onSubmit={(e) => {
         e.preventDefault()
-        set({ ...(reset ? { [reset]: null } : {}), [param]: v.trim() || null })
+        search()
       }}
     >
-      <input className="a-input" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+      <input ref={input} type="text" enterKeyHint="search" autoComplete="off" className="a-input" value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
       <button className="a-btn a-btn--ghost a-btn--icon" aria-label="بحث">
         <Search size={17} />
       </button>
@@ -168,13 +182,13 @@ export function PagerLinks({ page, pages }: { page: number; pages: number }) {
   if (pages <= 1) return null
   return (
     <div className="a-pager">
-      <button type="button" className="a-btn a-btn--ghost a-btn--sm" disabled={page <= 1} onClick={() => set({ page: String(page - 1), c: null }, true)}>
+      <button type="button" className="a-btn a-btn--ghost a-btn--sm" disabled={page <= 1} onClick={() => set({ page: String(page - 1), c: null }, { keepPage: true })}>
         السابق
       </button>
       <span className="small muted num">
         {page} / {pages}
       </span>
-      <button type="button" className="a-btn a-btn--ghost a-btn--sm" disabled={page >= pages} onClick={() => set({ page: String(page + 1), c: null }, true)}>
+      <button type="button" className="a-btn a-btn--ghost a-btn--sm" disabled={page >= pages} onClick={() => set({ page: String(page + 1), c: null }, { keepPage: true })}>
         التالي
       </button>
     </div>

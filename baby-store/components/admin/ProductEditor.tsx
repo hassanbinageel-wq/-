@@ -32,6 +32,7 @@ const blank = (type: ProductInput['type']): ProductInput => ({
   status: 'draft',
   price: 0,
   salePrice: null,
+  cost: null,
   saleStartsAt: null,
   saleEndsAt: null,
   trackStock: type !== 'bundle',
@@ -65,13 +66,25 @@ function combos(options: ProductOption[]): (string | null)[][] {
   return out.map((c) => [c[0] ?? null, c[1] ?? null, c[2] ?? null])
 }
 
-function Card({ title, children, hint }: { title: string; children: React.ReactNode; hint?: string }) {
+function Card({ title, children, hint, id }: { title: string; children: React.ReactNode; hint?: string; id?: string }) {
   return (
-    <section className="a-card">
+    <section className="a-card" id={id}>
       <h2>{title}</h2>
       {hint && <p className="small muted" style={{ marginTop: -6 }}>{hint}</p>}
       {children}
     </section>
+  )
+}
+
+function Margin({ cost, price, money }: { cost: number; price: number; money: (v: number) => string }) {
+  const profit = price - cost
+  return (
+    <div className={`a-notice small ${profit < 0 ? 'a-notice--danger' : 'a-notice--ok'}`} style={{ marginTop: 8 }}>
+      <div>
+        {profit < 0 ? 'خسارتك' : 'ربحك'} في القطعة: <b className="num">{money(Math.abs(profit))}</b>
+      {profit > 0 && price > 0 && <span className="num"> ({Math.round((profit / price) * 100)}% من سعر البيع)</span>}
+      </div>
+    </div>
   )
 }
 
@@ -110,7 +123,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
     if (!all.length) return toast('أضف قيماً لكل خيار أولاً', 'error')
     const key = (o: (string | null)[]) => o.slice(0, options.length).join('|')
     const existing = new Map(variants.map((v) => [key(v.options), v]))
-    const next: Variant[] = all.map((c) => existing.get(key(c)) || { id: null, sku: '', options: c, price: null, salePrice: null, stock: 0, active: true })
+    const next: Variant[] = all.map((c) => existing.get(key(c)) || { id: null, sku: '', options: c, price: null, salePrice: null, cost: null, stock: 0, active: true })
     set('variants', next)
     toast(`تم إنشاء ${next.length} تركيبة. حدد المخزون لكل منها`)
   }
@@ -246,9 +259,14 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
             <ImagesManager images={images} onChange={(v) => { setImages(v); setDirty(true) }} optionValues={imgOptionValues} />
           </Card>
 
-          <Card title="السعر والعروض">
+          <Card title="السعر والعروض" id="price">
             <div className="a-form a-form--2">
-              <Field label={p.type === 'variable' ? 'السعر الأساسي (للخيارات بدون سعر خاص)' : 'السعر'}>
+              {p.type !== 'bundle' && (
+                <Field label="سعر الشراء" hint="بكم اشتريته أنت. ما يظهر للعميل">
+                  <MoneyInput value={p.cost ?? null} allowEmpty onChange={(v) => set('cost', v)} />
+                </Field>
+              )}
+              <Field label={p.type === 'variable' ? 'سعر البيع (للخيارات بدون سعر خاص)' : 'سعر البيع'} hint="السعر اللي يدفعه العميل">
                 <MoneyInput value={p.price} onChange={(v) => set('price', v || 0)} />
               </Field>
               <Field label="سعر التخفيض (اختياري)">
@@ -265,6 +283,11 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                 </>
               )}
             </div>
+            {p.type === 'bundle' ? (
+              <p className="small muted" style={{ margin: '8px 0 0' }}>ربح المجموعة ينحسب من أسعار شراء منتجاتها.</p>
+            ) : (
+              p.cost != null && p.price > 0 && <Margin cost={p.cost} price={p.salePrice != null && p.salePrice < p.price ? p.salePrice : p.price} money={money} />
+            )}
             {p.salePrice != null && p.salePrice >= p.price && <div className="a-notice a-notice--danger small" style={{ marginTop: 8 }}>سعر التخفيض يجب أن يكون أقل من السعر.</div>}
           </Card>
 
@@ -333,7 +356,8 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                         <tr>
                           <th>التركيبة</th>
                           <th>رقم الخيار</th>
-                          <th>سعر خاص</th>
+                          <th>سعر الشراء</th>
+                          <th>سعر البيع</th>
                           <th>سعر تخفيض</th>
                           {p.trackStock && <th>المخزون</th>}
                           <th>مفعل</th>
@@ -348,6 +372,9 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                             </td>
                             <td style={{ minWidth: 120 }}>
                               <input className="a-input" dir="ltr" value={v.sku || ''} placeholder="تلقائي" onChange={(e) => setVariant(i, { sku: e.target.value.toUpperCase() })} />
+                            </td>
+                            <td style={{ minWidth: 120 }}>
+                              <MoneyInput value={v.cost ?? null} allowEmpty placeholder={p.cost != null ? String(p.cost / 100) : undefined} onChange={(x) => setVariant(i, { cost: x })} />
                             </td>
                             <td style={{ minWidth: 120 }}>
                               <MoneyInput value={v.price ?? null} allowEmpty placeholder={String(p.price / 100)} onChange={(x) => setVariant(i, { price: x })} />
@@ -374,7 +401,7 @@ export function ProductEditor({ initial, refs, isNew }: { initial: ProductInput 
                     </table>
                   </div>
                 )}
-                {variants.length > 0 && p.trackStock && <p className="small muted" style={{ margin: 0 }}>إجمالي المخزون المتاح: <b className="num">{totalStock}</b>. السعر الخاص الفارغ = السعر الأساسي. سعر التخفيض للخيار يتبع فترة العرض المحددة أعلاه.</p>}
+                {variants.length > 0 && p.trackStock && <p className="small muted" style={{ margin: 0 }}>إجمالي المخزون المتاح: <b className="num">{totalStock}</b>. السعر الفارغ ياخذ السعر المكتوب فوق. سعر التخفيض للخيار يتبع فترة العرض المحددة أعلاه.</p>}
               </div>
             </Card>
           )}

@@ -28,6 +28,8 @@ export type ProductRow = {
   status: 'draft' | 'published' | 'archived'
   price: number
   sale_price: number | null
+  /** سعر الشراء: للوحة التحكم فقط */
+  cost: number | null
   sale_starts_at: string | null
   sale_ends_at: string | null
   track_stock: number
@@ -62,6 +64,8 @@ export type VariantRow = {
   option3: string | null
   price: number | null
   sale_price: number | null
+  /** سعر الشراء: للوحة التحكم فقط */
+  cost: number | null
   stock: number
   active: number
   sort: number

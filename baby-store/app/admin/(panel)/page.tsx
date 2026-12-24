@@ -4,11 +4,13 @@ import { AlertTriangle, CheckCircle2, Circle, Clock, CreditCard, PackageCheck, T
 import { requirePage, can } from '@/lib/server/auth'
 import { getSetting } from '@/lib/server/settings'
 import { liveCounts, moneyStats, resolveRange, setupChecklist, topProducts } from '@/lib/server/admin/stats'
+import { profitStats } from '@/lib/server/admin/profit'
 import { visitStats } from '@/lib/server/visits'
 import { listOrders, lowStockItems } from '@/lib/server/admin/queries'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDate, formatDateTime } from '@/lib/shared/dates'
 import { RangePicker } from '@/components/admin/UrlFilters'
+import { ProfitSection } from '@/components/admin/ProfitSection'
 import { OrderStatusBadge, PaymentStatusBadge } from '@/components/admin/ui'
 
 export const metadata = { title: 'الرئيسية' }
@@ -23,6 +25,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const showMoney = can(user, ['owner', 'payments'])
   const showOrders = can(user, ['orders', 'payments'])
   const money = showMoney ? await moneyStats(range) : null
+  const profit = showMoney ? await profitStats(range) : null
   const visits = can(user, 'owner') ? await visitStats(range) : null
   const top = showOrders || can(user, 'products') ? await topProducts(range, 6) : []
   const low = can(user, 'products') ? await lowStockItems(10) : []
@@ -58,6 +61,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </ul>
         </div>
       )}
+
+      {profit && <ProfitSection stats={profit} label={range.label} money={m} editable={can(user, 'products')} />}
 
       {visits && (
         <section aria-labelledby="visits-t" style={{ marginBottom: '1rem' }}>

@@ -1,4 +1,5 @@
 import { db, nowSql, nextCounter, parseJson, tx } from './db'
+import { costMap, costParts, unitCost } from './costs'
 import { computeQuote, publicQuote, GIFT_LINE, type QuoteResult } from './pricing'
 import { deductLines, releaseLines, restockItem, releaseExpiredReservations, StockError, type Actor } from './inventory'
 import { getSetting, storeWhatsapp, siteUrl } from './settings'
@@ -376,8 +377,9 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
 
     const insItem = d.prepare(
       `INSERT INTO order_items(order_id,product_id,variant_id,product_type,name,sku,options,image,unit_price,compare_price,qty,line_total,
-       personalization_label,personalization_text,personalization_fee,components) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+       personalization_label,personalization_text,personalization_fee,components,unit_cost) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     )
+    const costs = await costMap([...quote.lines.flatMap((l) => costParts(l).map((c) => c.sku)), ...(quote.giftItem ? [quote.giftItem.sku] : [])])
     const insLine = d.prepare('INSERT INTO order_stock_lines(order_id,order_item_id,product_id,variant_id,sku,name,qty,deducted) VALUES(?,?,?,?,?,?,?,0)')
     for (const l of quote.lines.filter((x) => x.ok)) {
       const itemId = Number(
@@ -398,6 +400,7 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
             l.personalization?.text ?? null,
             l.personalization?.feeUnit ?? 0,
             JSON.stringify(l.components),
+            unitCost(l, costs),
           )).lastInsertRowid,
       )
       for (const n of quote.stockNeeds.filter((s) => s.lineKey === l.key)) {
@@ -407,7 +410,7 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
 
     if (quote.giftItem) {
       const g = quote.giftItem
-      const itemId = Number((await insItem.run(orderId, g.productId, null, 'gift', g.name ? `هدية: ${g.name}` : 'هدية مفاجأة', g.sku, '[]', g.image, 0, null, 1, 0, null, null, 0, '[]')).lastInsertRowid)
+      const itemId = Number((await insItem.run(orderId, g.productId, null, 'gift', g.name ? `هدية: ${g.name}` : 'هدية مفاجأة', g.sku, '[]', g.image, 0, null, 1, 0, null, null, 0, '[]', unitCost({ sku: g.sku, components: [] }, costs))).lastInsertRowid)
       for (const n of quote.stockNeeds.filter((s) => s.lineKey === GIFT_LINE)) await insLine.run(orderId, itemId, n.productId, n.variantId, n.sku, n.name, n.qty)
     }
 
