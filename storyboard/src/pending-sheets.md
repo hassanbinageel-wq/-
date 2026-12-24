@@ -1,4 +1,6 @@
-# Pending sketch sheets
+# Optional AI versions
+All 32 frames below now exist in drawn/ (composited from the sketch sheets plus instruments, doors and palms drawn in code, see draw/). A file in drawn/ wins over raw/. To swap in a generated sheet, remove the matching drawn/*.jpg files.
+
 Generate each with Magnific images_generate (mode auto, 16:9). Save as raw/<name>.jpg (greyscale), measure the inner panel
 rectangles, add them to boxes.json as {"m1":[[1280,720],[[x0,x1],[x0,x1]],[[y0,y1],[y0,y1]]]}, then:
 npm i @fontsource/changa @fontsource/noto-kufi-arabic @fontsource/montserrat; python3 board.py <work> <fontsdir>; node render.js <work> <out.pdf>

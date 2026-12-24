@@ -1,0 +1,2 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const f=JSON.parse(fs.readFileSync('fr.json'));fs.mkdirSync('D',{recursive:true});const b=await chromium.launch();const p=await b.newPage({viewport:{width:900,height:506},deviceScaleFactor:1.4223});
+for(const k in f){fs.writeFileSync('t.html',f[k]);await p.goto('file://'+process.cwd()+'/t.html');await p.screenshot({path:`D/${k}.png`})}await b.close()})()
