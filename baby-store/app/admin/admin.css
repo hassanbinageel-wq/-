@@ -454,11 +454,13 @@ h1 .a-badge { vertical-align: middle; }
 .inv__p > div { display: flex; gap: 0.75rem; align-items: center; }
 .inv__p img, .inv__p i { flex: none; width: 42px; height: 48px; object-fit: cover; border-radius: 8px; background: var(--a-primary-soft); }
 .inv__p div > span { display: grid; min-width: 0; line-height: 1.55; }
-.inv__p .inv__m { display: none; }
+.inv__p .inv__m, .inv .inv__sum { display: none; }
+.inv__gain { color: var(--a-ok); }
+.inv__loss { color: var(--a-danger); }
 .inv-total { margin-top: 0.9rem; }
 .inv-total__p { background: var(--a-ok-soft); border-color: #c5e4d4; }
 .inv-total__p b { color: var(--a-ok); }
-@media (max-width: 720px) {
+@media (max-width: 960px) {
   .inv thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .inv, .inv tbody { display: block; }
   .inv tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.6rem; padding: 0.75rem 0.8rem; border-top: 1px solid var(--a-border); }
@@ -467,5 +469,9 @@ h1 .a-badge { vertical-align: middle; }
   .inv td.inv__d { display: none; }
   .inv__p { grid-row: span 2; }
   .inv td.inv__q, .inv td.inv__e { text-align: center; }
+  .inv .inv__sum { display: block; grid-column: 1 / -1; }
+  .inv__sum > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0.45rem 0.3rem; border-radius: 10px; background: #faf6f3; text-align: center; font-size: 0.9rem; }
+  .inv__sum > div > span { display: grid; }
+  .inv__sum > div > span > span { color: var(--a-muted); font-size: 0.76rem; }
   .inv__p .inv__m { display: flex; flex-wrap: wrap; gap: 0 0.8rem; }
 }

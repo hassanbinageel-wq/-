@@ -49,13 +49,22 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                     <th>العدد</th>
                     <th>سعر الشراء</th>
                     <th>سعر البيع</th>
-                    <th>قيمة الشراء</th>
+                    <th>إجمالي سعر الشراء</th>
+                    <th>إجمالي سعر البيع</th>
+                    <th>الربح الصافي</th>
                     <th></th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r) => {
                     const cost = r.cost == null ? <Link href={`/admin/products/${r.product_id}`}>أضف السعر</Link> : m(r.cost)
+                    const n = Math.max(0, r.stock)
+                    const sums = [
+                      { k: 'الشراء', v: r.cost == null ? '—' : m(n * r.cost) },
+                      { k: 'البيع', v: m(n * r.price) },
+                    ]
+                    const gain = r.cost == null ? null : n * (r.price - r.cost)
+                    const profit = <b className={gain == null ? undefined : gain < 0 ? 'inv__loss' : 'inv__gain'}>{gain == null ? '—' : m(gain)}</b>
                     return (
                       <tr key={`${r.product_id}-${r.variant_id}`}>
                         <td className="inv__p">
@@ -80,9 +89,26 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                         </td>
                         <td className="num inv__d">{cost}</td>
                         <td className="num inv__d">{m(r.price)}</td>
-                        <td className="num inv__d">{r.cost == null ? '—' : <b>{m(Math.max(0, r.stock) * r.cost)}</b>}</td>
+                        {sums.map((s) => (
+                          <td key={s.k} className="num inv__d"><b>{s.v}</b></td>
+                        ))}
+                        <td className="num inv__d">{profit}</td>
                         <td className="inv__e">
                           <StockAdjust productId={r.product_id} variantId={r.variant_id} label={`${r.name}${r.label ? ` (${r.label})` : ''}`} current={r.stock} />
+                        </td>
+                        <td className="inv__sum">
+                          <div>
+                            {sums.map((s) => (
+                              <span key={s.k}>
+                                <span>إجمالي {s.k}</span>
+                                <b className="num">{s.v}</b>
+                              </span>
+                            ))}
+                            <span>
+                              <span>الربح الصافي</span>
+                              {profit}
+                            </span>
+                          </div>
                         </td>
                       </tr>
                     )
@@ -96,22 +122,22 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                 <b className="num">{t.qty}</b>
               </div>
               <div className="a-stat">
-                <span>قيمة الشراء</span>
+                <span>إجمالي سعر الشراء</span>
                 <b className="num">{noCost ? '—' : m(t.cost)}</b>
               </div>
               <div className="a-stat">
-                <span>قيمة البيع</span>
+                <span>إجمالي سعر البيع</span>
                 <b className="num">{m(t.value)}</b>
               </div>
               <div className="a-stat inv-total__p">
-                <span>الربح المتوقع</span>
+                <span>الربح الصافي</span>
                 <b className="num">{noCost ? '—' : m(t.profit)}</b>
               </div>
             </div>
             {t.missing > 0 && (
               <div className="a-notice a-notice--warn small" style={{ marginTop: 10 }}>
                 <div>
-                  {noCost ? 'لم تكتب أسعار الشراء بعد.' : <>باقي <span className="num">{t.missing}</span> بدون سعر شراء، وهي غير محسوبة في قيمة الشراء والربح.</>} اضغط «أضف السعر» واكتبه في صفحة المنتج.
+                  {noCost ? 'لم تكتب أسعار الشراء بعد.' : <>باقي <span className="num">{t.missing}</span> بدون سعر شراء، وهي غير محسوبة في إجمالي سعر الشراء والربح.</>} اضغط «أضف السعر» واكتبه في صفحة المنتج.
                 </div>
               </div>
             )}

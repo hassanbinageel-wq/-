@@ -85,15 +85,15 @@ export async function pdfTable(kind: PdfKind, f: Record<string, string>): Promis
   const rows = await stockRows(f, MAX + 1)
   guard(rows.length)
   const t = stockTotals(rows)
-  if (t.missing) base.notes.push(`${t.missing === 1 ? 'منتج واحد' : t.missing === 2 ? 'منتجان' : `${t.missing} ${t.missing < 11 ? 'منتجات' : 'منتجاً'}`} بدون سعر شراء، وقيمة شرائها غير محسوبة. أضف السعر من صفحة المنتج`)
+  if (t.missing) base.notes.push(`${t.missing === 1 ? 'منتج واحد' : t.missing === 2 ? 'منتجان' : `${t.missing} ${t.missing < 11 ? 'منتجات' : 'منتجاً'}`} بدون سعر شراء، وهي غير محسوبة في إجمالي الشراء والربح. أضف السعر من صفحة المنتج`)
   return {
     ...base,
     title: f.category ? `المخزون — ${f.category === 'none' ? 'بدون قسم' : rows[0].category}` : 'المخزون',
-    cols: [{ label: 'المنتج', w: 31 }, { label: 'الرقم', w: 15 }, { label: 'العدد', w: 7 }, { label: 'سعر الشراء', w: 11 }, { label: 'سعر البيع', w: 11 }, { label: 'قيمة الشراء', w: 13 }, { label: 'قيمة البيع', w: 13 }],
+    cols: [{ label: 'المنتج', w: 28 }, { label: 'الرقم', w: 12 }, { label: 'العدد', w: 6 }, { label: 'سعر الشراء', w: 10 }, { label: 'سعر البيع', w: 10 }, { label: 'إجمالي الشراء', w: 12 }, { label: 'إجمالي البيع', w: 12 }, { label: 'الربح الصافي', w: 12 }],
     rows: rows.map((r) => {
       const n = Math.max(0, r.stock)
-      return [r.label ? `${r.name} (${r.label})` : r.name, ltr(r.sku), String(r.stock), r.cost == null ? '—' : m(r.cost), m(r.price), r.cost == null ? '—' : m(n * r.cost), m(n * r.price)]
+      return [r.label ? `${r.name} (${r.label})` : r.name, ltr(r.sku), String(r.stock), r.cost == null ? '—' : m(r.cost), m(r.price), r.cost == null ? '—' : m(n * r.cost), m(n * r.price), r.cost == null ? '—' : m(n * (r.price - r.cost))]
     }),
-    total: ['الإجمالي', '', String(t.qty), '', '', m(t.cost), m(t.value)],
+    total: ['الإجمالي', '', String(t.qty), '', '', t.missing === rows.length ? '—' : m(t.cost), m(t.value), t.missing === rows.length ? '—' : m(t.profit)],
   }
 }
