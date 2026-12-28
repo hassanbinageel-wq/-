@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { ArrowRight, ChevronLeft, Download, MessageCircle, UserRound } from 'lucide-react'
 import { can, requirePage } from '@/lib/server/auth'
 import { localDay, ordersByCustomer, type OrderCustomer } from '@/lib/server/admin/queries'
-import { DeleteZone, PickAll, PickRow } from '@/components/admin/DeleteTools'
+import { DeleteOne, DeleteZone, PickAll, PickRow } from '@/components/admin/DeleteTools'
 import { hasDeletePassword } from '@/lib/server/deletion'
 import { getSetting } from '@/lib/server/settings'
 import { formatMoney } from '@/lib/shared/money'
@@ -146,7 +146,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       </span>
                       <span className="ob-date small muted">{formatWhen(o.created_at, store.timezone)}</span>
                       <b className="ob-total num">{money(o.total)}</b>
-                      <ChevronLeft className="ob-go" size={17} aria-hidden />
+                      {owner ? <DeleteOne kind="orders" ready={ready} id={o.id} name={o.number} inList /> : <ChevronLeft className="ob-go" size={17} aria-hidden />}
                     </li>
                   ))}
                 </ul>

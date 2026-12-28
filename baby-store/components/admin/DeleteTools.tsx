@@ -89,14 +89,14 @@ function DeleteDialog({ kind, ready, ids, name, onClose, onDone }: Props & { ids
   )
 }
 
-/** زر حذف في صفحة الطلب أو العميل */
-export function DeleteOne({ kind, ready, id, name }: Props & { id: number; name: string }) {
+/** زر حذف في صفحة الطلب أو العميل، أو في سطر الطلب بالقائمة (inList) */
+export function DeleteOne({ kind, ready, id, name, inList }: Props & { id: number; name: string; inList?: boolean }) {
   const [open, setOpen] = useState(false)
   const router = useRouter()
   return (
     <>
-      <button type="button" className="a-btn a-btn--ghost a-btn--del" onClick={() => setOpen(true)}>
-        <Trash2 size={16} /> حذف
+      <button type="button" className={`a-btn a-btn--ghost a-btn--del ${inList ? 'ob-del' : ''}`} aria-label={`حذف ${name}`} onClick={() => setOpen(true)}>
+        <Trash2 size={16} /> <span>حذف</span>
       </button>
       {open && (
         <DeleteDialog
@@ -106,7 +106,8 @@ export function DeleteOne({ kind, ready, id, name }: Props & { id: number; name:
           name={name}
           onClose={() => setOpen(false)}
           onDone={() => {
-            router.replace(`/admin/${kind}`)
+            setOpen(false)
+            if (!inList) router.replace(`/admin/${kind}`)
             router.refresh()
           }}
         />

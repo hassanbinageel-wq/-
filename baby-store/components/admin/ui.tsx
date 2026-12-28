@@ -2,6 +2,7 @@
 
 import { toLatinDigits } from '@/lib/shared/arabic'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { CalendarDays, X, Upload, GripVertical, Search, Trash2, ImagePlus, Star } from 'lucide-react'
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
@@ -180,7 +181,8 @@ export function Modal({ title, onClose, children, large }: { title: string; onCl
     document.addEventListener('keydown', k)
     return () => document.removeEventListener('keydown', k)
   }, [onClose])
-  return (
+  // خارج مكانها في الصفحة حتى لا ترث تنسيق ما حولها ولا يغطيها الشريط العلوي
+  return createPortal(
     <div className="a-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`a-modal ${large ? 'a-modal--lg' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="a-modal__head">
@@ -191,7 +193,8 @@ export function Modal({ title, onClose, children, large }: { title: string; onCl
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.querySelector('.adm') || document.body,
   )
 }
 
