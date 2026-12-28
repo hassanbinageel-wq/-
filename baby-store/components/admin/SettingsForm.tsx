@@ -1,5 +1,6 @@
 'use client'
 
+import { StatusIconsCard } from './StatusIconsCard'
 import { useState } from 'react'
 import { MailForm, type MailState } from './MailForm'
 import { api, useAction, PageHead, Field, Switch, NumInput, Tabs } from './ui'
@@ -200,6 +201,7 @@ export function SettingsForm({ initial, tab: tab0, demo, hasDeletePassword, mail
         </div>
       )}
       {tab === 'orders' && (
+        <div className="a-grid">
         <div className="a-card">
           <div className="a-form a-form--2">
             <Field label="مدة حجز المخزون بانتظار التحويل (بالساعات)" hint="تظهر للعميل كمهلة للتحويل. بعدها تتحرر الكميات تلقائياً">
@@ -222,6 +224,8 @@ export function SettingsForm({ initial, tab: tab0, demo, hasDeletePassword, mail
             حفظ
           </button>
           <p className="small muted">طرق الاستلام والتوصيل من صفحة «التوصيل والاستلام».</p>
+        </div>
+        <StatusIconsCard initial={initial.statusIcons} />
         </div>
       )}
       {tab === 'inventory' && (

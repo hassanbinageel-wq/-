@@ -8,6 +8,7 @@ import { getSetting } from '@/lib/server/settings'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDate } from '@/lib/shared/dates'
 import { formatIntl, waLink } from '@/lib/shared/phone'
+import { PdfButton } from '@/components/admin/PdfButton'
 import { PageHead, VipBadge } from '@/components/admin/ui'
 import { VipCard } from '@/components/admin/VipCard'
 import { vipThreshold } from '@/lib/server/customers'
@@ -26,7 +27,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const ready = owner && (await hasDeletePassword())
   return (
     <>
-      <PageHead title="العملاء" subtitle={<span className="num">{r.total} عميل — يُنشأ العميل تلقائياً عند أول طلب برقم واتساب</span>} />
+      <PageHead title="العملاء" subtitle={<span className="num">{r.total} عميل — يُنشأ العميل تلقائياً عند أول طلب برقم واتساب</span>}>
+        <PdfButton kind="customers" />
+      </PageHead>
       {owner && <VipCard initial={await getSetting('vip')} />}
       <Suspense>
         <Toolbar>

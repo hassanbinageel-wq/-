@@ -4,7 +4,7 @@
   --a-primary: #6b1c34; --a-primary-soft: #f7e9e6; --a-ok: #23704f; --a-ok-soft: #e1f3ea; --a-warn: #8a5a00; --a-warn-soft: #fff3d6;
   --a-danger: #b0303f; --a-danger-soft: #fde6e9; --a-info: #285f8f; --a-info-soft: #e3effa;
   --a-radius: 14px;
-  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  font-family: 'Riyal Sign', 'IBM Plex Sans Arabic', system-ui, sans-serif;
   background: var(--a-bg); color: var(--a-text); min-height: 100vh; font-size: 15px; line-height: 1.6;
 }
 .adm *:focus-visible { outline: 3px solid var(--a-primary); outline-offset: 2px; }
@@ -421,3 +421,51 @@ h1 .a-badge { vertical-align: middle; }
 .perks li a { color: var(--a-primary); font-weight: 700; }
 .perks img { width: 36px; height: 42px; object-fit: cover; border-radius: 7px; flex: none; }
 .a-card > .perks { border: 0; padding: 0; margin: 0; grid-template-columns: 1fr; }
+
+/* أيقونات مراحل الطلب */
+.si-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
+.si-steps button { display: grid; justify-items: center; gap: 0.35rem; padding: 0.7rem 0.2rem; border: 1.5px solid var(--a-border); border-radius: 12px; background: #fff; color: var(--a-text); font: inherit; font-size: 0.8rem; line-height: 1.4; cursor: pointer; }
+.si-steps i { width: 42px; height: 42px; border-radius: 99px; display: grid; place-items: center; background: var(--a-primary); color: #fff; }
+.si-steps [aria-selected='true'] { border-color: var(--a-primary); background: var(--a-primary-soft); font-weight: 700; }
+.si-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 0.45rem; }
+.si-grid button { height: 48px; display: grid; place-items: center; border: 1px solid var(--a-border); border-radius: 10px; background: #fff; color: var(--a-text); cursor: pointer; }
+.si-grid button:hover { border-color: var(--a-primary); }
+.si-grid [aria-checked='true'] { background: var(--a-primary); border-color: var(--a-primary); color: #fff; }
+.bal-log { list-style: none; margin: 0; padding: 0; display: grid; }
+.bal-log li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.65rem 0; border-top: 1px solid var(--a-border); }
+.bal-log li:first-child { border-top: 0; }
+.bal-log li > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.bal-log li > b { white-space: nowrap; }
+.bal-cell { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem 1rem; }
+@media (max-width: 560px) { .bal-cell { flex-direction: column; align-items: flex-end; } }
+
+/* المخزون */
+.chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.8rem; }
+.chips button { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0.3rem 0.95rem; border: 1px solid var(--a-border); border-radius: 99px; background: #fff; color: var(--a-text); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.chips button span { color: var(--a-muted); font-size: 0.8rem; }
+.chips button:hover { border-color: var(--a-primary); }
+.chips [aria-pressed='true'] { background: var(--a-primary); border-color: var(--a-primary); color: #fff; font-weight: 700; }
+.chips [aria-pressed='true'] span { color: #f0d9d3; }
+.inv td { vertical-align: middle; }
+.inv td.num { white-space: nowrap; }
+.inv td a:not(.rowlink) { color: var(--a-primary); font-size: 0.86rem; }
+.inv__q .a-badge { min-width: 38px; justify-content: center; font-size: 0.88rem; }
+.inv__e { text-align: end; }
+.inv__p > div { display: flex; gap: 0.75rem; align-items: center; }
+.inv__p img, .inv__p i { flex: none; width: 42px; height: 48px; object-fit: cover; border-radius: 8px; background: var(--a-primary-soft); }
+.inv__p div > span { display: grid; min-width: 0; line-height: 1.55; }
+.inv__p .inv__m { display: none; }
+.inv-total { margin-top: 0.9rem; }
+.inv-total__p { background: var(--a-ok-soft); border-color: #c5e4d4; }
+.inv-total__p b { color: var(--a-ok); }
+@media (max-width: 720px) {
+  .inv thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .inv, .inv tbody { display: block; }
+  .inv tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.6rem; padding: 0.75rem 0.8rem; border-top: 1px solid var(--a-border); }
+  .inv tr:first-child { border-top: 0; }
+  .inv td { padding: 0; border: 0; }
+  .inv td.inv__d { display: none; }
+  .inv__p { grid-row: span 2; }
+  .inv td.inv__q, .inv td.inv__e { text-align: center; }
+  .inv__p .inv__m { display: flex; flex-wrap: wrap; gap: 0 0.8rem; }
+}

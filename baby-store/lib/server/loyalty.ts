@@ -1,6 +1,7 @@
 import { db } from './db'
 import { ApiError } from './errors'
 import { getSetting } from './settings'
+import { toLatinDigits } from '../shared/arabic'
 import type { Actor } from './inventory'
 import { formatMoney } from '../shared/money'
 
@@ -8,7 +9,12 @@ import { formatMoney } from '../shared/money'
 // الوحدة في عمود points هللة واحدة. يرتبط بالحساب (لا بالرقم) لأن أرقام الزوار غير مؤكدة.
 // يُضاف رصيد الطلب بعد اكتماله وتأكيد دفعه، ويُسحب تلقائياً إن أُرجع أو استُرد مبلغه.
 
-export type PointsRow = { id: number; points: number; kind: 'earn' | 'redeem' | 'return' | 'adjust'; order_number: string | null; note: string | null; user_name: string | null; created_at: string }
+export type PointsRow = { id: number; points: number; kind: 'earn' | 'redeem' | 'return' | 'adjust' | 'welcome' | 'store'; order_number: string | null; note: string | null; user_name: string | null; created_at: string }
+
+/** الرصيد يعمل إن كان يرجع من المشتريات أو يُهدى عند التسجيل */
+export async function balanceOn(): Promise<boolean> {
+  return (await getSetting('loyalty')).enabled || (await getSetting('welcome')).enabled
+}
 
 export async function pointsBalance(accountId: number): Promise<number> {
   return (await db().prepare('SELECT COALESCE(SUM(points),0) n FROM loyalty_points WHERE account_id=?').get<{ n: number }>(accountId))!.n
@@ -82,16 +88,46 @@ export async function adjustPoints(accountId: number, points: number, note: stri
   return balance + points
 }
 
+/** اشترى من المحل واستخدم رصيده */
+export async function spendInStore(accountId: number, amount: number, note: string, actor: Actor): Promise<number> {
+  if (!(await db().prepare('SELECT id FROM customer_accounts WHERE id=? FOR UPDATE').get(accountId))) throw new ApiError(404, 'الحساب غير موجود')
+  const balance = await pointsBalance(accountId)
+  if (amount > balance) throw new ApiError(400, `رصيد العميل ${formatMoney(balance, (await getSetting('store')).currency)} فقط`)
+  await db().prepare("INSERT INTO loyalty_points(account_id,points,kind,note,user_name) VALUES(?,?,'store',?,?)").run(accountId, -amount, note || null, actor?.name ?? null)
+  return balance - amount
+}
+
+/** آخر استخدامات الرصيد في المحل */
+export async function storeSpends(limit = 50) {
+  return db()
+    .prepare(
+      `SELECT l.id, -l.points amount, l.created_at AS "at", l.note, l.user_name, a.name, a.phone, (SELECT id FROM customers c WHERE c.phone=a.phone) customer_id
+       FROM loyalty_points l JOIN customer_accounts a ON a.id=l.account_id WHERE l.kind='store' ORDER BY l.id DESC LIMIT ?`,
+    )
+    .all<{ id: number; amount: number; at: string; note: string | null; user_name: string | null; name: string; phone: string; customer_id: number | null }>(limit)
+}
+
 export async function loyaltyStats() {
   return (await db()
     .prepare(
-      `SELECT COALESCE(SUM(points),0) balance, COALESCE(-SUM(CASE WHEN kind IN ('redeem','return') THEN points ELSE 0 END),0) used,
+      `SELECT COALESCE(SUM(points),0) balance, COALESCE(-SUM(CASE WHEN kind IN ('redeem','return','store') THEN points ELSE 0 END),0) used,
         COUNT(DISTINCT account_id) accounts FROM loyalty_points`,
     )
     .get<{ balance: number; used: number; accounts: number }>())!
 }
 
-export async function topAccounts(limit = 20) {
+/** الأعلى رصيداً، أو نتائج البحث بالاسم أو الجوال (ومنهم من سجل ولم يطلب بعد) */
+export async function topAccounts(q = '', limit = 20) {
+  const raw = toLatinDigits(q.trim())
+  const digits = /^[\d\s+()-]+$/.test(raw) ? raw.replace(/\D/g, '').replace(/^0+/, '') : ''
+  if (raw) {
+    return db()
+      .prepare(
+        `SELECT a.id, a.name, a.phone, (SELECT COALESCE(SUM(points),0) FROM loyalty_points l WHERE l.account_id=a.id) balance, (SELECT id FROM customers c WHERE c.phone=a.phone) customer_id
+         FROM customer_accounts a WHERE a.name ILIKE ? ${digits ? 'OR a.phone LIKE ?' : ''} ORDER BY balance DESC LIMIT ?`,
+      )
+      .all<{ id: number; name: string; phone: string; balance: number; customer_id: number | null }>(...[`%${raw}%`, ...(digits ? [`%${digits}%`] : []), limit])
+  }
   return db()
     .prepare(
       `SELECT a.id, a.name, a.phone, SUM(l.points) balance, (SELECT id FROM customers c WHERE c.phone=a.phone) customer_id
@@ -104,7 +140,7 @@ export type CustomerPerks = {
   /** taken_at: يوم اكتمل طلبها (أخذها). shipped_at: خرجت له ولم يستلمها بعد */
   gifts: { id: number; order_id: number; number: string; name: string; image: string | null; taken: boolean; taken_at: string | null; shipped_at: string | null }[]
   /** null: ليس له حساب، فلا رصيد له. pending: يُضاف بعد اكتمال طلباته ودفعها */
-  points: { balance: number; used: number; pending: number } | null
+  points: { accountId: number; balance: number; used: number; pending: number; store: { id: number; amount: number; at: string; note: string | null; by: string | null }[] } | null
   enabled: boolean
 }
 
@@ -123,14 +159,15 @@ export async function customerPerks(phone: string): Promise<CustomerPerks> {
     (await d.prepare('SELECT a.id FROM orders o JOIN customer_accounts a ON a.id=o.account_id WHERE o.customer_phone=? ORDER BY o.id DESC LIMIT 1').get<{ id: number }>(phone))
   let points: CustomerPerks['points'] = null
   if (account) {
-    const used = (await d.prepare("SELECT COALESCE(-SUM(points),0) n FROM loyalty_points WHERE account_id=? AND kind IN ('redeem','return')").get<{ n: number }>(account.id))!.n
+    const used = (await d.prepare("SELECT COALESCE(-SUM(points),0) n FROM loyalty_points WHERE account_id=? AND kind IN ('redeem','return','store')").get<{ n: number }>(account.id))!.n
     const open = await d
       .prepare(
         `SELECT id, subtotal, discount, points_discount, points_rate FROM orders WHERE account_id=? AND points_rate>0 AND status<>'cancelled' AND payment_status<>'refunded'
          AND NOT (status='completed' AND payment_status IN ('paid','partially_refunded'))`,
       )
       .all<{ id: number; subtotal: number; discount: number; points_discount: number; points_rate: number }>(account.id)
-    points = { balance: Number(await pointsBalance(account.id)), used: Number(used), pending: (await Promise.all(open.map(orderEarn))).reduce((a, b) => a + b, 0) }
+    const store = await d.prepare("SELECT id, -points amount, created_at \"at\", note, user_name \"by\" FROM loyalty_points WHERE account_id=? AND kind='store' ORDER BY id DESC LIMIT 10").all<{ id: number; amount: number; at: string; note: string | null; by: string | null }>(account.id)
+    points = { accountId: account.id, store: store.map((s) => ({ ...s, amount: Number(s.amount) })), balance: Number(await pointsBalance(account.id)), used: Number(used), pending: (await Promise.all(open.map(orderEarn))).reduce((a, b) => a + b, 0) }
   }
   return {
     gifts: gifts.map(({ status, completed_at, shipped_at, ...g }) => ({
@@ -141,13 +178,37 @@ export async function customerPerks(phone: string): Promise<CustomerPerks> {
       shipped_at: status === 'shipped' ? shipped_at : null,
     })),
     points,
-    enabled: (await getSetting('loyalty')).enabled,
+    enabled: await balanceOn(),
   }
 }
 
 /** ملخص الرصيد لصفحة حساب العميل، أو null إن كانت الميزة متوقفة */
 export async function accountPoints(accountId: number) {
   const s = await getSetting('loyalty')
-  if (!s.enabled) return null
-  return { percent: s.percent, balance: await pointsBalance(accountId), history: await pointsHistory(accountId, 8) }
+  if (!(await balanceOn())) return null
+  return { percent: s.enabled ? s.percent : 0, balance: await pointsBalance(accountId), history: await pointsHistory(accountId, 8) }
+}
+
+export type WelcomeSignup = { id: number; name: string; phone: string; email: string | null; created_at: string; gift: number; balance: number; orders: number; customer_id: number | null }
+
+/** من سجلوا من نافذة الترحيب، الأحدث أولاً */
+export async function welcomeSignups(limit = 200): Promise<{ total: number; given: number; ordered: number; rows: WelcomeSignup[] }> {
+  const d = db()
+  const sums = (await d
+    .prepare(
+      `SELECT COUNT(*) total, COALESCE(SUM((SELECT COALESCE(SUM(points),0) FROM loyalty_points l WHERE l.account_id=a.id AND l.kind='welcome')),0) given,
+        COALESCE(SUM(CASE WHEN EXISTS (SELECT 1 FROM orders o WHERE o.account_id=a.id AND o.status<>'cancelled') THEN 1 ELSE 0 END),0) ordered
+       FROM customer_accounts a WHERE a.source='popup'`,
+    )
+    .get<{ total: number; given: number; ordered: number }>())!
+  const rows = await d
+    .prepare(
+      `SELECT a.id, a.name, a.phone, a.email, a.created_at, (SELECT id FROM customers c WHERE c.phone=a.phone) customer_id,
+        (SELECT COALESCE(SUM(points),0) FROM loyalty_points l WHERE l.account_id=a.id AND l.kind='welcome') gift,
+        (SELECT COALESCE(SUM(points),0) FROM loyalty_points l WHERE l.account_id=a.id) balance,
+        (SELECT COUNT(*) FROM orders o WHERE o.account_id=a.id AND o.status<>'cancelled') orders
+       FROM customer_accounts a WHERE a.source='popup' ORDER BY a.id DESC LIMIT ?`,
+    )
+    .all<WelcomeSignup>(limit)
+  return { total: Number(sums.total), given: Number(sums.given), ordered: Number(sums.ordered), rows: rows.map((r) => ({ ...r, gift: Number(r.gift), balance: Number(r.balance), orders: Number(r.orders) })) }
 }

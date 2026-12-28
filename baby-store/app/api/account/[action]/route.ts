@@ -33,7 +33,7 @@ export const POST = publicRoute<{ action: string }>(async ({ req, ip, params }) 
 
   switch (params.action) {
     case 'register': {
-      const b = await readJson(req, z.object({ ...profile, phoneCode: z.string().max(6), phone: z.string().max(30), password: z.string().max(200), email: z.string().max(200), website: z.string().max(200).optional() }))
+      const b = await readJson(req, z.object({ ...profile, phoneCode: z.string().max(6), phone: z.string().max(30), password: z.string().max(200), email: z.string().max(200), website: z.string().max(200).optional(), source: z.literal('popup').optional() }))
       const r = await registerAccount(b, ip)
       if (r.step === 'verify') return json({ ok: true, step: r.step, id: r.id, email: r.email })
       await claimOwnedOrders(r.account, owned)

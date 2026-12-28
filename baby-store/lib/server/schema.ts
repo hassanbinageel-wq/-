@@ -848,4 +848,12 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE variants ADD COLUMN cost BIGINT;
   ALTER TABLE order_items ADD COLUMN unit_cost BIGINT;
   `,
+  /* 17 */ `
+  -- إضافة كوبون كانت تفشل لأن مسار الحفظ العام يكتب الترتيب
+  ALTER TABLE coupons ADD COLUMN sort BIGINT NOT NULL DEFAULT 0;
+  -- هدية التسجيل من نافذة الترحيب
+  ALTER TABLE customer_accounts ADD COLUMN source TEXT;
+  ALTER TABLE loyalty_points DROP CONSTRAINT IF EXISTS loyalty_points_kind_check;
+  ALTER TABLE loyalty_points ADD CONSTRAINT loyalty_points_kind_check CHECK (kind IN ('earn','redeem','return','adjust','welcome','store'));
+  `,
 ]

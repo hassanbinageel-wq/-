@@ -129,9 +129,10 @@ function VerifyCode({ pending, onDone, onBack }: { pending: Pending; onDone: () 
   )
 }
 
-export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; defaultPhoneCode: string }) {
+/** popup: داخل نافذة الترحيب، يبدأ بالتسجيل ويبقى العميل في صفحته */
+export function AccountAuth({ next, defaultPhoneCode, popup, onDone }: { next?: string | null; defaultPhoneCode: string; popup?: boolean; onDone?: (mode: 'login' | 'register') => void }) {
   const router = useRouter()
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [mode, setMode] = useState<'login' | 'register'>(popup ? 'register' : 'login')
   const [phoneCode, setPhoneCode] = useState(defaultPhoneCode)
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
@@ -144,7 +145,8 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   const finish = () => {
-    router.replace(next || '/account')
+    if (onDone) onDone(mode)
+    else router.replace(next || '/account')
     router.refresh()
   }
 
@@ -157,7 +159,7 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
     try {
       if (mode === 'login') await post('login', { phoneCode, phone, password })
       else {
-        const r = await post('register', { phoneCode, phone, password, name, email, website })
+        const r = await post('register', { phoneCode, phone, password, name, email, website, ...(popup ? { source: 'popup' } : {}) })
         if (r.step === 'verify') {
           setPending({ id: r.id, email: r.email })
           setBusy(false)
@@ -176,14 +178,14 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
 
   return (
     <div className="card stack">
-      <div className="seg" role="tablist">
+      {!popup && <div className="seg" role="tablist">
         <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'is-on' : ''} onClick={() => setMode('login')}>
           تسجيل الدخول
         </button>
         <button type="button" role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'is-on' : ''} onClick={() => setMode('register')}>
           حساب جديد
         </button>
-      </div>
+      </div>}
       {error && (
         <div className="notice notice--danger" role="alert">
           <AlertCircle size={18} /> <span>{error}</span>
@@ -229,9 +231,13 @@ export function AccountAuth({ next, defaultPhoneCode }: { next: string | null; d
           <Err text={fieldErrors.password} />
         </div>
         <button type="submit" className="btn btn--lg btn--block" disabled={busy}>
-          {busy ? <span className="spinner" style={{ width: 18, height: 18 }} /> : mode === 'login' ? 'دخول' : 'إنشاء الحساب'}
+          {busy ? <span className="spinner" style={{ width: 18, height: 18 }} /> : mode === 'login' ? 'دخول' : popup ? 'سجّل واستلم رصيدك' : 'إنشاء الحساب'}
         </button>
-        {mode === 'login' ? (
+        {popup ? (
+          <button type="button" className="btn btn--ghost btn--block" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(null); setFieldErrors({}) }}>
+            {mode === 'login' ? 'ليس لدي حساب' : 'عندي حساب، تسجيل الدخول'}
+          </button>
+        ) : mode === 'login' ? (
           <p className="small muted" style={{ marginBottom: 0 }}>
             نسيت كلمة المرور؟ تواصل معنا عبر واتساب من نفس الرقم وسنساعدك في تعيين كلمة جديدة.
           </p>

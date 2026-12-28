@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { MessageCircle, Trash2 } from 'lucide-react'
 import { api, confirmAction, Field, MoneyInput, NumInput, Switch, useAction, useAdmin } from './ui'
-import type { FollowupSettings, LoyaltySettings, SpendGiftSettings } from '@/lib/shared/types'
+import type { FollowupSettings, LoyaltySettings, SpendGiftSettings, WelcomeSettings } from '@/lib/shared/types'
 
 /** يفتح واتساب بالرسالة الجاهزة ويسجل أن العميل رُوسل */
 export function FollowupActions({ kind, id, wa, contacted, ready }: { kind: 'alerts' | 'carts'; id: number; wa: string; contacted: boolean; ready: boolean }) {
@@ -130,6 +130,30 @@ export function LoyaltyCard({ initial, stats }: { initial: LoyaltySettings; stat
           رصيد العملاء الآن {money(stats.balance)}، واستُخدم منه {money(stats.used)}.
         </p>
       )}
+    </div>
+  )
+}
+
+export function WelcomeCard({ initial }: { initial: WelcomeSettings }) {
+  const { money } = useAdmin()
+  const { run, busy } = useAction()
+  const [v, setV] = useState(initial)
+  return (
+    <div className="a-card a-form" style={{ maxWidth: 720 }}>
+      <h2 style={{ margin: 0 }}>نافذة التسجيل</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        تظهر لغير المسجلين عند فتح الموقع، ومن يسجل منها يُضاف المبلغ إلى رصيده ويستخدمه خصماً في طلبه القادم.
+      </p>
+      <Switch checked={v.enabled} onChange={(x) => setV({ ...v, enabled: x })} label="إظهار النافذة" />
+      <Field label="الرصيد الذي يحصل عليه من يسجل">
+        <div style={{ maxWidth: 220 }}>
+          <MoneyInput value={v.amount} onChange={(c) => setV({ ...v, amount: c || 0 })} />
+        </div>
+      </Field>
+      {v.enabled && v.amount > 0 && <div className="a-notice small"><div>يقرأ الزائر: سجّل واحصل على {money(v.amount)}</div></div>}
+      <button type="button" className="a-btn" disabled={busy} onClick={() => run(() => api('PUT', 'settings/welcome', v), 'تم الحفظ')}>
+        حفظ
+      </button>
     </div>
   )
 }

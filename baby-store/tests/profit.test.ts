@@ -137,3 +137,35 @@ test('ملف المنتجات: عمود سعر الشراء يُصدَّر وي�
   await m.csv.commitImport(`type,sku,name,price,cost\nsimple,${sku},عطر عود,110,70.5`, actor)
   assert.equal((await m.products.productToInput(ids.oud))!.cost, 7050)
 })
+
+test('ملف PDF: المخزون بقيمة الشراء والبيع والإجمالي، وباقي الأقسام', async () => {
+  const { pdfTable, PDF_KINDS } = await import('../lib/server/admin/pdf-data')
+  const { stockRows, stockTotals } = await import('../lib/server/admin/stock')
+  const rows = await stockRows({})
+  const t = stockTotals(rows)
+  assert.ok(rows.length > 0)
+  assert.equal(t.cost, rows.reduce((a, r) => a + (r.cost == null ? 0 : Math.max(0, r.stock) * r.cost), 0))
+  assert.equal(t.value, rows.reduce((a, r) => a + Math.max(0, r.stock) * r.price, 0))
+  assert.equal(t.profit, rows.reduce((a, r) => a + (r.cost == null ? 0 : Math.max(0, r.stock) * (r.price - r.cost)), 0))
+  // التصفية بالقسم تتبع الأقسام: قسم جديد، ونقل منتج إليه، وتغيير اسمه، وحذفه
+  const { stockCategories } = await import('../lib/server/admin/stock')
+  const { db } = await import('../lib/server/db')
+  const { id } = (await db().prepare("INSERT INTO categories(name,slug,sort) VALUES('قسم مؤقت','tmp-inv',99) RETURNING id").get<{ id: number }>())!
+  const chip = async () => (await stockCategories(await stockRows({}))).find((c) => c.value === String(id))
+  assert.equal((await chip())!.count, 0)
+  const old = rows[0]
+  await db().prepare('UPDATE products SET category_id=? WHERE id=?').run(id, old.product_id)
+  await db().prepare("UPDATE categories SET name='عطور الشتاء' WHERE id=?").run(id)
+  assert.deepEqual(await chip(), { value: String(id), label: 'عطور الشتاء', count: 1 })
+  const only = await stockRows({ category: String(id) })
+  assert.ok(only.length > 0 && only.every((r) => r.product_id === old.product_id && r.category === 'عطور الشتاء'))
+  assert.match((await pdfTable('inventory', { category: String(id) })).title, /عطور الشتاء/)
+  await db().prepare('DELETE FROM categories WHERE id=?').run(id)
+  assert.equal(await chip(), undefined)
+  assert.ok((await stockRows({ category: 'none' })).some((r) => r.product_id === old.product_id))
+  await db().prepare('UPDATE products SET category_id=? WHERE id=?').run(old.category_id, old.product_id)
+  for (const k of PDF_KINDS) {
+    const p = await pdfTable(k, {}).catch((e: Error) => (/لا يوجد شيء/.test(e.message) ? null : Promise.reject(e)))
+    if (p) for (const r of [...p.rows, p.total]) assert.equal(r.length, p.cols.length)
+  }
+})

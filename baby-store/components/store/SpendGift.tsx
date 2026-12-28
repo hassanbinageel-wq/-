@@ -14,7 +14,7 @@ const Bow = () => (
 )
 
 /** بوكس الهدية: مغلق، ثم ينفتح عند بلوغ المبلغ */
-function GiftBox({ open }: { open: boolean }) {
+export function GiftBox({ open }: { open: boolean }) {
   return (
     <svg className="spend-gift__box" viewBox="0 0 64 64" aria-hidden="true">
       {open ? (

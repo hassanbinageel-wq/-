@@ -58,14 +58,25 @@ export function formatNumber(n: number, cfg: Pick<CurrencyConfig, 'numerals'>, f
   }).format(n)
 }
 
-/** تنسيق مبلغ للعرض مثل: 125 ر.س أو 12,500 ر.ي (مع التحويل إن كانت عملة عرض) */
-export function formatMoney(cents: number, cfg: CurrencyConfig = DEFAULT_CURRENCY): string {
+/** رمز الريال السعودي الرسمي. خطه مضمّن في globals.css، فهو لصفحات الموقع فقط */
+export const RIYAL_SIGN = '\u20C1'
+
+/** رمز العملة على الشاشة: «ر.س» يظهر بالرمز الرسمي */
+export const signOf = (cfg: Pick<CurrencyConfig, 'code' | 'symbol'>) => (cfg.code === 'SAR' && cfg.symbol.trim() === 'ر.س' ? RIYAL_SIGN : cfg.symbol)
+
+/** مبلغ للعرض في صفحات الموقع، لا ينفصل عن رمزه في آخر السطر: 125 مع رمز الريال، أو 12,500 ر.ي (مع التحويل إن كانت عملة عرض) */
+export const formatMoney = (cents: number, cfg: CurrencyConfig = DEFAULT_CURRENCY): string => moneyWith(cents, cfg, signOf(cfg), '\u00A0')
+
+/** مبلغ لنص يخرج من الموقع (واتساب والإشعارات) حيث لا يتوفر خط الرمز: 125 ر.س */
+export const formatMoneyText = (cents: number, cfg: CurrencyConfig = DEFAULT_CURRENCY): string => moneyWith(cents, cfg, cfg.symbol, ' ')
+
+function moneyWith(cents: number, cfg: CurrencyConfig, symbol: string, gap: string): string {
   const c = convertMoney(cents, cfg)
   const value = c / 100
   let digits = Math.max(0, Math.min(2, cfg.decimals))
   // لا نعرض ".00" للمبالغ الصحيحة
   if (digits > 0 && c % 100 === 0) digits = 0
-  return `${formatNumber(value, cfg, digits)} ${cfg.symbol}`
+  return `${formatNumber(value, cfg, digits)}${gap}${symbol}`
 }
 
 /** المبلغ المحول كنص رقمي بسيط للنسخ (بدون فواصل) */

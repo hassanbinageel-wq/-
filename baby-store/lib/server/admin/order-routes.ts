@@ -26,8 +26,9 @@ import { ORDER_STATUSES, PAYMENT_STATUSES, ORDER_STATUS_LABELS, PAYMENT_STATUS_L
 import { toCents } from '../../shared/money'
 import { formatDateTime } from '../../shared/dates'
 import { waLink } from '../../shared/phone'
+import { PDF_KINDS, pdfTable } from './pdf-data'
 import { num, type Route } from './router'
-import { adjustPoints, syncOrderPoints } from '../loyalty'
+import { adjustPoints, spendInStore, syncOrderPoints } from '../loyalty'
 import { markContacted, removeFollowup, type FollowupKind } from '../followup'
 
 const actor = (u: { id: number; name: string }) => ({ id: u.id, name: u.name })
@@ -278,6 +279,14 @@ export const ORDER_ROUTES: Route[] = [
       return json({ ok: true, text, url: waLink(phone, text) })
     },
   },
+  ...PDF_KINDS.map(
+    (kind): Route => ({
+      method: 'GET',
+      path: `pdf/${kind}`,
+      perm: kind === 'orders' ? ['orders', 'payments'] : kind === 'customers' ? 'orders' : 'products',
+      handler: async ({ query }) => json({ ok: true, table: await pdfTable(kind, Object.fromEntries(query.entries())) }),
+    }),
+  ),
   {
     method: 'GET',
     path: 'orders/export',
@@ -347,6 +356,15 @@ export const ORDER_ROUTES: Route[] = [
       const b = await readJson(req, z.object({ points: z.number().int().min(-1e8).max(1e8).refine((n) => n !== 0, 'اكتب المبلغ'), note: z.string().max(200).optional() }))
       const balance = await tx(() => adjustPoints(num(params.id), b.points, b.note || '', actor(user)))
       return json({ ok: true, balance })
+    },
+  },
+  {
+    method: 'POST',
+    path: 'customer-accounts/:id/spend',
+    perm: 'orders',
+    handler: async ({ req, params, user }) => {
+      const b = await readJson(req, z.object({ amount: z.number().int().min(1, 'اكتب المبلغ').max(1e8), note: z.string().trim().max(200).optional() }))
+      return json({ ok: true, balance: await tx(() => spendInStore(num(params.id), b.amount, b.note || '', actor(user))) })
     },
   },
   // ===== متابعة العملاء =====

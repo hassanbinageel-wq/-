@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Coins, Gift } from 'lucide-react'
-import { formatDate } from '@/lib/shared/dates'
+import { SpendBalance } from './SpendBalance'
+import { formatDate, formatDateTime } from '@/lib/shared/dates'
 import type { CustomerPerks } from '@/lib/server/loyalty'
 
 const giftsTitle = (n: number) =>
@@ -62,6 +63,20 @@ export function PerksBox({ perks, money }: { perks: CustomerPerks; money: (v: nu
               </b>
               {p.pending > 0 && <span className="small muted">وله {money(p.pending)} تُضاف بعد اكتمال طلبه ودفعه</span>}
               <span className="small muted">{p.used > 0 ? `استخدم منه ${money(p.used)}` : 'ما استخدم منه شي'}</span>
+              {p.store.length > 0 && (
+                <ul>
+                  {p.store.map((s) => (
+                    <li key={s.id}>
+                      <span>
+                        <span>استخدم <b className="num">{money(s.amount)}</b> في المحل</span>
+                        <span className="small muted">{formatDateTime(s.at)}{s.by && ` — سجّله ${s.by}`}</span>
+                        {s.note && <span className="small muted">{s.note}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div style={{ marginTop: 6 }}><SpendBalance accountId={p.accountId} balance={p.balance} /></div>
             </div>
           ) : (
             <div>

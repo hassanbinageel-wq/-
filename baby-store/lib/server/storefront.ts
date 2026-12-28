@@ -35,6 +35,7 @@ export const getStoreContext = cache(async (): Promise<StoreContext> => {
   const shipping = await getSetting('shipping')
   const jar = await cookies()
   const account = await currentAccount()
+  const welcome = await getSetting('welcome')
   return {
     a,
     preview,
@@ -51,6 +52,8 @@ export const getStoreContext = cache(async (): Promise<StoreContext> => {
       decorations: a.theme.decorations,
       siteUrl: origin,
       freeShipping: { enabled: shipping.freeShippingEnabled, threshold: shipping.freeShippingThreshold },
+      spendGift: (await getSetting('spendGift')).enabled,
+      welcome: !account && !preview && welcome.enabled ? welcome.amount : null,
       stockAlerts: (await getSetting('followup')).alertsEnabled,
       defaultPhoneCode: store.defaultPhoneCode,
     },

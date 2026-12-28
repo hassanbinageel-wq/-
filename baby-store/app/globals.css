@@ -10,6 +10,9 @@
 @font-face { font-family: 'IBM Plex Sans Arabic'; font-weight: 500; font-display: swap; src: url(/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
 @font-face { font-family: 'IBM Plex Sans Arabic'; font-weight: 700; font-display: swap; src: url(/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF; }
 
+/* رمز الريال السعودي (U+20C1) من حزمة riyal، رخصة MIT */
+@font-face { font-family: 'Riyal Sign'; font-weight: 100 900; src: url(data:font/woff2;base64,d09GMk9UVE8AAAKEAAkAAAAABTwAAAI+AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAADYIsBmAALAE2AiQDCAQGBYRbByAbmgTILgt4auWwq0mp1sGRujS1TBqMuZ3+cT4/jATP11h7fwUzqVJJ5pmbTjPJLCKWvVuiRNoN00/s74/5/qLDMqjOk0aRbUnjEY7KxiNcN0AMDnei1TVdq9kT+VtdUMGrLydGvrtgaPqeBcfkRYKVHo4G8urLpgaMwsj3aYMOOCJ5NvANdL7bep4/NAgrYhCDfMAxVrVcKLdGMIKIpI6Wx+naj0UfASRS/5FWSNah0oTKxrnIbEoB5tJLARYz93JICwesSEqhQm/40IQtJusZl8qXce7Qb5RtllAA4sCImOdoXbzjnye8/d5OS6v8OksKenP5fPK2+5Hw94oP/h6w/+4yjndBEFwJf3xJc0NCM/1ivVEkueiDqr7TjvD0CmJu0Y0Ec9LNjYvKjPwtLC7e93n3tHd3fn6bcDnn7OFo59idJOyDVL77TX8VPaekofU62gMPalOdALbqMPInUZCOAArBdAL8FWeflX+gKJGQ+LpXAQSNACkYKgCDQaDi5w56+wEBjBbo9fQLSWbPkxSGAW/d5YBeG7m0jqiAOFvXWE52NTROVMOAQpXcgKJCY4NgAYp40qFJZw+GVGpgSWYWcaTQx+P5eAJoIk2iyTSFptI0lqFRSeZYNGISAUU3ICRhoUgjD5oybmEoohOWPJYQRwFTPN7yBNBEmkSTaQpNpWk8wwozDZdVDDHKjElzu7/HyFOkT400nUcs2WuFaqWKKw+l7/03MEmeDl3KNGmgooM2Oit8Qm2q6BJrHywEAAA=) format('woff2'); unicode-range: U+20C1; }
+
 :root {
   --c-bg: #541528; --c-surface: #fff; --c-accent: #ebd2bd; --c-on-accent: #541528; --c-deep: #451121;
   --s-soft: #faf3ee; --s-text: #35121c; --s-muted: #75565d; --s-primary: #541528; --s-on-primary: #fff; --s-border: #eadcd5; --s-sale: #a3243f;
@@ -17,7 +20,7 @@
   --c-pink: #f6e3e1; --c-blue: #efe9e6; --c-green: #e4efe3; --c-yellow: #f8ecd8;
   --c-success: #2f6b4c; --c-danger: #a3243f; --c-warn: #855300;
   --radius: 14px;
-  --font-body: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-body: 'Riyal Sign', 'IBM Plex Sans Arabic', system-ui, sans-serif;
   --font-heading: 'IBM Plex Sans Arabic', system-ui, sans-serif;
   --heading-weight: 500;
   --base-size: 16px;
@@ -646,14 +649,15 @@ p { margin: 0 0 1em; }
 .how li::before { counter-increment: h; content: counter(h); width: 28px; height: 28px; border-radius: 999px; background: var(--c-primary); color: var(--c-on-primary); display: grid; place-items: center; font-size: 0.85rem; font-weight: 700; flex-shrink: 0; }
 .status-chips { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
 .timeline { list-style: none; margin: 0; padding: 0; position: relative; }
-.timeline::before { content: ''; position: absolute; top: 6px; bottom: 6px; inset-inline-start: 9px; width: 2px; background: var(--c-border); }
-.timeline li { position: relative; padding-inline-start: 2rem; padding-bottom: 1rem; }
-.timeline li::before { content: ''; position: absolute; inset-inline-start: 3px; top: 7px; width: 14px; height: 14px; border-radius: 99px; background: var(--c-surface); border: 3px solid var(--c-primary); }
+.timeline li { position: relative; display: flex; gap: 0.8rem; align-items: flex-start; padding-bottom: 1.1rem; }
+.timeline li:not(:last-child)::before { content: ''; position: absolute; top: 38px; bottom: 0; inset-inline-start: 18px; width: 2px; background: var(--c-border); }
+.timeline li > i { width: 38px; height: 38px; flex: none; border-radius: 999px; display: grid; place-items: center; background: var(--c-soft); color: var(--c-primary); }
+.timeline li:first-child > i { background: var(--c-primary); color: var(--c-on-primary); }
 .timeline time { display: block; font-size: 0.8rem; color: var(--c-muted); }
-.track-steps { display: flex; justify-content: space-between; position: relative; margin: 1rem 0 0.6rem; }
-.track-steps::before { content: ''; position: absolute; top: 15px; inset-inline: 8%; height: 3px; background: var(--c-border); }
+.track-steps { padding: 0; display: flex; justify-content: space-between; position: relative; margin: 1rem 0 0.6rem; }
+.track-steps::before { content: ''; position: absolute; top: 20px; inset-inline: 10%; height: 3px; background: var(--c-border); }
 .track-steps li { list-style: none; position: relative; z-index: 1; display: grid; justify-items: center; gap: 0.3rem; font-size: 0.76rem; color: var(--c-muted); flex: 1; text-align: center; }
-.track-steps li i { width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center; background: var(--c-surface); border: 3px solid var(--c-border); }
+.track-steps li i { width: 42px; height: 42px; border-radius: 99px; display: grid; place-items: center; background: var(--c-surface); border: 3px solid var(--c-border); }
 .track-steps li.is-done i { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }
 .track-steps li.is-done { color: var(--c-text); }
 
@@ -849,3 +853,26 @@ p { margin: 0 0 1em; }
 }
 .ship-note { align-items: center; margin-block: 1rem; }
 .input--fixed { display: flex; align-items: center; background: var(--c-soft); }
+
+/* لحظة الحصول على الهدية */
+.gift-pop { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; padding: 1.2rem; background: rgb(30 6 14 / 38%); animation: fadeIn 0.2s; }
+.gift-pop__card {
+  position: relative; overflow: hidden; width: min(340px, 100%); padding: 2rem 1.4rem 1.7rem; display: grid; justify-items: center; gap: 0.35rem; text-align: center;
+  background: #fff; color: var(--s-text); border-radius: 22px; box-shadow: 0 30px 80px rgb(30 6 14 / 35%); animation: zoomIn 0.35s var(--ease);
+  --c-text: var(--s-text); --c-muted: var(--s-muted); --c-primary: var(--s-primary); --c-soft: var(--s-soft);
+}
+.gift-pop__card .spend-gift__box { width: 104px; height: 104px; margin-bottom: 0.4rem; }
+.gift-pop__card img { width: 104px; height: 120px; object-fit: cover; border-radius: 14px; margin-bottom: 0.6rem; }
+.gift-pop__t { font-size: 1.3rem; }
+.gift-pop__card .free { color: #2f6b4c; }
+.gift-pop__x { position: absolute; top: 8px; inset-inline-end: 8px; }
+.gift-pop__bar { position: absolute; bottom: 0; inset-inline: 0; height: 4px; background: #d0a07c; transform-origin: right; animation: giftBar 3s linear forwards; }
+@keyframes giftBar { to { transform: scaleX(0); } }
+
+/* نافذة الترحيب */
+.welcome { display: grid; gap: 1.1rem; }
+.welcome__head { display: grid; justify-items: center; gap: 0.3rem; text-align: center; padding-inline: 2.4rem; }
+.welcome__head h2 { font-size: 1.35rem; margin: 0.3rem 0 0; }
+.welcome__head p { margin: 0; }
+.welcome__icon { width: 58px; height: 58px; border-radius: 999px; display: grid; place-items: center; background: var(--c-soft); color: #b98156; }
+.welcome .card { border: 0; padding: 0; box-shadow: none; background: none; }

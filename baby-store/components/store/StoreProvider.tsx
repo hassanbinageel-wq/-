@@ -17,6 +17,10 @@ export type StoreConfig = {
   siteUrl: string
   freeShipping: { enabled: boolean; threshold: number }
   stockAlerts: boolean
+  /** هدية المبلغ مفعلة */
+  spendGift: boolean
+  /** رصيد من يسجل من نافذة الترحيب. null: لا تظهر */
+  welcome: number | null
   defaultPhoneCode: string
 }
 

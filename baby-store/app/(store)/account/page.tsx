@@ -4,7 +4,6 @@ import { SectionTitle } from '@/components/store/Sections'
 import { AccountAuth, AccountProfile } from '@/components/store/Account'
 import { accountPoints } from '@/lib/server/loyalty'
 import { currentAccount, accountOrders } from '@/lib/server/customer-auth'
-import { orderCurrency } from '@/lib/server/currency'
 import { getSetting } from '@/lib/server/settings'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDateTime } from '@/lib/shared/dates'
@@ -38,7 +37,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <h2>رصيدي</h2>
             <p className="points-card__n num">{formatMoney(points.balance, store.currency)}</p>
             <p className="small muted" style={{ margin: 0 }}>
-              استخدمه خصماً في صفحة إتمام الطلب. يرجع لك <span className="num">{points.percent}%</span> من كل طلب بعد استلامه.
+              استخدمه خصماً في صفحة إتمام الطلب.{points.percent > 0 && <> يرجع لك <span className="num">{points.percent}%</span> من كل طلب بعد استلامه.</>}
             </p>
           </div>
           {points.history.length > 0 && (
@@ -85,7 +84,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                       </span>
                     </span>
                     <span style={{ textAlign: 'end' }}>
-                      <b className="num">{formatMoney(o.total, orderCurrency(o, store))}</b>
                       <span className="small" style={{ display: 'block' }}>
                         {ORDER_STATUS_LABELS[o.status as OrderStatus]} · {PAYMENT_STATUS_LABELS[o.payment_status as PaymentStatus]}
                       </span>

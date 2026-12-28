@@ -42,5 +42,7 @@ export async function publicItems(o: OrderRow) {
 }
 
 export async function publicEvents(orderId: number) {
-  return await db().prepare('SELECT message, created_at FROM order_events WHERE order_id=? AND public=1 ORDER BY id DESC').all(orderId) as { message: string; created_at: string }[]
+  const rows = await db().prepare('SELECT message, created_at, type, data FROM order_events WHERE order_id=? AND public=1 ORDER BY id DESC').all(orderId) as { message: string; created_at: string; type: string; data: string | null }[]
+  // step: المرحلة التي وصلها الطلب في هذا التحديث
+  return rows.map(({ type, data, ...e }) => ({ ...e, step: type === 'status' ? parseJson<{ to?: string }>(data, {}).to || null : null, payment: type === 'payment' }))
 }

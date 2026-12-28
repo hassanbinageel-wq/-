@@ -105,12 +105,12 @@ export function Coupons({ initial, categories }: { initial: C[]; categories: { i
               <DateTimeInput value={edit.startsAt} onChange={(v) => setEdit({ ...edit, startsAt: v })} />
             </Field>
             <Field label="ينتهي في (اختياري)">
-              <DateTimeInput value={edit.endsAt} onChange={(v) => setEdit({ ...edit, endsAt: v })} />
+              <DateTimeInput endOfDay value={edit.endsAt} onChange={(v) => setEdit({ ...edit, endsAt: v })} />
             </Field>
-            <Field label="حد الاستخدام الكلي (اختياري)">
+            <Field label="كم مرة يُستخدم الكوبون كله؟ (اختياري)" hint="اتركه فارغاً بدون حد">
               <NumInput value={edit.usageLimit} allowEmpty min={1} onChange={(v) => setEdit({ ...edit, usageLimit: v })} />
             </Field>
-            <Field label="حد الاستخدام لكل عميل (حسب رقم الهاتف)">
+            <Field label="كم مرة يستخدمه كل عميل؟" hint="اكتب العدد، مثل 1. نعرف العميل من رقمه تلقائياً">
               <NumInput value={edit.perCustomerLimit} allowEmpty min={1} onChange={(v) => setEdit({ ...edit, perCustomerLimit: v })} />
             </Field>
             <Field label="الأقسام المشمولة (فارغ = الكل)" className="a-span-2">

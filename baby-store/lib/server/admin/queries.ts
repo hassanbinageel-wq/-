@@ -84,7 +84,7 @@ export async function orderWhere(f: OrderFilters): Promise<{ sql: string; args: 
 
 export async function listOrders(f: OrderFilters) {
   const { sql, args } = await orderWhere(f)
-  const perPage = Math.min(200, f.perPage || 30)
+  const perPage = f.perPage || 30
   const page = Math.max(1, f.page || 1)
   const total = (await db().prepare(`SELECT COUNT(*) n FROM orders o ${sql}`).get(...args) as { n: number }).n
   const rows = await db()
@@ -155,8 +155,8 @@ export async function ordersByCustomer(f: OrderFilters, selected?: string) {
   }
 }
 
-export async function listCustomers(q: string, page = 1, f: { vip?: number | null; top?: boolean } = {}) {
-  const perPage = 30
+export async function listCustomers(q: string, page = 1, f: { vip?: number | null; top?: boolean; perPage?: number } = {}) {
+  const perPage = f.perPage || 30
   const w: string[] = []
   const args: unknown[] = []
   if (q.trim()) {
@@ -185,7 +185,7 @@ export async function listCustomers(q: string, page = 1, f: { vip?: number | nul
   return { rows, total, page, pages: Math.max(1, Math.ceil(total / perPage)) }
 }
 
-export type AdminProductFilters = { q?: string; status?: string; category?: number; type?: string; stock?: string; page?: number }
+export type AdminProductFilters = { q?: string; status?: string; category?: number; type?: string; stock?: string; page?: number; perPage?: number }
 
 export async function listAdminProducts(f: AdminProductFilters) {
   const w: string[] = []
@@ -213,12 +213,12 @@ export async function listAdminProducts(f: AdminProductFilters) {
   }
   if (f.stock === 'out') w.push(`p.track_stock=1 AND p.type<>'bundle' AND ${stockExpr} <= 0`)
   const where = w.length ? `WHERE ${w.join(' AND ')}` : ''
-  const perPage = 40
+  const perPage = f.perPage || 40
   const page = Math.max(1, f.page || 1)
   const total = (await db().prepare(`SELECT COUNT(*) n FROM products p ${where}`).get(...args) as { n: number }).n
   const rows = await db()
       .prepare(
-        `SELECT p.id, p.type, p.sku, p.name, p.slug, p.status, p.price, p.sale_price, p.track_stock, p.is_demo, p.updated_at,
+        `SELECT p.id, p.type, p.sku, p.name, p.slug, p.status, p.price, p.sale_price, p.sale_starts_at, p.sale_ends_at, p.cost, p.track_stock, p.is_demo, p.updated_at,
         c.name AS category_name, ${stockExpr} AS stock_total,
         (SELECT COUNT(*) FROM variants v WHERE v.product_id=p.id) AS variants_count,
         (SELECT (CASE WHEN m.path LIKE 'static/%' THEN '/' || substr(m.path, 8) ELSE '/media/' || m.path END) || '-' || (m.sizes::jsonb->>0) || '.' || m.ext
@@ -226,7 +226,7 @@ export async function listAdminProducts(f: AdminProductFilters) {
        FROM products p LEFT JOIN categories c ON c.id=p.category_id ${where} ORDER BY p.id DESC LIMIT ? OFFSET ?`,
       )
       .all(...args, perPage, (page - 1) * perPage) as {
-    id: number; type: string; sku: string; name: string; slug: string; status: string; price: number; sale_price: number | null
+    id: number; type: string; sku: string; name: string; slug: string; status: string; price: number; sale_price: number | null; sale_starts_at: string | null; sale_ends_at: string | null; cost: number | null
     track_stock: number; is_demo: number; updated_at: string; category_name: string | null; stock_total: number; variants_count: number; thumb: string | null
   }[]
   return { rows, total, page, pages: Math.max(1, Math.ceil(total / perPage)) }

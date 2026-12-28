@@ -4,6 +4,7 @@ import { Plus, Gift } from 'lucide-react'
 import { requirePage } from '@/lib/server/auth'
 import { listAdminProducts } from '@/lib/server/admin/queries'
 import { db } from '@/lib/server/db'
+import { PdfButton } from '@/components/admin/PdfButton'
 import { PageHead } from '@/components/admin/ui'
 import { SearchInput, SelectFilter, PagerLinks, Toolbar } from '@/components/admin/UrlFilters'
 import { ProductsTable } from '@/components/admin/ProductsTable'
@@ -18,6 +19,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHead title="المنتجات" subtitle={<span className="num">{r.total} منتج</span>}>
+        <PdfButton kind="products" />
         <Link className="a-btn a-btn--ghost" href="/admin/products/new?type=bundle">
           <Gift size={16} /> مجموعة جديدة
         </Link>

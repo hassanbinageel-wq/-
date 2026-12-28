@@ -4,6 +4,8 @@ import { getSetting, storeWhatsapp } from '@/lib/server/settings'
 import { themeCss, fontPreloads } from '@/lib/server/theme-css'
 import { StoreProvider } from '@/components/store/StoreProvider'
 import { CouponLink } from '@/components/store/CouponLink'
+import { GiftPop } from '@/components/store/GiftPop'
+import { WelcomePop } from '@/components/store/WelcomePop'
 import { RestoreCart } from '@/components/store/RestoreCart'
 import { Header } from '@/components/store/Header'
 import { MobileNav } from '@/components/store/MobileNav'
@@ -75,6 +77,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <QuickView />
         <CouponLink />
         <RestoreCart />
+        <GiftPop />
+        <WelcomePop />
         {!ctx.isAdmin && !ctx.preview && <VisitBeacon />}
         {ctx.preview && (
           <div className="preview-bar no-print">

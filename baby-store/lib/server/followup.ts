@@ -6,7 +6,7 @@ import { getPublishedAppearance } from './appearance'
 import { randomToken } from './security'
 import { ApiError } from './errors'
 import { validatePhone, waLink } from '../shared/phone'
-import { formatMoney } from '../shared/money'
+import { formatMoneyText } from '../shared/money'
 import type { CartLineInput, CartLineSnapshot } from '../shared/types'
 
 // متابعة العملاء: من ينتظر توفر منتج، ومن كتب رقمه في صفحة الطلب ولم يكمله.
@@ -143,7 +143,7 @@ export async function listCarts(): Promise<CartView[]> {
     const text = fill(body, {
       customer_name: r.name.split(' ')[0] || '',
       items: lines.map((l) => `• ${l.name}${l.qty > 1 ? ` × ${l.qty}` : ''}`).join('\n'),
-      total: formatMoney(r.total, cur),
+      total: formatMoneyText(r.total, cur),
       cart_link: `${origin()}/cart?restore=${r.token}`,
       store_name: store,
     })

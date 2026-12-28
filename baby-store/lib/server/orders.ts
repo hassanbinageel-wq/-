@@ -11,7 +11,7 @@ import { redeemPoints, syncOrderPoints } from './loyalty'
 import { customerSpending, vipThreshold } from './customers'
 import { settleCarts } from './followup'
 import { validatePhone, formatIntl, maskName, maskPhone, waLink } from '../shared/phone'
-import { formatMoney, convertMoney } from '../shared/money'
+import { formatMoneyText, convertMoney } from '../shared/money'
 import { pickCurrency, orderCurrency, orderBaseCurrency } from './currency'
 import { formatDateTime } from '../shared/dates'
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, FULFILLMENT_LABELS, type OrderStatus, type PaymentStatus } from '../shared/constants'
@@ -427,7 +427,7 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
 
     await d.prepare('INSERT INTO order_events(order_id,type,message,public) VALUES(?,?,?,1)').run(orderId, 'created', 'تم استلام الطلب وهو بانتظار التأكيد والتحويل')
     await d.prepare("INSERT INTO notifications(type,title,body,link,permission) VALUES('order','طلب جديد',?,?,'orders')").run(
-      `${number} — ${clean(c.name, 80)} — ${formatMoney(quote.total, store.currency)}`,
+      `${number} — ${clean(c.name, 80)} — ${formatMoneyText(quote.total, store.currency)}`,
       `/admin/orders/${orderId}`,
     )
     // العميل تجاوز بهذا الطلب حد «عميل مميز»: تنبيه مرة واحدة
@@ -436,7 +436,7 @@ export async function createOrder(input: CreateOrderInput, ctx: { ipHash: string
       const { spent } = await customerSpending(customerId)
       if (spent >= vip && spent - quote.total < vip) {
         await d.prepare("INSERT INTO notifications(type,title,body,link,permission) VALUES('vip','عميل مميز جديد',?,?,'orders')").run(
-          `${clean(c.name, 80)} — مشترياته ${formatMoney(spent, store.currency)}`,
+          `${clean(c.name, 80)} — مشترياته ${formatMoneyText(spent, store.currency)}`,
           `/admin/customers/${customerId}`,
         )
       }
@@ -681,7 +681,7 @@ export async function buildOrderWhatsappMessage(o: OrderRow, items: OrderItemRow
   const store = await getSetting('store')
   const base = orderBaseCurrency(o, store)
   const cur = orderCurrency(o, store)
-  const m = (c: number) => formatMoney(c, cur)
+  const m = (c: number) => formatMoneyText(c, cur)
   const masked = !!opts.masked
   const L: string[] = []
   L.push(`طلب جديد من متجر ${await storeName()}`)
@@ -741,7 +741,7 @@ export async function buildOrderWhatsappMessage(o: OrderRow, items: OrderItemRow
   if (o.fulfillment === 'delivery') L.push(`الشحن: ${o.shipping_fee ? m(o.shipping_fee) : 'مجاني'}`)
   if (cur.id !== 'base') {
     L.push(`الإجمالي المطلوب: ${m(o.total)} (${cur.label})`)
-    L.push(`ما يعادل: ${formatMoney(o.total, base)} — سعر الصرف المعتمد: 1 ${base.symbol} = ${cur.rate} ${cur.symbol}`)
+    L.push(`ما يعادل: ${formatMoneyText(o.total, base)} — سعر الصرف المعتمد: 1 ${base.symbol} = ${cur.rate} ${cur.symbol}`)
   } else L.push(`الإجمالي المطلوب: ${m(o.total)} (${base.label || o.currency})`)
   const method = opts.methodName ?? o.transfer_method_name
   if (method) L.push(`وسيلة التحويل المختارة: ${method}`)
@@ -779,8 +779,8 @@ export async function fillTemplate(body: string, o: OrderRow, origin?: string): 
     customer_name: o.customer_name.split(' ')[0] || o.customer_name,
     customer_full_name: o.customer_name,
     order_number: ltr(o.number),
-    total: cur.id !== 'base' ? `${formatMoney(o.total, cur)} (${cur.label})` : formatMoney(o.total, cur),
-    remaining_amount: formatMoney(Math.max(0, sum.balance), cur),
+    total: cur.id !== 'base' ? `${formatMoneyText(o.total, cur)} (${cur.label})` : formatMoneyText(o.total, cur),
+    remaining_amount: formatMoneyText(Math.max(0, sum.balance), cur),
     store_name: await storeName(),
     tracking_link: trackingUrl(o, origin),
     transfer_methods: methodsText,

@@ -76,8 +76,8 @@ export async function themeCss(a: Appearance): Promise<string> {
   )
   parts.push(`:root{
   --radius:${Math.max(0, Math.min(32, a.theme.radius))}px;
-  --font-body:${familyOf(a.theme.fontBody, a)}, system-ui, sans-serif;
-  --font-heading:${familyOf(a.theme.fontHeading, a)}, system-ui, sans-serif;
+  --font-body:'Riyal Sign', ${familyOf(a.theme.fontBody, a)}, system-ui, sans-serif;
+  --font-heading:'Riyal Sign', ${familyOf(a.theme.fontHeading, a)}, system-ui, sans-serif;
   --heading-weight:${medium ? 500 : 700};
   --base-size:${Math.max(14, Math.min(19, a.theme.baseSize))}px;
   --card-aspect:${a.productCard.aspect};--card-fit:${a.productCard.fit};

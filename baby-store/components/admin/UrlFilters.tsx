@@ -70,6 +70,21 @@ export function SelectFilter({ param, options, label, reset }: { param: string; 
   )
 }
 
+/** أزرار تصفية ظاهرة كلها مع عدد كل واحد */
+export function ChipFilter({ param, options, all, total, label }: { param: string; options: { value: string; label: string; count: number }[]; all: string; total: number; label: string }) {
+  const { sp, set } = useUrlParams()
+  const cur = sp.get(param) || ''
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {[{ value: '', label: all, count: total }, ...options].map((o) => (
+        <button key={o.value} type="button" aria-pressed={cur === o.value} onClick={() => set({ [param]: o.value || null }, { replace: true })}>
+          {o.label} <span className="num">{o.count}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function DateFilter({ param, label, reset }: { param: string; label: string; reset?: string }) {
   const { sp, set } = useUrlParams()
   return (

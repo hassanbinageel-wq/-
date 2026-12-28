@@ -51,13 +51,14 @@ async function orderInput(phone: string) {
 }
 
 test('تحويل وتنسيق المبالغ: العملة الأساسية بالهللات، والريال اليمني بسعر الصرف والتقريب', () => {
-  const { formatMoney, convertMoney, plainAmount, DEFAULT_CURRENCY } = m.money
-  assert.equal(formatMoney(12550, DEFAULT_CURRENCY), '125.50 ر.س')
-  assert.equal(formatMoney(12500, DEFAULT_CURRENCY), '125 ر.س')
+  const { formatMoney, formatMoneyText, convertMoney, plainAmount, DEFAULT_CURRENCY } = m.money
+  assert.equal(formatMoneyText(12550, DEFAULT_CURRENCY), '125.50 ر.س')
+  assert.equal(formatMoney(12550, DEFAULT_CURRENCY), '125.50\u00A0\u20C1')
+  assert.equal(formatMoneyText(12500, DEFAULT_CURRENCY), '125 ر.س')
   const yer = { code: 'YER', symbol: 'ر.ي', decimals: 0, numerals: 'latn' as const, rate: 140, roundTo: 1 }
   assert.equal(convertMoney(12550, yer), 1757000)
-  assert.equal(formatMoney(12550, yer), '17,570 ر.ي')
-  assert.equal(formatMoney(12550, { ...yer, roundTo: 50 }), '17,550 ر.ي')
+  assert.equal(formatMoney(12550, yer), '17,570\u00A0ر.ي')
+  assert.equal(formatMoney(12550, { ...yer, roundTo: 50 }), '17,550\u00A0ر.ي')
   assert.equal(plainAmount(12550, yer), '17570')
 })
 
@@ -88,7 +89,7 @@ test('الطلب يحفظ عملة العرض وسعر الصرف وقته، و�
   await m.settings.setSetting('store', { ...s2, displayCurrencies: s2.displayCurrencies.map((c) => (c.id === 'yer_sanaa' ? { ...c, rate: 150 } : c)) })
   m.settings.clearSettingsCache()
   const cur = m.currency.orderCurrency(o, await m.settings.getSetting('store'))
-  assert.equal(m.money.formatMoney(o.total, cur), '37,240 ر.ي')
+  assert.equal(m.money.formatMoney(o.total, cur), '37,240\u00A0ر.ي')
   // بدون اختيار عملة: بالعملة الأساسية
   const r2 = await m.orders.createOrder(await orderInput('775600002'), { ipHash: 'x' })
   assert.equal((await m.orders.getOrder(r2.id))!.display_currency, null)

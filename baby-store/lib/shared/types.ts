@@ -59,6 +59,12 @@ export type SpendGiftSettings = {
 }
 
 /** رصيد العميل: نسبة من مشترياته تعود له خصماً في طلب قادم */
+/** نافذة التسجيل عند فتح الموقع، ورصيد من يسجل منها (بالهللات) */
+export type WelcomeSettings = {
+  enabled: boolean
+  amount: number
+}
+
 export type LoyaltySettings = {
   enabled: boolean
   percent: number
@@ -105,6 +111,8 @@ export type AllSettings = {
   gifts: GiftSettings
   spendGift: SpendGiftSettings
   loyalty: LoyaltySettings
+  welcome: WelcomeSettings
+  statusIcons: import('./status-icons').StatusIcons
   vip: VipSettings
   followup: FollowupSettings
   personalization: PersonalizationSettings
@@ -388,3 +396,6 @@ export type Quote = {
   prepDaysMin: number | null
   prepDaysMax: number | null
 }
+
+/** جدول جاهز للرسم في ملف PDF. w: عرض العمود النسبي */
+export type PdfTable = { title: string; store: string; date: string; cols: { label: string; w: number }[]; rows: string[][]; total: string[]; notes: string[] }

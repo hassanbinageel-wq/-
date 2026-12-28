@@ -3,6 +3,7 @@ import { removeMail, saveMail, sendMailTest } from '../mail'
 import { parseEmail } from '../email-check'
 import { removeKey, resendProducts, saveKey, sendTest } from '../shayyek'
 import { z } from 'zod'
+import { STATUS_ICONS, STATUS_STEPS, type StatusIconKey } from '../../shared/status-icons'
 import { json, readJson } from '../api'
 import { ApiError } from '../errors'
 import { db, tx } from '../db'
@@ -166,6 +167,10 @@ const SETTING_SCHEMAS = {
     .object({ enabled: z.boolean(), threshold: z.number().int().min(0).max(1e9), productId: z.number().int().positive().nullable(), name: z.string().trim().max(80) })
     .refine((v) => !v.enabled || v.threshold > 0, 'اكتب المبلغ الذي تُمنح عنده الهدية'),
   loyalty: z.object({ enabled: z.boolean(), percent: z.number().int().min(1, 'اكتب نسبة من 1 إلى 50').max(50, 'النسبة 50% بحد أقصى') }),
+  statusIcons: z.object(Object.fromEntries(STATUS_STEPS.map((k) => [k, z.enum(Object.keys(STATUS_ICONS) as [StatusIconKey, ...StatusIconKey[]])]))),
+  welcome: z
+    .object({ enabled: z.boolean(), amount: z.number().int().min(0).max(1e7) })
+    .refine((v) => !v.enabled || v.amount > 0, 'اكتب المبلغ الذي يحصل عليه من يسجل'),
   vip: z.object({ enabled: z.boolean(), threshold: z.number().int().min(0).max(1e10) }).refine((v) => !v.enabled || v.threshold > 0, 'اكتب المبلغ الذي يصير عنده العميل مميزاً'),
   followup: z.object({ alertsEnabled: z.boolean(), alertMessage: s(1500).min(1, 'اكتب نص الرسالة'), cartsEnabled: z.boolean(), cartDelayMinutes: z.number().int().min(15).max(4320), cartMessage: s(1500).min(1, 'اكتب نص الرسالة') }),
   personalization: z.object({ enabled: z.boolean() }),
@@ -177,7 +182,7 @@ const SETTING_SCHEMAS = {
 
 type SettingKey = keyof typeof SETTING_SCHEMAS
 
-function crud(table: string, schema: z.ZodTypeAny, toRow: (b: never) => Record<string, unknown>, perm: Route['perm'], extra?: { beforeDelete?: (id: number) => void; after?: () => void }): Route[] {
+function crud(table: string, schema: z.ZodTypeAny, toRow: (b: never) => Record<string, unknown>, perm: Route['perm'], extra?: { beforeDelete?: (id: number) => Promise<void>; after?: () => void }): Route[] {
   return [
     {
       method: 'POST',
@@ -211,7 +216,7 @@ function crud(table: string, schema: z.ZodTypeAny, toRow: (b: never) => Record<s
       perm,
       handler: async ({ params }) => {
         const id = num(params.id)
-        extra?.beforeDelete?.(id)
+        await extra?.beforeDelete?.(id)
         await db().prepare(`DELETE FROM ${table} WHERE id=?`).run(id)
         extra?.after?.()
         return json({ ok: true })
@@ -441,6 +446,8 @@ export const SETTINGS_ROUTES: Route[] = [
   }), 'owner'),
   ...crud('coupons', couponSchema, (b: z.infer<typeof couponSchema>) => {
     if (b.type === 'percent' && b.value > 10000) throw new ApiError(400, 'نسبة الخصم لا تتجاوز 100%')
+    if (b.startsAt && b.endsAt && b.endsAt <= b.startsAt) throw new ApiError(400, 'وقت انتهاء الكوبون لازم يكون بعد وقت بدايته')
+    if (b.perCustomerLimit != null && b.perCustomerLimit > 1000) throw new ApiError(400, 'خانة «كم مرة يستخدمه كل عميل؟» للعدد، مثل 1، وليست لرقم الجوال')
     return {
       code: b.code.toUpperCase(), description: b.description || null, type: b.type, value: b.value, min_order: b.minOrder, max_discount: b.maxDiscount,
       starts_at: b.startsAt, ends_at: b.endsAt, usage_limit: b.usageLimit, per_customer_limit: b.perCustomerLimit,

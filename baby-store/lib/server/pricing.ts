@@ -13,7 +13,7 @@ import {
 } from './catalog'
 import { getSetting } from './settings'
 import { getMedia, mediaUrl } from './media'
-import { earnedPoints, pointsBalance, redeemable } from './loyalty'
+import { balanceOn, earnedPoints, pointsBalance, redeemable } from './loyalty'
 import { normalizeArabic } from '../shared/arabic'
 import { roundMoney, formatMoney } from '../shared/money'
 import type { CartLineInput, ProductOption, Quote, QuoteLine } from '../shared/types'
@@ -406,12 +406,12 @@ export async function computeQuote(input: QuoteInput): Promise<QuoteResult> {
   // رصيد العميل: الخصم به كالدفع، فلا يؤثر على الشحن المجاني ولا الهدية
   const ly = settings.loyalty
   let points: Quote['points'] = null
-  if (ly.enabled) {
+  if (await balanceOn()) {
     const base = subtotal - discount
     const balance = input.accountId ? await pointsBalance(input.accountId) : 0
     const available = redeemable(balance, base)
     const used = input.usePoints && input.accountId ? available : 0
-    points = { loggedIn: !!input.accountId, balance, available, discount: used, earn: earnedPoints(base - used, ly.percent) }
+    points = { loggedIn: !!input.accountId, balance, available, discount: used, earn: ly.enabled ? earnedPoints(base - used, ly.percent) : 0 }
   }
 
   // التغليف

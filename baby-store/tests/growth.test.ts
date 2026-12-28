@@ -193,7 +193,7 @@ test('رصيد العميل: يُكسب بعد الاكتمال والدفع، �
   // «الهدايا والرصيد»: المستخدم والقادم والهدايا، وزائر بلا حساب لا رصيد له
   await m.db.db().prepare("INSERT INTO order_items(order_id,product_type,name,sku,options,unit_price,qty,line_total,personalization_fee,components) VALUES(?,'gift','هدية: عينة','GIFT','[]',0,1,0,0,'[]')").run(o2.id)
   const perks = await m.loyalty.customerPerks((await m.db.db().prepare('SELECT phone FROM customer_accounts WHERE id=?').get<{ phone: string }>(accountId))!.phone)
-  assert.deepEqual(perks.points, { balance: 0, used: 2000, pending: 900 })
+  assert.deepEqual(perks.points, { accountId, store: [], balance: 0, used: 2000, pending: 900 })
   assert.deepEqual((await m.loyalty.customerPerks(o2.customer_phone)).points, perks.points)
   const [gift] = (await m.loyalty.customerPerks(o2.customer_phone)).gifts
   assert.deepEqual([gift.number, gift.name, gift.taken, gift.taken_at], [o2.number, 'عينة', false, null])
@@ -354,4 +354,53 @@ test('رقم لا يطابق الدولة المختارة: يُقترح تصح�
   assert.deepEqual([dialCodeOf('+966559559551'), dialCodeOf('00967771234567'), dialCodeOf('0559559551')], ['966', '967', ''])
   assert.equal(validatePhone('967', '0559559551').ok, false)
   assert.deepEqual(validatePhone('966', '0559559551'), { ok: true, intl: '966559559551' })
+})
+
+test('نافذة التسجيل: من يسجل منها يحصل على المبلغ مرة واحدة ويستخدمه في طلبه، وغيره لا', async () => {
+  await m.settings.setSetting('welcome', { enabled: true, amount: 1000 })
+  await m.settings.setSetting('loyalty', { enabled: false, percent: 5 })
+  const reg = (phone: string, email: string, source?: 'popup') => m.accounts.registerAccount({ phoneCode: '967', phone, password: 'ward-7788', email, name: 'ليلى سعيد', source }, `w${phone}`)
+  const a = await reg('771000091', 'laila@gmail.com', 'popup')
+  const b = await reg('771000092', 'other91@gmail.com')
+  assert.ok(a.step === 'done' && b.step === 'done')
+  assert.equal(await m.loyalty.pointsBalance(a.account.id), 1000)
+  assert.equal(await m.loyalty.pointsBalance(b.account.id), 0)
+  await assert.rejects(reg('771000091', 'laila2@gmail.com', 'popup'), (e: { code?: string }) => e.code === 'EXISTS')
+  const o = await order(1, { account: a.account.id, usePoints: true, phone: '771000091' })
+  assert.equal(o.points_discount, 1000)
+  assert.equal(o.points_rate, 0)
+  assert.equal(await m.loyalty.pointsBalance(a.account.id), 0)
+  // اشترى من المحل بجزء من رصيده
+  await m.loyalty.adjustPoints(a.account.id, 1000, '', actor)
+  await assert.rejects(m.loyalty.spendInStore(a.account.id, 1001, '', actor), /فقط/)
+  assert.equal(await m.loyalty.spendInStore(a.account.id, 400, 'عطر', actor), 600)
+  const perks = (await m.loyalty.customerPerks('967771000091')).points!
+  assert.deepEqual([perks.balance, perks.used, perks.store.length, perks.store[0].amount, perks.store[0].by], [600, 1400, 1, 400, actor.name])
+  assert.ok(perks.store[0].at)
+  assert.equal((await m.loyalty.topAccounts('771000091'))[0].id, a.account.id)
+  const w = await m.loyalty.welcomeSignups()
+  assert.deepEqual([w.total, w.given, w.ordered, w.rows[0].phone, w.rows[0].orders], [1, 1000, 1, '967771000091', 1])
+  await m.settings.setSetting('welcome', { enabled: false, amount: 1000 })
+  const c = await reg('771000093', 'late93@gmail.com', 'popup')
+  assert.ok(c.step === 'done')
+  assert.equal(await m.loyalty.pointsBalance(c.account.id), 0)
+})
+
+test('الكوبون: يُضاف، ويُرفض رقم الجوال مكان عدد المرات، والمستخدم في طلب لا يُحذف', async () => {
+  const { SETTINGS_ROUTES } = await import('../lib/server/admin/settings-routes')
+  const { NextRequest } = await import('next/server')
+  const call = async (method: string, path: string, body?: object, params: Record<string, string> = {}) => {
+    const r = SETTINGS_ROUTES.find((x) => x.method === method && x.path === path)!
+    const req = new NextRequest('http://x/', { method, ...(body ? { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } } : {}) })
+    return (await r.handler({ req, params, user: { id: 1, name: 'x' } as never, ip: 'x', query: new URLSearchParams() })).json()
+  }
+  const base = { code: '200', description: 'هلا', type: 'percent', value: 1000, minOrder: null, maxDiscount: null, startsAt: null, endsAt: null, usageLimit: null, perCustomerLimit: 1, categoryIds: [], productIds: [], combineWithSale: true, active: true }
+  const { id } = await call('POST', 'coupons', base)
+  assert.ok(id > 0)
+  await assert.rejects(call('POST', 'coupons', { ...base, code: 'P1X', perCustomerLimit: 773049942 }), /لرقم الجوال/)
+  await assert.rejects(call('POST', 'coupons', { ...base, code: 'P2X', startsAt: '2026-12-28T00:00:00.000Z', endsAt: '2026-12-28T00:00:00.000Z' }), /بعد وقت بدايته/)
+  const o = await order(1, { phone: '771000095' })
+  await m.db.db().prepare('UPDATE orders SET coupon_id=? WHERE id=?').run(id, o.id)
+  await assert.rejects(call('DELETE', 'coupons/:id', undefined, { id: String(id) }), /مستخدم/)
+  assert.ok(await m.db.db().prepare('SELECT 1 FROM coupons WHERE id=?').get(id))
 })

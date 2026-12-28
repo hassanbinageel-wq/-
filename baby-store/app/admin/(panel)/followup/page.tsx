@@ -1,14 +1,17 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { can, requirePage } from '@/lib/server/auth'
 import { getSetting } from '@/lib/server/settings'
 import { listAlerts, listCarts } from '@/lib/server/followup'
-import { loyaltyStats, topAccounts } from '@/lib/server/loyalty'
+import { loyaltyStats, storeSpends, topAccounts, welcomeSignups } from '@/lib/server/loyalty'
 import { formatDateTime } from '@/lib/shared/dates'
 import { formatMoney } from '@/lib/shared/money'
 import { formatIntl } from '@/lib/shared/phone'
+import { SearchInput, Toolbar } from '@/components/admin/UrlFilters'
+import { SpendBalance } from '@/components/admin/SpendBalance'
 import { PageHead } from '@/components/admin/ui'
-import { FollowupActions, FollowupSettingsCard, LoyaltyCard } from '@/components/admin/FollowupPanel'
+import { FollowupActions, FollowupSettingsCard, LoyaltyCard, WelcomeCard } from '@/components/admin/FollowupPanel'
 
 export const metadata = { title: 'المتابعة والولاء' }
 
@@ -16,9 +19,10 @@ const TABS = [
   { key: 'alerts', label: 'التوفر' },
   { key: 'carts', label: 'السلات' },
   { key: 'points', label: 'رصيد العميل', owner: true },
+  { key: 'welcome', label: 'نافذة التسجيل', owner: true },
 ]
 
-export default async function FollowupPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function FollowupPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
   const user = await requirePage('orders')
   const owner = can(user, 'owner')
   const tabs = TABS.filter((t) => owner || !t.owner)
@@ -140,15 +144,67 @@ export default async function FollowupPage({ searchParams }: { searchParams: Pro
         {owner && <FollowupSettingsCard kind="carts" initial={settings} />}
       </>
     )
+  } else if (tab === 'welcome') {
+    const w = await welcomeSignups()
+    content = (
+      <>
+        <WelcomeCard initial={await getSetting('welcome')} />
+        <div className="a-stats">
+          <div className="a-stat"><span>سجلوا من النافذة</span><b className="num">{w.total}</b></div>
+          <div className="a-stat a-stat--ok"><span>طلبوا بعد التسجيل</span><b className="num">{w.ordered}</b></div>
+          <div className="a-stat"><span>الرصيد المُهدى</span><b className="num">{formatMoney(w.given, store.currency)}</b></div>
+        </div>
+        {w.rows.length ? (
+          <div className="a-table-wrap">
+            <table className="a-table a-table--cards">
+              <thead>
+                <tr>
+                  <th>الاسم</th>
+                  <th>الجوال</th>
+                  <th>الإيميل</th>
+                  <th>سجّل في</th>
+                  <th>رصيده الآن</th>
+                  <th>طلباته</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {w.rows.map((r) => (
+                  <tr key={r.id}>
+                    <td data-label="الاسم">{r.customer_id ? <Link className="rowlink" href={`/admin/customers/${r.customer_id}`}>{r.name}</Link> : <b>{r.name}</b>}</td>
+                    <td data-label="الجوال"><bdi className="num">{formatIntl(r.phone)}</bdi></td>
+                    <td data-label="الإيميل" className="small" style={{ overflowWrap: 'anywhere' }}><bdi>{r.email || '—'}</bdi></td>
+                    <td data-label="سجّل في" className="small">{at(r.created_at)}</td>
+                    <td data-label="رصيده الآن" className="num">{formatMoney(r.balance, store.currency)}</td>
+                    <td data-label="طلباته" className="num">{r.orders || <span className="muted">لم يطلب بعد</span>}</td>
+                    <td data-cell="aux"><SpendBalance accountId={r.id} name={r.name} balance={r.balance} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="a-card a-empty">لم يسجل أحد من النافذة بعد.</p>
+        )}
+      </>
+    )
   } else {
     const stats = await loyaltyStats()
-    const top = await topAccounts()
+    const top = await topAccounts(sp.q)
+    const spends = await storeSpends()
     content = (
       <>
         <LoyaltyCard initial={await getSetting('loyalty')} stats={stats} />
-        {top.length > 0 && (
+        {(top.length > 0 || sp.q) && (
           <div className="a-card" style={{ maxWidth: 720 }}>
             <h2>أرصدة العملاء</h2>
+            <p className="small muted">اشترى من المحل واستخدم رصيده؟ ابحث عنه واضغط «استخدمه في المحل»، ويُخصم المبلغ ويُسجل اليوم والوقت.</p>
+            <Suspense>
+              <Toolbar>
+                <SearchInput placeholder="ابحث بالاسم أو الجوال" />
+              </Toolbar>
+            </Suspense>
+            {!top.length && <p className="a-empty">لا يوجد حساب بهذا الاسم أو الرقم</p>}
             <div className="a-table-wrap" style={{ border: 0 }}>
               <table className="a-table">
                 <tbody>
@@ -158,12 +214,34 @@ export default async function FollowupPage({ searchParams }: { searchParams: Pro
                         {c.customer_id ? <Link className="rowlink" href={`/admin/customers/${c.customer_id}`}>{c.name}</Link> : <b>{c.name}</b>}
                         <div className="small muted"><bdi className="num">{formatIntl(c.phone)}</bdi></div>
                       </td>
-                      <td className="num" style={{ textAlign: 'end' }}>{formatMoney(c.balance, store.currency)}</td>
+                      <td className="num" style={{ textAlign: 'end' }}>
+                        <span className="bal-cell">
+                          <b>{formatMoney(c.balance, store.currency)}</b>
+                          <SpendBalance accountId={c.id} name={c.name} balance={Number(c.balance)} />
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+        {spends.length > 0 && (
+          <div className="a-card" style={{ maxWidth: 720 }}>
+            <h2>استخدموا رصيدهم في المحل</h2>
+            <ul className="bal-log">
+              {spends.map((x) => (
+                <li key={x.id}>
+                  <span>
+                    {x.customer_id ? <Link className="rowlink" href={`/admin/customers/${x.customer_id}`}>{x.name}</Link> : <b>{x.name}</b>}
+                    <span className="small muted">{at(x.at)}{x.user_name && ` — سجّله ${x.user_name}`}</span>
+                    {x.note && <span className="small muted">{x.note}</span>}
+                  </span>
+                  <b className="num">{formatMoney(Number(x.amount), store.currency)}</b>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </>

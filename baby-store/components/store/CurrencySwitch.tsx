@@ -1,5 +1,6 @@
 'use client'
 
+import { signOf } from '@/lib/shared/money'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
@@ -60,7 +61,7 @@ export function CurrencySwitch({ floating }: { floating?: boolean }) {
     <div ref={root} className={`cur-switch ${floating ? 'cur-switch--float no-print' : ''}`} aria-busy={pending} onKeyDown={onKeyDown}>
       <button ref={btn} type="button" className="cur-switch__btn" disabled={pending} aria-haspopup="menu" aria-expanded={open} aria-label={`عملة عرض الأسعار: ${current.label}`} onClick={() => setOpen((x) => !x)}>
         <Flag code={current.code} />
-        <span>{floating ? current.symbol : current.label}</span>
+        <span>{floating ? signOf(current) : current.label}</span>
         <ChevronDown size={15} strokeWidth={2.4} aria-hidden="true" />
       </button>
       {open && (

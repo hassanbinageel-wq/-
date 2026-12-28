@@ -4,7 +4,7 @@ import { computeQuote, publicQuote } from '@/lib/server/pricing'
 import { relatedCards } from '@/lib/server/catalog'
 import { rateLimit } from '@/lib/server/security'
 import { CUSTOMER_COOKIE, accountFromToken } from '@/lib/server/customer-auth'
-import { getSetting } from '@/lib/server/settings'
+import { balanceOn } from '@/lib/server/loyalty'
 import { ApiError } from '@/lib/server/errors'
 import { lineSchema } from '@/lib/server/schemas'
 import type { ProductCard } from '@/lib/shared/types'
@@ -24,7 +24,7 @@ const schema = z.object({
 export const POST = publicRoute(async ({ req, ip }) => {
   if (!(await rateLimit(`quote:${ip}`, 240, 60)).ok) throw new ApiError(429, 'طلبات كثيرة، حاول بعد قليل')
   const body = await readJson(req, schema)
-  const account = (await getSetting('loyalty')).enabled ? await accountFromToken(req.cookies.get(CUSTOMER_COOKIE)?.value) : null
+  const account = (await balanceOn()) ? await accountFromToken(req.cookies.get(CUSTOMER_COOKIE)?.value) : null
   const q = await computeQuote({
       lines: body.lines.map((l) => ({ ...l, variantId: l.variantId ?? null, personalization: l.personalization ?? null })),
       couponCode: body.couponCode,

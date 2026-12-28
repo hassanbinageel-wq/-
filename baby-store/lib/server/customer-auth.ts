@@ -1,3 +1,4 @@
+import { getSetting } from './settings'
 import crypto from 'node:crypto'
 import { cookies } from 'next/headers'
 import { db, hmac, nowSql, tx } from './db'
@@ -64,7 +65,7 @@ const clean = (s: string | null | undefined, max = 300) =>
 
 export type Profile = { name: string; country?: string | null; city?: string | null; area?: string | null; address?: string | null; landmark?: string | null; mapUrl?: string | null }
 
-type Registration = { phone: string; name: string; email: string; emailKey: string; passwordHash: string; country: string | null; city: string | null }
+type Registration = { phone: string; name: string; email: string; emailKey: string; passwordHash: string; country: string | null; city: string | null; source?: 'popup' | null }
 export type RegisterResult = { step: 'done'; token: string; account: Account } | { step: 'verify'; id: string; email: string }
 
 const CODE_MINUTES = 10
@@ -93,9 +94,13 @@ async function insertAccount(r: Registration, verified: boolean): Promise<{ toke
     if (verified) await d.prepare('UPDATE customer_accounts SET email=NULL, email_key=NULL WHERE email_key=? AND email_verified=0').run(r.emailKey)
     // القيود الفريدة في القاعدة هي الحَكَم عند تسجيلين في اللحظة نفسها
     const row = await d
-      .prepare('INSERT INTO customer_accounts(phone,name,password_hash,country,city,email,email_key,email_verified) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING id')
-      .get<{ id: number }>(r.phone, r.name, r.passwordHash, r.country, r.city, r.email, r.emailKey, verified ? 1 : 0)
+      .prepare('INSERT INTO customer_accounts(phone,name,password_hash,country,city,email,email_key,email_verified,source) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING id')
+      .get<{ id: number }>(r.phone, r.name, r.passwordHash, r.country, r.city, r.email, r.emailKey, verified ? 1 : 0, r.source || null)
     if (!row) throw new ApiError(409, 'يوجد حساب مسجل بهذا الرقم أو الإيميل. سجّل الدخول بكلمة المرور', 'EXISTS')
+    if (r.source === 'popup') {
+      const w = await getSetting('welcome')
+      if (w.enabled && w.amount > 0) await d.prepare("INSERT INTO loyalty_points(account_id,points,kind) VALUES(?,?,'welcome')").run(row.id, w.amount)
+    }
     return row.id
   })
   return { token: await newSession(id), account: (await getAccount(id))! }
@@ -122,7 +127,7 @@ async function issueCode(idHash: string, email: string, emailKey: string, ip: st
  * وإلا يُنشأ الحساب مباشرة ويبقى إيميله «غير مؤكد».
  */
 export async function registerAccount(
-  input: { phoneCode: string; phone: string; password: string; email: string; website?: string | null } & Profile,
+  input: { phoneCode: string; phone: string; password: string; email: string; website?: string | null; source?: 'popup' | null } & Profile,
   ip: string,
 ): Promise<RegisterResult> {
   const lim = await rateLimit(`acct-reg:${ip}`, 10, 60 * 60)
@@ -148,6 +153,7 @@ export async function registerAccount(
   const reg: Registration = {
     phone: ph.intl, name, email: mail.email, emailKey: mail.key, passwordHash: hashPassword(input.password),
     country: clean(input.country, 60) || null, city: clean(input.city, 60) || null,
+    source: input.source || null,
   }
   if (!verifying) return { step: 'done', ...(await insertAccount(reg, false)) }
   const id = randomToken(24)

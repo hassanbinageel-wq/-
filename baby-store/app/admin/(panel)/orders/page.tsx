@@ -11,6 +11,7 @@ import { formatWhen } from '@/lib/shared/dates'
 import { formatIntl, waLink } from '@/lib/shared/phone'
 import { PerksBox } from '@/components/admin/PerksBox'
 import { customerPerks } from '@/lib/server/loyalty'
+import { PdfButton } from '@/components/admin/PdfButton'
 import { PageHead, OrderStateBadge } from '@/components/admin/ui'
 import { OrderFilterBar, PagerLinks } from '@/components/admin/UrlFilters'
 
@@ -52,6 +53,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     // على الجوال تظهر القائمة، وعند اختيار عميل تظهر طلباته وحدها
     <div className="ob-page" data-open={sp.c && p ? '' : undefined}>
       <PageHead title="الطلبات" subtitle={<span className="num">{r.total ? `${ordersCount(r.total)} من ${count(r.peopleTotal, 'عميل واحد', 'عميلين', 'عملاء', 'عميل')}` : 'لا توجد طلبات'}</span>}>
+        <PdfButton kind="orders" />
         <a className="a-btn a-btn--ghost" href={`/api/admin/orders/export${qs ? `?${qs}` : ''}`}>
           <Download size={16} /> تصدير CSV
         </a>

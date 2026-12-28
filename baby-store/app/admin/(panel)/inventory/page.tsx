@@ -3,84 +3,123 @@ import { Suspense } from 'react'
 import { requirePage } from '@/lib/server/auth'
 import { db } from '@/lib/server/db'
 import { getSetting } from '@/lib/server/settings'
-import { normalizeArabic } from '@/lib/shared/arabic'
+import { formatMoney } from '@/lib/shared/money'
 import { formatDateTime } from '@/lib/shared/dates'
 import { MOVEMENT_REASON_LABELS } from '@/lib/shared/constants'
+import { stockCategories, stockRows, stockTotals } from '@/lib/server/admin/stock'
+import { PdfButton } from '@/components/admin/PdfButton'
 import { PageHead } from '@/components/admin/ui'
-import { SearchInput, SelectFilter, PagerLinks, Toolbar } from '@/components/admin/UrlFilters'
+import { ChipFilter, SearchInput, SelectFilter, PagerLinks, Toolbar } from '@/components/admin/UrlFilters'
 import { StockAdjust } from '@/components/admin/StockAdjust'
 
 export const metadata = { title: 'المخزون' }
-
-type StockRow = { product_id: number; variant_id: number | null; name: string; sku: string; label: string | null; stock: number; threshold: number; status: string }
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requirePage('products')
   const sp = await searchParams
   const tab = sp.tab === 'log' ? 'log' : 'stock'
   const store = await getSetting('store')
-  const low = (await getSetting('inventory')).lowStockThreshold
   const d = db()
   let content: React.ReactNode
   if (tab === 'stock') {
-    const q = normalizeArabic(sp.q || '')
-    const rows = (await d
-      .prepare(
-        `SELECT * FROM (
-      SELECT p.id AS product_id, NULL AS variant_id, p.name, p.sku, NULL AS label, p.stock, COALESCE(p.low_stock_threshold, ?) AS threshold, p.status, p.search_text
-      FROM products p WHERE p.type='simple' AND p.track_stock=1 AND p.status<>'archived'
-      UNION ALL
-      SELECT p.id, v.id, p.name, v.sku, TRIM(COALESCE(v.option1,'') || ' ' || COALESCE(v.option2,'') || ' ' || COALESCE(v.option3,'')), v.stock, COALESCE(p.low_stock_threshold, ?), p.status, p.search_text || ' ' || lower(v.sku)
-      FROM variants v JOIN products p ON p.id=v.product_id WHERE p.type='variable' AND p.track_stock=1 AND p.status<>'archived' AND v.active=1
-    ) WHERE (? = '' OR search_text ILIKE ? OR sku ILIKE ?) ${sp.filter === 'low' ? 'AND stock <= threshold' : sp.filter === 'out' ? 'AND stock <= 0' : ''}
-    ORDER BY stock ASC, name LIMIT 300`,
-      )
-      .all(low, low, q, `%${q}%`, `%${(sp.q || '').toUpperCase()}%`)) as StockRow[]
+    // الأعداد على الأزرار من كل الأقسام، والجدول والإجمالي من القسم المختار
+    const { category, ...rest } = sp
+    const every = await stockRows(rest)
+    const cats = await stockCategories(every)
+    const rows = category ? await stockRows(sp) : every
+    const t = stockTotals(rows)
+    const m = (v: number) => formatMoney(v, store.currency)
+    const noCost = rows.length > 0 && t.missing === rows.length
     content = (
       <>
         <Suspense>
+          <ChipFilter param="category" label="القسم" all="الكل" total={new Set(every.map((r) => r.product_id)).size} options={cats} />
           <Toolbar>
             <SearchInput placeholder="ابحث باسم المنتج أو رقمه" />
             <SelectFilter param="filter" label="كل الأرصدة" options={[{ value: 'low', label: 'منخفض' }, { value: 'out', label: 'نفد' }]} />
           </Toolbar>
         </Suspense>
-        <div className="a-notice small" style={{ marginBottom: 10 }}>
-          الرصيد المعروض هو الكمية المتاحة للبيع؛ الكميات المحجوزة لطلبات بانتظار التحويل مخصومة منه مسبقاً، وتعود تلقائياً عند انتهاء المهلة أو الإلغاء.
-        </div>
-        <div className="a-table-wrap">
-          <table className="a-table a-table--cards">
-            <thead>
-              <tr>
-                <th>المنتج</th>
-                <th>الرقم</th>
-                <th>الرصيد</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={`${r.product_id}-${r.variant_id}`}>
-                  <td data-label="المنتج">
-                    <Link className="rowlink" href={`/admin/products/${r.product_id}`}>
-                      {r.name}
-                    </Link>
-                    {r.label && <div className="small muted">{r.label}</div>}
-                  </td>
-                  <td data-label="الرقم"><bdi className="small">{r.sku}</bdi></td>
-                  <td data-label="الرصيد">
-                    <span className={`a-badge ${r.stock <= 0 ? 'a-badge--danger' : r.stock <= r.threshold ? 'a-badge--warn' : 'a-badge--ok'}`}>
-                      <span className="num">{r.stock}</span>
-                    </span>
-                  </td>
-                  <td data-cell="aux">
-                    <StockAdjust productId={r.product_id} variantId={r.variant_id} label={`${r.name}${r.label ? ` (${r.label})` : ''}`} current={r.stock} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!rows.length && <p className="a-empty">لا توجد نتائج</p>}
-        </div>
+        {rows.length ? (
+          <>
+            <div className="a-table-wrap">
+              <table className="a-table inv">
+                <thead>
+                  <tr>
+                    <th>المنتج</th>
+                    <th>العدد</th>
+                    <th>سعر الشراء</th>
+                    <th>سعر البيع</th>
+                    <th>قيمة الشراء</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const cost = r.cost == null ? <Link href={`/admin/products/${r.product_id}`}>أضف السعر</Link> : m(r.cost)
+                    return (
+                      <tr key={`${r.product_id}-${r.variant_id}`}>
+                        <td className="inv__p">
+                          <div>
+                            {r.thumb ? <img src={r.thumb} alt="" loading="lazy" /> : <i />}
+                            <span>
+                              <Link className="rowlink" href={`/admin/products/${r.product_id}`}>
+                                {r.name}{r.label && ` ${r.label}`}
+                              </Link>
+                              <span className="small muted">{r.category || 'بدون قسم'}</span>
+                              <span className="small muted inv__m">
+                                <span>شراء {cost}</span>
+                                <span>بيع {m(r.price)}</span>
+                              </span>
+                            </span>
+                          </div>
+                        </td>
+                        <td className="inv__q">
+                          <span className={`a-badge ${r.stock <= 0 ? 'a-badge--danger' : r.stock <= r.threshold ? 'a-badge--warn' : 'a-badge--ok'}`}>
+                            <span className="num">{r.stock}</span>
+                          </span>
+                        </td>
+                        <td className="num inv__d">{cost}</td>
+                        <td className="num inv__d">{m(r.price)}</td>
+                        <td className="num inv__d">{r.cost == null ? '—' : <b>{m(Math.max(0, r.stock) * r.cost)}</b>}</td>
+                        <td className="inv__e">
+                          <StockAdjust productId={r.product_id} variantId={r.variant_id} label={`${r.name}${r.label ? ` (${r.label})` : ''}`} current={r.stock} />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="a-stats inv-total">
+              <div className="a-stat">
+                <span>عدد القطع</span>
+                <b className="num">{t.qty}</b>
+              </div>
+              <div className="a-stat">
+                <span>قيمة الشراء</span>
+                <b className="num">{noCost ? '—' : m(t.cost)}</b>
+              </div>
+              <div className="a-stat">
+                <span>قيمة البيع</span>
+                <b className="num">{m(t.value)}</b>
+              </div>
+              <div className="a-stat inv-total__p">
+                <span>الربح المتوقع</span>
+                <b className="num">{noCost ? '—' : m(t.profit)}</b>
+              </div>
+            </div>
+            {t.missing > 0 && (
+              <div className="a-notice a-notice--warn small" style={{ marginTop: 10 }}>
+                <div>
+                  {noCost ? 'لم تكتب أسعار الشراء بعد.' : <>باقي <span className="num">{t.missing}</span> بدون سعر شراء، وهي غير محسوبة في قيمة الشراء والربح.</>} اضغط «أضف السعر» واكتبه في صفحة المنتج.
+                </div>
+              </div>
+            )}
+            <p className="small muted" style={{ marginTop: 10 }}>العدد هو المتاح للبيع. المحجوز لطلبات تنتظر التحويل مخصوم منه، ويرجع إذا انتهت المهلة أو أُلغي الطلب.</p>
+          </>
+        ) : (
+          <p className="a-card a-empty">{category && !sp.q && !sp.filter ? 'لا توجد منتجات في هذا القسم' : 'لا توجد نتائج'}</p>
+        )}
       </>
     )
   } else {
@@ -161,7 +200,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   }
   return (
     <>
-      <PageHead title="المخزون" subtitle="أرصدة المنتجات والخيارات وسجل كل حركة مع السبب والتاريخ" />
+      <PageHead title="المخزون" subtitle="أرصدة المنتجات والخيارات وسجل كل حركة مع السبب والتاريخ">
+        {tab === 'stock' && <PdfButton kind="inventory" />}
+      </PageHead>
       <div className="a-tabs">
         <Link href="/admin/inventory" aria-current={tab === 'stock' ? 'page' : undefined}>
           الأرصدة

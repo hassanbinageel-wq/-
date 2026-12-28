@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Check, Clock, CreditCard, Package, PackageCheck, Truck, XCircle } from 'lucide-react'
+import { Clock, CreditCard, Truck, XCircle } from 'lucide-react'
+import { StatusIcon } from '@/components/StatusIcon'
+import { STATUS_STEPS, type StatusStep } from '@/lib/shared/status-icons'
 import { getOrderByToken } from '@/lib/server/orders'
 import { publicItems, publicEvents } from '@/lib/server/order-view'
 import { getSetting, storeWhatsapp } from '@/lib/server/settings'
@@ -14,13 +16,7 @@ import { WhatsAppIcon } from '@/components/store/Deco'
 
 export const metadata: Metadata = { title: 'متابعة الطلب', robots: { index: false, follow: false } }
 
-const FLOW = [
-  { key: 'pending', label: 'استلام الطلب', icon: Package },
-  { key: 'confirmed', label: 'مؤكد', icon: Check },
-  { key: 'preparing', label: 'قيد التجهيز', icon: PackageCheck },
-  { key: 'shipped', label: 'تم الشحن', icon: Truck },
-  { key: 'completed', label: 'مكتمل', icon: Check },
-] as const
+const FLOW = STATUS_STEPS.map((key) => ({ key, label: key === 'pending' ? 'استلام الطلب' : ORDER_STATUS_LABELS[key] }))
 
 export default async function TrackOrderPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
@@ -28,6 +24,7 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ tok
   if (!o) notFound()
   const store = await getSetting('store')
   const cur = orderCurrency(o, store)
+  const icons = await getSetting('statusIcons')
   const items = await publicItems(o)
   const events = await publicEvents(o.id)
   const stepIdx = FLOW.findIndex((s) => s.key === o.status)
@@ -55,7 +52,7 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ tok
             {FLOW.map((s, i) => (
               <li key={s.key} className={i <= stepIdx ? 'is-done' : ''} aria-current={i === stepIdx ? 'step' : undefined}>
                 <i>
-                  <s.icon size={16} />
+                  <StatusIcon name={icons[s.key]} />
                 </i>
                 {s.label}
               </li>
@@ -137,8 +134,11 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ tok
           <ul className="timeline">
             {events.map((e, i) => (
               <li key={i}>
-                {e.message}
-                <time>{fmt(e.created_at)}</time>
+                <i>{e.step === 'cancelled' ? <XCircle size={18} aria-hidden="true" /> : <StatusIcon name={e.payment ? 'card' : icons[(e.step as StatusStep) || 'pending'] || 'check'} />}</i>
+                <span>
+                  {e.message}
+                  <time>{fmt(e.created_at)}</time>
+                </span>
               </li>
             ))}
           </ul>

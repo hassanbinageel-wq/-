@@ -8,7 +8,7 @@ import { CalendarDays, X, Upload, GripVertical, Search, Trash2, ImagePlus, Star 
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, useSortable, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy, rectSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { formatMoney, type CurrencyConfig } from '@/lib/shared/money'
+import { formatMoney, signOf, type CurrencyConfig } from '@/lib/shared/money'
 import { formatDate, toLocalInput, fromLocalInput } from '@/lib/shared/dates'
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from '@/lib/shared/constants'
 import type { Permission } from '@/lib/shared/constants'
@@ -228,7 +228,7 @@ export function MoneyInput({ value, onChange, id, placeholder, allowEmpty }: { v
         }}
       />
       <span className="muted small" style={{ whiteSpace: 'nowrap' }}>
-        {currency.symbol}
+        {signOf(currency)}
       </span>
     </div>
   )
@@ -281,11 +281,12 @@ export function DateInput({ value, onChange, id, label }: { value: string; onCha
   )
 }
 
-export function DateTimeInput({ value, onChange, id }: { value: string | null | undefined; onChange: (iso: string | null) => void; id?: string }) {
+/** endOfDay: اختيار اليوم وحده يعني آخره (تاريخ انتهاء) */
+export function DateTimeInput({ value, onChange, id, endOfDay }: { endOfDay?: boolean; value: string | null | undefined; onChange: (iso: string | null) => void; id?: string }) {
   const [day = '', time = ''] = toLocalInput(value).split('T')
   return (
     <div className="a-row" style={{ gap: 6 }}>
-      <DateInput id={id} value={day} onChange={(d) => onChange(d ? fromLocalInput(`${d}T${time || '00:00'}`) : null)} />
+      <DateInput id={id} value={day} onChange={(d) => onChange(d ? fromLocalInput(`${d}T${time || (endOfDay ? '23:59' : '00:00')}`) : null)} />
       {value && (
         <button type="button" className="a-icon-btn" aria-label="مسح التاريخ" onClick={() => onChange(null)}>
           <X size={16} />

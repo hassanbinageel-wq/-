@@ -1,6 +1,7 @@
 import { db, parseJson } from './db'
 import { bumpCacheVersion, ensureFresh, onInvalidate } from './cache'
 import type { AllSettings, MessageTemplate } from '../shared/types'
+import { DEFAULT_STATUS_ICONS } from '../shared/status-icons'
 import { DEFAULT_CURRENCY, DEFAULT_BASE_LABEL, DEFAULT_DISPLAY_CURRENCIES } from '../shared/money'
 
 export const DEFAULT_MESSAGES: MessageTemplate[] = [
@@ -81,6 +82,8 @@ export const DEFAULT_SETTINGS: AllSettings = {
   },
   spendGift: { enabled: false, threshold: 30000, productId: null, name: '' },
   loyalty: { enabled: false, percent: 5 },
+  statusIcons: DEFAULT_STATUS_ICONS,
+  welcome: { enabled: true, amount: 1000 },
   vip: { enabled: false, threshold: 0 },
   followup: {
     alertsEnabled: true,
@@ -161,6 +164,8 @@ export async function getAllSettings(): Promise<AllSettings> {
     gifts: await getSetting('gifts'),
     spendGift: await getSetting('spendGift'),
     loyalty: await getSetting('loyalty'),
+    statusIcons: await getSetting('statusIcons'),
+    welcome: await getSetting('welcome'),
     vip: await getSetting('vip'),
     followup: await getSetting('followup'),
     personalization: await getSetting('personalization'),
