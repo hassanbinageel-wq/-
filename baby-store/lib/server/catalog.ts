@@ -515,6 +515,37 @@ export async function relatedCards(productId: number, kind: 'related' | 'complem
   return cards.slice(0, limit)
 }
 
+/** الأكثر طلباً آخر 90 يوماً من المتوفر، ويُكمَّل بأحدث المنتجات */
+export async function popularCards(limit = 6): Promise<ProductCard[]> {
+  const idx = await catalogIndex()
+  const rows = await db()
+    .prepare(
+      `SELECT i.product_id FROM order_items i JOIN orders o ON o.id=i.order_id
+       WHERE i.product_id IS NOT NULL AND i.product_type<>'gift' AND o.status<>'cancelled' AND o.created_at>=datetime('now','-90 days')
+       GROUP BY i.product_id ORDER BY SUM(i.qty) DESC, i.product_id LIMIT 60`,
+    )
+    .all<{ product_id: number }>()
+  return fillCards(rows.map((r) => idx.byId.get(r.product_id)?.card), idx.items.map((i) => i.card), limit)
+}
+
+function fillCards(first: (ProductCard | undefined)[], rest: ProductCard[], limit: number, skip?: number): ProductCard[] {
+  const out = new Map<number, ProductCard>()
+  for (const c of [...first, ...rest]) {
+    if (out.size >= limit) break
+    if (c?.available && c.id !== skip) out.set(c.id, c)
+  }
+  return [...out.values()]
+}
+
+/** صف «قد يعجبك أيضاً»: ما اختاره المالك أولاً، ثم نفس القسم، ثم الأكثر طلباً حتى يمتلئ الصف */
+export async function alsoLike(productId: number, limit = 8): Promise<ProductCard[]> {
+  const chosen = [...(await relatedCards(productId, 'complementary', limit)), ...(await relatedCards(productId, 'related', limit))]
+  const idx = await catalogIndex()
+  const same = idx.byId.get(productId)?.categoryId
+  const popular = await popularCards(60)
+  return fillCards([...chosen, ...popular.filter((c) => idx.byId.get(c.id)?.categoryId === same)], popular, limit, productId)
+}
+
 // ===== البحث والتصفية =====
 
 export type ListFilters = {

@@ -3,7 +3,7 @@
 import { CurrencySwitch } from './CurrencySwitch'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Heart, Share2, ShoppingBag, AlertCircle, Check, Tag, Zap } from 'lucide-react'
+import { BellRing, Heart, Share2, ShoppingBag, AlertCircle, Check, Tag, Zap } from 'lucide-react'
 import type { BundleComponentPublic, ProductDetail, ProductOption, VariantPublic } from '@/lib/shared/types'
 import { lineKey, useStore } from './StoreProvider'
 import { Price } from './ProductCard'
@@ -58,13 +58,14 @@ function OptionPicker({
                   key={v.value}
                   role="radio"
                   aria-checked={on}
-                  className={`chip ${o.kind === 'color' ? 'chip--swatch' : ''} ${on ? 'is-on' : ''} ${st !== 'ok' ? 'is-disabled' : ''}`}
+                  className={`chip ${o.kind === 'color' ? 'chip--swatch' : ''} ${on ? 'is-on' : ''} ${st === 'out' ? 'is-out' : st === 'none' ? 'is-disabled' : ''}`}
                   style={st !== 'ok' ? { cursor: 'pointer' } : undefined}
                   onClick={() => onPick(k, v.value)}
                   title={st === 'out' ? 'غير متوفر حالياً' : st === 'none' ? 'غير متاح مع اختيارك الحالي' : v.value}
                 >
                   {o.kind === 'color' && <i style={{ background: v.color || 'var(--c-soft)' }} />}
                   {v.value}
+                  {st === 'out' && <span className="chip__out"> · نفد</span>}
                 </button>
               )
             })}
@@ -127,6 +128,11 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
   const persFee = pers && persOn && persText.trim() ? pers.fee : 0
   const colorIdx = p.options.findIndex((o) => o.kind === 'color')
   const sku = match?.sku || p.sku
+  // خيار واحد (مثل الحجم) لبعض قيمه: نقول أيها متوفر وأيها نفد من البداية
+  const single = p.type === 'variable' && p.options.length === 1 ? p.options[0] : null
+  const valuesOf = (st: 'ok' | 'out') => (single ? single.values.filter((v) => valueState(p.options, p.variants, sel, 0, v.value) === st).map((v) => v.value) : [])
+  const soldOut = valuesOf('out')
+  const inStockValues = soldOut.length && valuesOf('ok').length ? valuesOf('ok') : null
   const low = available != null && available > 0 && available < UNLIMITED && p.lowThreshold != null && available <= p.lowThreshold ? available : null
 
   useEffect(() => {
@@ -252,7 +258,13 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
         {outOfStock ? (
           <span className="badge badge--out">{L.outOfStock || 'غير متوفر حالياً'}</span>
         ) : available == null ? (
-          <span className="badge">{p.available ? 'اختر الخيارات لمعرفة التوفر' : L.outOfStock}</span>
+          inStockValues ? (
+            <span className="badge badge--ok">
+              <Check size={14} /> متوفر: {inStockValues.join('، ')}
+            </span>
+          ) : (
+            <span className="badge badge--soft">{p.available ? `اختر ${p.type === 'variable' ? p.options.filter((_, k) => !sel[k]).map((o) => o.name).join(' و') : 'خيارات المجموعة'}` : L.outOfStock}</span>
+          )
         ) : (
           <span className="badge badge--ok">
             <Check size={14} /> متوفر
@@ -267,6 +279,17 @@ export function Purchase({ p, compact, onFocusValue, productUrl }: { p: ProductD
       )}
 
       {p.type === 'variable' && <OptionPicker options={p.options} variants={p.variants} sel={sel} onPick={pick} idPrefix={`p${p.id}`} />}
+      {config.stockAlerts && !outOfStock && soldOut.length > 0 && (
+        <div className="sold-out">
+          <BellRing size={18} aria-hidden />
+          <span className="grow">
+            {single!.name} <b>{soldOut.join('، ')}</b> نفد حالياً
+          </span>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => pick(0, soldOut[0])}>
+            أعلمني إذا توفّر
+          </button>
+        </div>
+      )}
 
       {p.type === 'bundle' && (
         <div className="opt">

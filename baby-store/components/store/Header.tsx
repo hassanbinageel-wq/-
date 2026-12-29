@@ -7,6 +7,7 @@ import { Heart, Menu, Search, ShoppingBag, X, ChevronLeft, PackageSearch, UserRo
 import { CurrencySwitch } from './CurrencySwitch'
 import { useStore } from './StoreProvider'
 import { SearchBox } from './SearchBox'
+import { SearchDiscover } from './SearchDiscover'
 import { ModeSwitch } from './ModeSwitch'
 import { WhatsAppIcon, Bloom, StoreLogo, type Logos } from './Deco'
 import type { LinkItem } from '@/lib/shared/types'
@@ -16,7 +17,8 @@ type Props = {
   logos: Logos
   modeSwitch: boolean
   menu: LinkItem[]
-  categories: { name: string; slug: string }[]
+  categories: { name: string; slug: string; image: string | null }[]
+  saleCount: number
   announcement: { items: LinkItem[]; bg: string; fg: string } | null
   whatsappUrl: string
 }
@@ -43,11 +45,12 @@ export function Announcement({ items, bg, fg }: { items: LinkItem[]; bg: string;
   )
 }
 
-export function Header({ name, logos, modeSwitch, menu, categories, announcement, whatsappUrl }: Props) {
+export function Header({ name, logos, modeSwitch, menu, categories, saleCount, announcement, whatsappUrl }: Props) {
   const { cartCount, favorites, setCartOpen, hydrated, config } = useStore()
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [term, setTerm] = useState('')
   const [scrolled, setScrolled] = useState(false)
   const menuBtn = useRef<HTMLButtonElement>(null)
   const searchBtn = useRef<HTMLButtonElement>(null)
@@ -84,6 +87,11 @@ export function Header({ name, logos, modeSwitch, menu, categories, announcement
       document.body.style.overflow = ''
     }
   }, [menuOpen, searchOpen])
+
+  // الأقسام تظهر بصورها أعلى القائمة، فلا تتكرر روابطها أسفلها
+  const own = new Set(['/', '/track', '/favorites', '/account', ...(categories.some((c) => c.slug === 'gift-sets') ? ['/products?type=bundle'] : [])])
+  const slugs = new Set(categories.map((c) => c.slug))
+  const shop = menu.filter((m) => !own.has(m.href) && !(m.href.startsWith('/category/') && slugs.has(decodeURIComponent(m.href.slice(10)))))
 
   const logo = (
     <Link href="/" className="logo" aria-label={`${name} — الصفحة الرئيسية`}>
@@ -148,20 +156,13 @@ export function Header({ name, logos, modeSwitch, menu, categories, announcement
         <div className="search-overlay" role="dialog" aria-modal="true" aria-label="البحث">
           <div className="row" style={{ marginBottom: '0.5rem' }}>
             <div className="grow">
-              <SearchBox autoFocus onNavigate={() => setSearchOpen(false)} />
+              <SearchBox autoFocus onNavigate={() => setSearchOpen(false)} onTerm={setTerm} />
             </div>
             <button type="button" className="icon-btn" aria-label="إغلاق البحث" onClick={() => setSearchOpen(false)}>
               <X size={24} />
             </button>
           </div>
-          <p className="muted small">ابحث باسم المنتج أو رقمه (مثل ZR-1001) أو اسم القسم.</p>
-          <div className="suggest__chips" style={{ padding: 0 }}>
-            {categories.map((c) => (
-              <Link key={c.slug} className="chip" href={`/category/${encodeURIComponent(c.slug)}`}>
-                {c.name}
-              </Link>
-            ))}
-          </div>
+          {term.length < 2 && <SearchDiscover categories={categories} onNavigate={() => setSearchOpen(false)} />}
         </div>
       )}
 
@@ -176,26 +177,44 @@ export function Header({ name, logos, modeSwitch, menu, categories, announcement
               </button>
             </div>
             <div className="drawer__body">
+              {categories.length > 0 && (
+                <>
+                  <h3>الأقسام</h3>
+                  <div className="menu-cats">
+                    {categories.map((c) => (
+                      <Link key={c.slug} href={`/category/${encodeURIComponent(c.slug)}`} onClick={() => setMenuOpen(false)}>
+                        <span>{c.image ? <img src={c.image} alt="" loading="lazy" /> : <Bloom size={40} />}</span>
+                        {c.name}
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              )}
+              {shop.length > 0 && (
+                <>
+                  <h3>تسوّق</h3>
+                  <ul className="menu-list">
+                    {shop.map((m) => (
+                      <li key={m.href + m.label}>
+                        <Link href={m.href} onClick={() => setMenuOpen(false)}>
+                          <span>
+                            {m.label}
+                            {m.href === '/products?sale=1' && saleCount > 0 && <span className="menu-count num">{saleCount}</span>}
+                          </span>
+                          <ChevronLeft size={18} />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <h3>حسابي</h3>
               <ul className="menu-list">
-                {menu.map((m) => (
-                  <li key={m.href + m.label}>
-                    <Link href={m.href}>
-                      {m.label} <ChevronLeft size={18} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <h3 style={{ marginTop: '1.4rem', display: 'flex', gap: 8, alignItems: 'center' }}>
-                <Bloom size={20} style={{ color: 'var(--c-accent)' }} /> الأقسام
-              </h3>
-              <ul className="menu-list">
-                {categories.map((c) => (
-                  <li key={c.slug}>
-                    <Link href={`/category/${encodeURIComponent(c.slug)}`}>
-                      {c.name} <ChevronLeft size={18} />
-                    </Link>
-                  </li>
-                ))}
+                <li>
+                  <Link href="/track">
+                    تتبع طلبك <PackageSearch size={18} />
+                  </Link>
+                </li>
                 <li>
                   <Link href="/favorites">
                     المفضلة <Heart size={18} />
@@ -204,11 +223,6 @@ export function Header({ name, logos, modeSwitch, menu, categories, announcement
                 <li>
                   <Link href="/account">
                     {config.account ? 'حسابي وطلباتي' : 'تسجيل الدخول / حساب جديد'} <UserRound size={18} />
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/track">
-                    تتبع طلبك <PackageSearch size={18} />
                   </Link>
                 </li>
                 {modeSwitch && (

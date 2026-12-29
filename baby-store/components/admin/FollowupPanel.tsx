@@ -22,6 +22,28 @@ export function FollowupActions({ kind, id, wa, contacted, ready }: { kind: 'ale
   )
 }
 
+export function ReviewActions({ id, shown, pending }: { id: number; shown: boolean; pending: boolean }) {
+  const { run, busy } = useAction()
+  const set = (status: 'approved' | 'hidden', msg: string) => run(() => api('PUT', `reviews/${id}`, { status }), msg)
+  return (
+    <div className="a-row a-actions">
+      {!shown && (
+        <button type="button" className="a-btn a-btn--sm" disabled={busy} onClick={() => set('approved', 'ظهر الرأي في المتجر')}>
+          {pending ? 'اعتماد' : 'إظهار'}
+        </button>
+      )}
+      {(shown || pending) && (
+        <button type="button" className="a-btn a-btn--ghost a-btn--sm" disabled={busy} onClick={() => set('hidden', 'أُخفي الرأي')}>
+          إخفاء
+        </button>
+      )}
+      <button type="button" className="a-btn a-btn--sm a-btn--del" disabled={busy} onClick={() => confirmAction('حذف هذا الرأي نهائياً؟') && run(() => api('DELETE', `reviews/${id}`), 'حُذف الرأي')}>
+        <Trash2 size={15} /> حذف
+      </button>
+    </div>
+  )
+}
+
 export function FollowupSettingsCard({ kind, initial }: { kind: 'alerts' | 'carts'; initial: FollowupSettings }) {
   const [v, setV] = useState(initial)
   const { run, busy } = useAction()

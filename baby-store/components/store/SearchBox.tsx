@@ -3,14 +3,16 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, X } from 'lucide-react'
+import { track } from '@/lib/client/track'
 import { useStore } from './StoreProvider'
+import { rememberSearch } from './SearchDiscover'
 
 type Result = {
   products: { id: number; name: string; slug: string; sku: string; price: number; compareAt: number | null; image: string | null; available: boolean }[]
   categories: { id: number; name: string; slug: string }[]
 }
 
-export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boolean; onNavigate?: () => void }) {
+export function SearchBox({ autoFocus = false, onNavigate, onTerm }: { autoFocus?: boolean; onNavigate?: () => void; onTerm?: (term: string) => void }) {
   const { config, money } = useStore()
   const router = useRouter()
   const [q, setQ] = useState('')
@@ -48,6 +50,16 @@ export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boole
     return () => clearTimeout(t)
   }, [q])
 
+  useEffect(() => onTerm?.(q.trim()), [q, onTerm])
+
+  // كلمة توقف عندها الزائر: تُحسب في كلمات البحث باللوحة
+  useEffect(() => {
+    if (!res) return
+    const t = setTimeout(() => track({ q }), 2000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [res])
+
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false)
@@ -60,6 +72,10 @@ export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boole
 
   const go = (href: string) => {
     setOpen(false)
+    if (q.trim().length > 1) {
+      rememberSearch(q)
+      track({ q })
+    }
     onNavigate?.()
     router.push(href)
   }

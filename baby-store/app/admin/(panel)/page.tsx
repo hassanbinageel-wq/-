@@ -1,11 +1,14 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { AlertTriangle, CheckCircle2, Circle, Clock, CreditCard, PackageCheck, Truck, ShoppingBag, TrendingUp, Wallet, Hourglass, Users, Eye, Radio, CalendarDays } from 'lucide-react'
+import { AlertTriangle, Boxes, CheckCircle2, Circle, Clock, CreditCard, MessageSquareText, PackageCheck, ShoppingBag, TrendingUp, Wallet, Hourglass, Users, Eye, Radio, CalendarDays } from 'lucide-react'
 import { requirePage, can } from '@/lib/server/auth'
 import { getSetting } from '@/lib/server/settings'
 import { liveCounts, moneyStats, resolveRange, setupChecklist, topProducts } from '@/lib/server/admin/stats'
 import { profitStats } from '@/lib/server/admin/profit'
-import { visitStats } from '@/lib/server/visits'
+import { visitFunnel, visitStats } from '@/lib/server/visits'
+import { pendingReviews } from '@/lib/server/reviews'
+import { countAr } from '@/lib/shared/count'
+import { VisitFunnel } from '@/components/admin/VisitFunnel'
 import { listOrders, lowStockItems } from '@/lib/server/admin/queries'
 import { formatMoney } from '@/lib/shared/money'
 import { formatDate, formatDateTime } from '@/lib/shared/dates'
@@ -28,10 +31,23 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const profit = showMoney ? await profitStats(range) : null
   const visits = can(user, 'owner') ? await visitStats(range) : null
   const top = showOrders || can(user, 'products') ? await topProducts(range, 6) : []
-  const low = can(user, 'products') ? await lowStockItems(10) : []
+  const low = can(user, 'products') ? await lowStockItems(100) : []
   const recent = showOrders ? (await listOrders({ perPage: 8 })).rows : []
   const checklist = can(user, 'owner') ? await setupChecklist() : []
   const todo = checklist.filter((c) => !c.done)
+  const funnel = visits ? await visitFunnel(range) : null
+  const reviews = showOrders ? await pendingReviews() : 0
+  const out = low.filter((l) => l.stock <= 0).length
+  const near = low.length - out
+  const orders = (n: number) => countAr(n, ['طلب واحد', 'طلبان', 'طلبات', 'طلباً'])
+  const needs = [
+    showOrders && live.underReview > 0 && { icon: CreditCard, title: `${orders(live.underReview)}: راجع تحويلها`, text: 'العميل أرسل التحويل وينتظر تأكيدك', href: '/admin/orders?payment=under_review', button: 'مراجعة' },
+    showOrders && live.awaitingTransfer > 0 && { icon: Wallet, title: `${orders(live.awaitingTransfer)} بانتظار التحويل`, text: 'ذكّرهم على واتساب', href: '/admin/orders?payment=awaiting_transfer', button: 'عرض الطلبات' },
+    showOrders && live.preparing > 0 && { icon: PackageCheck, title: `${orders(live.preparing)} للتجهيز والشحن`, text: 'مؤكدة وما انشحنت', href: '/admin/orders?status=preparing', button: 'عرض الطلبات' },
+    showOrders && live.released > 0 && { icon: Clock, title: `انتهى حجز ${orders(live.released)}`, text: 'راجع توفر المنتجات قبل التأكيد', href: '/admin/orders?flag=released', button: 'مراجعة' },
+    low.length > 0 && { icon: Boxes, title: [out && `نفد ${out}`, near && `قارب ينفد ${near}`].filter(Boolean).join('، و'), text: low.slice(0, 3).map((l) => `${l.name}${l.label ? ` ${l.label}` : ''}`).join('، ') + (low.length > 3 ? ` و${low.length - 3} غيرها` : ''), href: '/admin/inventory?filter=low', button: 'تحديث المخزون' },
+    reviews > 0 && { icon: MessageSquareText, title: `${countAr(reviews, ['رأي واحد', 'رأيان', 'آراء', 'رأياً'])} بانتظار موافقتك`, text: 'ما يظهر في المتجر إلا بعد موافقتك', href: '/admin/followup?tab=reviews', button: 'مراجعة' },
+  ].filter((n) => !!n)
 
   return (
     <>
@@ -46,9 +62,35 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </div>
       {sp.denied && <div className="a-notice a-notice--danger" style={{ marginBottom: 12 }}>ليست لديك صلاحية لفتح تلك الصفحة.</div>}
 
+      {needs.length > 0 ? (
+        <section className="a-card a-needs" aria-labelledby="needs-t">
+          <h2 id="needs-t">يحتاج منك الآن</h2>
+          <ul>
+            {needs.map((n, i) => (
+              <li key={n.title}>
+                <span className="a-needs__icon"><n.icon size={21} aria-hidden="true" /></span>
+                <span className="a-grow">
+                  <b>{n.title}</b>
+                  <span className="small muted">{n.text}</span>
+                </span>
+                <Link href={n.href} className={`a-btn ${i ? 'a-btn--ghost' : ''}`}>{n.button}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <p className="a-card a-needs a-needs--none"><CheckCircle2 size={20} color="#23704f" aria-hidden="true" /> كل شيء تمام، ما فيه شي ينتظرك الآن.</p>
+      )}
+
       {todo.length > 0 && (
-        <div className="a-card" style={{ marginBottom: '1rem', borderColor: '#f0d58a', background: '#fffcf1' }}>
-          <h2>قائمة الإعداد قبل الإطلاق ({checklist.length - todo.length}/{checklist.length})</h2>
+        <details className="a-card a-setup">
+          <summary>
+            <span className="a-grow">
+              <b>إعداد المتجر: باقي {countAr(todo.length, ['خطوة واحدة', 'خطوتان', 'خطوات', 'خطوة'])}</b>
+              <progress value={checklist.length - todo.length} max={checklist.length} aria-label="تقدّم الإعداد" />
+            </span>
+            <span className="a-btn a-btn--ghost">عرض الخطوات</span>
+          </summary>
           <ul className="a-checklist">
             {checklist.map((c) => (
               <li key={c.text}>
@@ -59,7 +101,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
 
       {profit && <ProfitSection stats={profit} label={range.label} money={m} editable={can(user, 'products')} />}
@@ -93,36 +135,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
       )}
 
-      {showOrders && (
-        <div className="a-stats" style={{ marginBottom: '1rem' }}>
-          <Link href="/admin/orders?status=pending" className="a-stat">
-            <span><ShoppingBag size={16} /> طلبات جديدة (24 ساعة)</span>
-            <b className="num">{live.newToday}</b>
-          </Link>
-          <Link href="/admin/orders?payment=awaiting_transfer" className="a-stat a-stat--warn">
-            <span><Clock size={16} /> بانتظار التحويل</span>
-            <b className="num">{live.awaitingTransfer}</b>
-          </Link>
-          <Link href="/admin/orders?payment=under_review" className="a-stat a-stat--warn">
-            <span><CreditCard size={16} /> مدفوعات قيد المراجعة</span>
-            <b className="num">{live.underReview}</b>
-          </Link>
-          <Link href="/admin/orders?status=preparing" className="a-stat">
-            <span><PackageCheck size={16} /> مؤكد وقيد التجهيز</span>
-            <b className="num">{live.preparing}</b>
-          </Link>
-          <Link href="/admin/orders?status=shipped" className="a-stat">
-            <span><Truck size={16} /> تم الشحن</span>
-            <b className="num">{live.shipped}</b>
-          </Link>
-          {live.released > 0 && (
-            <Link href="/admin/orders?flag=released" className="a-stat a-stat--warn">
-              <span><Hourglass size={16} /> انتهى حجزها وتحتاج مراجعة توفر</span>
-              <b className="num">{live.released}</b>
-            </Link>
-          )}
-        </div>
-      )}
+      {funnel && <VisitFunnel data={funnel} label={range.label} />}
 
       {money && (
         <div className="a-stats" style={{ marginBottom: '1rem' }}>
@@ -198,7 +211,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </div>
               {low.length ? (
                 <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-                  {low.map((l) => (
+                  {low.slice(0, 10).map((l) => (
                     <li key={`${l.product_id}-${l.variant_id}`} className="a-row a-row--between" style={{ padding: '0.3rem 0', borderBottom: '1px dashed var(--a-border)' }}>
                       <Link href={`/admin/products/${l.product_id}`}>
                         {l.name} {l.label && <span className="muted small">({l.label})</span>}

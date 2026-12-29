@@ -18,7 +18,7 @@ export function CategoriesManager({ initial }: { initial: Cat[] }) {
   ]
   return (
     <>
-      <PageHead title="الأقسام" subtitle="اسحب لإعادة الترتيب، واضغط العين لإخفاء القسم من المتجر أو إظهاره.">
+      <PageHead title="الأقسام" subtitle="اسحب لإعادة الترتيب، واضغط «ظاهر» لإخفاء القسم من المتجر أو إظهاره.">
         <button type="button" className="a-btn" onClick={() => setEdit({ id: 0, name: '', slug: '', description: '', imageId: null, imageUrl: null, visible: true, hiddenFilters: [], seoTitle: '', seoDescription: '', count: 0 })}>
           <Plus size={16} /> قسم جديد
         </button>
@@ -32,30 +32,32 @@ export function CategoriesManager({ initial }: { initial: Cat[] }) {
             run(() => api('POST', 'categories/reorder', { ids: next.map((c) => c.id) }), 'تم حفظ الترتيب', { refresh: false })
           }}
           render={(c, handle) => (
-            <div className="a-sortable-item" style={c.visible ? undefined : { background: 'var(--a-bg)' }}>
+            <div className="a-sortable-item a-cat" style={c.visible ? undefined : { background: 'var(--a-bg)' }}>
               {handle}
               {c.imageUrl ? <img src={c.imageUrl} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8 }} /> : null}
               <span className="a-grow">
-                <b>{c.name}</b> {!c.visible && <span className="a-badge">مخفي</span>}
+                <b>{c.name}</b>
                 <div className="small muted">
                   {c.count} منتج<span className="a-wide"> · <bdi dir="ltr">/category/{c.slug}</bdi></span>
                 </div>
               </span>
+              <div className="a-row a-actions">
               <button
                 type="button"
-                className="a-icon-btn"
+                className={`a-btn a-btn--ghost a-btn--sm ${c.visible ? 'is-shown' : ''}`}
                 aria-label={c.visible ? `إخفاء «${c.name}» من المتجر` : `إظهار «${c.name}» في المتجر`}
                 title={c.visible ? 'ظاهر في المتجر، اضغط لإخفائه' : 'مخفي، اضغط لإظهاره'}
                 onClick={() => run(() => api('PUT', `categories/${c.id}/visible`, { visible: !c.visible }).then(() => setItems((x) => x.map((y) => (y.id === c.id ? { ...y, visible: !c.visible } : y)))), c.visible ? `أُخفي «${c.name}» من المتجر` : `ظهر «${c.name}» في المتجر`, { refresh: false })}
               >
-                {c.visible ? <Eye size={16} /> : <EyeOff size={16} />}
+                {c.visible ? <><Eye size={15} /> ظاهر</> : <><EyeOff size={15} /> مخفي</>}
               </button>
-              <button type="button" className="a-icon-btn" aria-label="تعديل" onClick={() => setEdit(c)}>
-                <Pencil size={16} />
+              <button type="button" className="a-btn a-btn--ghost a-btn--sm" onClick={() => setEdit(c)}>
+                <Pencil size={15} /> تعديل
               </button>
-              <button type="button" className="a-icon-btn" aria-label="حذف" onClick={() => confirmAction(`حذف القسم «${c.name}»؟`) && run(() => api('DELETE', `categories/${c.id}`).then(() => setItems((x) => x.filter((y) => y.id !== c.id))), 'تم الحذف')}>
-                <Trash2 size={16} />
+              <button type="button" className="a-btn a-btn--sm a-btn--del" onClick={() => confirmAction(`حذف القسم «${c.name}»؟`) && run(() => api('DELETE', `categories/${c.id}`).then(() => setItems((x) => x.filter((y) => y.id !== c.id))), 'تم الحذف')}>
+                <Trash2 size={15} /> حذف
               </button>
+              </div>
             </div>
           )}
         />

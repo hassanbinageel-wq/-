@@ -1,11 +1,14 @@
 import Link from 'next/link'
 import { Hourglass, ShoppingBag, Tag, TrendingUp } from 'lucide-react'
 import type { ProfitStats } from '@/lib/server/admin/profit'
+import { countAr } from '@/lib/shared/count'
+import { Delta } from './Delta'
 
-const ordersCount = (n: number) => (n === 1 ? 'طلب واحد' : n === 2 ? 'طلبين' : `${n} ${n % 100 >= 3 && n % 100 <= 10 ? 'طلبات' : 'طلب'}`)
+const ordersCount = (n: number) => countAr(n, ['طلب واحد', 'طلبين', 'طلبات', 'طلب'])
 
-export function ProfitSection({ stats: s, label, money, editable }: { stats: ProfitStats; label: string; money: (v: number) => string; editable: boolean }) {
+export function ProfitSection({ stats: s, prev, label, money, editable }: { stats: ProfitStats; prev?: ProfitStats | null; label: string; money: (v: number) => string; editable: boolean }) {
   const { paid, expected, uncounted, missing } = s
+  const was = prev?.paid
   const none = !paid.orders && uncounted > 0
   const margin = paid.sales > 0 ? Math.round((paid.profit / paid.sales) * 100) : null
   return (
@@ -18,16 +21,19 @@ export function ProfitSection({ stats: s, label, money, editable }: { stats: Pro
           <span><TrendingUp size={16} /> ربحك</span>
           <b className="num">{none ? '—' : money(paid.profit)}</b>
           <span className="num">{margin == null ? 'من الطلبات المدفوعة' : `${margin}% من مبيعاتك`}</span>
+          {was && !none && <Delta now={paid.profit} was={was.profit} text={money(was.profit)} />}
         </div>
         <div className="a-stat">
           <span><ShoppingBag size={16} /> بعت بـ</span>
           <b className="num">{none ? '—' : money(paid.sales)}</b>
           <span className="num">{paid.orders ? `من ${ordersCount(paid.orders)}` : 'ما فيه طلبات محسوبة'}</span>
+          {was && !none && <Delta now={paid.sales} was={was.sales} text={money(was.sales)} />}
         </div>
         <div className="a-stat">
           <span><Tag size={16} /> اشتريتها بـ</span>
           <b className="num">{none ? '—' : money(paid.cost)}</b>
           <span>سعر الشراء مع الهدايا المجانية</span>
+          {was && !none && <Delta now={paid.cost} was={was.cost} text={money(was.cost)} neutral />}
         </div>
         <div className="a-stat a-stat--warn">
           <span><Hourglass size={16} /> ربح متوقع</span>

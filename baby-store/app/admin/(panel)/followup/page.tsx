@@ -11,13 +11,16 @@ import { formatIntl } from '@/lib/shared/phone'
 import { SearchInput, Toolbar } from '@/components/admin/UrlFilters'
 import { SpendBalance } from '@/components/admin/SpendBalance'
 import { PageHead } from '@/components/admin/ui'
-import { FollowupActions, FollowupSettingsCard, LoyaltyCard, WelcomeCard } from '@/components/admin/FollowupPanel'
+import { listReviews } from '@/lib/server/reviews'
+import { Stars } from '@/components/store/Reviews'
+import { FollowupActions, ReviewActions, FollowupSettingsCard, LoyaltyCard, WelcomeCard } from '@/components/admin/FollowupPanel'
 
 export const metadata = { title: 'المتابعة والولاء' }
 
 const TABS = [
   { key: 'alerts', label: 'التوفر' },
   { key: 'carts', label: 'السلات' },
+  { key: 'reviews', label: 'آراء العملاء' },
   { key: 'points', label: 'رصيد العميل', owner: true },
   { key: 'welcome', label: 'نافذة التسجيل', owner: true },
 ]
@@ -142,6 +145,51 @@ export default async function FollowupPage({ searchParams }: { searchParams: Pro
           <p className="a-card a-empty">لا توجد سلات متروكة الآن.</p>
         )}
         {owner && <FollowupSettingsCard kind="carts" initial={settings} />}
+      </>
+    )
+  } else if (tab === 'reviews') {
+    const rows = await listReviews()
+    content = (
+      <>
+        <div className="a-notice small">يكتب العميل رأيه من صفحة طلبه بعد اكتماله، ولا يظهر في المتجر إلا بعد موافقتك.</div>
+        {rows.length ? (
+          <div className="a-table-wrap">
+            <table className="a-table a-table--cards">
+              <thead>
+                <tr>
+                  <th>الرأي</th>
+                  <th>المنتج</th>
+                  <th>العميل</th>
+                  <th>الحالة</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td data-label="الرأي" className="a-review">
+                      <Stars value={r.rating} />
+                      <div>{r.body || <span className="muted small">بدون تعليق</span>}</div>
+                    </td>
+                    <td data-label="المنتج">
+                      <Link className="rowlink" href={`/admin/products/${r.product_id}`}>{r.product}</Link>
+                    </td>
+                    <td data-label="العميل" className="small">
+                      {r.name}{r.city && `، ${r.city}`}
+                      <div><Link href={`/admin/orders/${r.order_id}`}><bdi>{r.order_number}</bdi></Link></div>
+                    </td>
+                    <td data-label="الحالة">
+                      {r.status === 'approved' ? <span className="a-badge a-badge--ok">ظاهر</span> : r.status === 'hidden' ? <span className="a-badge">مخفي</span> : <span className="a-badge a-badge--warn">ينتظرك</span>}
+                    </td>
+                    <td data-cell="actions"><ReviewActions id={r.id} shown={r.status === 'approved'} pending={r.status === 'pending'} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="a-card a-empty">لا توجد آراء بعد.</p>
+        )}
       </>
     )
   } else if (tab === 'welcome') {

@@ -25,6 +25,17 @@ export async function resolveRange(sp: Record<string, string | undefined>): Prom
   return { key, from, to, fromSql: await localDayBoundary(from, false), toSql: await localDayBoundary(to, true), label }
 }
 
+/** الفترة السابقة بنفس الطول. «هذه السنة» تُقارن بنفس الأيام من السنة الماضية */
+export async function previousRange(r: Range): Promise<Range> {
+  const at = (s: string) => new Date(`${s}T00:00:00Z`).getTime()
+  const iso = (t: number) => new Date(t).toISOString().slice(0, 10)
+  const days = Math.round((at(r.to) - at(r.from)) / 864e5) + 1
+  const lastYear = (s: string) => `${Number(s.slice(0, 4)) - 1}${s.slice(4) === '-02-29' ? '-02-28' : s.slice(4)}`
+  const [from, to] = r.key === 'year' ? [lastYear(r.from), lastYear(r.to)] : [iso(at(r.from) - days * 864e5), iso(at(r.from) - 864e5)]
+  const label = r.key === 'today' ? 'بأمس' : r.key === 'year' ? 'بنفس الفترة من السنة الماضية' : `بالـ ${days} يوماً قبلها`.replace(/ (3|4|5|6|7|8|9|10) يوماً/, ' $1 أيام')
+  return { key: r.key, from, to, fromSql: await localDayBoundary(from, false), toSql: await localDayBoundary(to, true), label }
+}
+
 const one = async (sql: string, ...args: unknown[]) => (await db().prepare(sql).get(...args) as { n: number }).n
 
 export async function liveCounts() {

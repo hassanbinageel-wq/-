@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Mail, MapPin, Phone, Clock } from 'lucide-react'
+import { Mail, MapPin, Phone, Clock, Lock, Truck } from 'lucide-react'
 import type { Appearance } from '@/lib/shared/types'
 import type { StoreSettings } from '@/lib/shared/types'
 import { WhatsAppIcon, SocialIcon, Bloom, StoreLogo, type Logos } from './Deco'
@@ -85,6 +85,38 @@ export function Footer({ a, store, whatsapp, logos }: { logos: Logos; a: Appeara
           </span>
           <span>الدفع بالتحويل البنكي/المحافظ وإرسال السند عبر واتساب</span>
         </div>
+      </div>
+    </footer>
+  )
+}
+
+export function SlimFooter({ name, whatsapp, delivery, links }: { name: string; whatsapp: string; delivery: string; links: { label: string; href: string }[] }) {
+  return (
+    <footer className="footer footer--slim">
+      <div className="container">
+        <ul>
+          <li>
+            <Lock size={22} aria-hidden="true" /> بياناتك محفوظة
+          </li>
+          <li>
+            <Truck size={22} aria-hidden="true" /> {delivery}
+          </li>
+          <li>
+            <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">
+              <WhatsAppIcon size={22} /> نرد على واتساب
+            </a>
+          </li>
+        </ul>
+        <p>
+          {links.map((l) => (
+            <a key={l.href} href={l.href} target="_blank">
+              {l.label}
+            </a>
+          ))}
+          <span>
+            © <span className="num">{new Date().getFullYear()}</span> {name}
+          </span>
+        </p>
       </div>
     </footer>
   )

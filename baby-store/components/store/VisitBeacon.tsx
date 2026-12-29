@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
+import { TRACK, type TrackEvent } from '@/lib/client/track'
 
 const KEY = 'zuhr_visitor'
 
@@ -18,11 +19,27 @@ function visitorId(): string | null {
   }
 }
 
-/** يسجل مشاهدة الصفحة في عدّاد المتجر (لا يُعرض للمالك أثناء تصفحه) */
+const send = (body: TrackEvent & { view?: boolean }) => {
+  fetch('/api/visit', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: visitorId(), ...body }) }).then((r) => r.text()).catch(() => {})
+}
+
+/** يسجل مشاهدة الصفحة وخطوات الشراء وكلمات البحث في عدّاد المتجر (لا يُعرض للمالك أثناء تصفحه) */
 export function VisitBeacon() {
   const path = usePathname()
   useEffect(() => {
-    fetch('/api/visit', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: visitorId() }) }).then((r) => r.text()).catch(() => {})
+    send({ step: path.startsWith('/product/') ? 'product' : undefined })
   }, [path])
+  useEffect(() => {
+    const seen = new Set<string>()
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<TrackEvent>).detail
+      const q = d.q?.trim()
+      if (d.q !== undefined && (!q || seen.has(q))) return
+      if (q) seen.add(q)
+      send({ ...d, view: false })
+    }
+    window.addEventListener(TRACK, on)
+    return () => window.removeEventListener(TRACK, on)
+  }, [])
   return null
 }

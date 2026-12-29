@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { track } from '@/lib/client/track'
 import { formatMoney, type CurrencyConfig } from '@/lib/shared/money'
 import type { Appearance, CartLineSnapshot } from '@/lib/shared/types'
 
@@ -123,6 +124,7 @@ export function StoreProvider({ config, children }: { config: StoreConfig; child
         persistCart(next, coupon)
         return next
       })
+      track({ step: 'cart' })
       if (!opts.silent) setCartOpen(true)
     },
     [coupon, persistCart],

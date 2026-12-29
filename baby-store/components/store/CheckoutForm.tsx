@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, ChevronRight, Gift, Lock, MapPin, Store, Truck, Pencil } from 'lucide-react'
+import { track } from '@/lib/client/track'
+import { AlertCircle, Check, ChevronRight, Gift, Lock, MapPin, Store, Truck, Pencil } from 'lucide-react'
 import { K_FORM } from './checkout-storage'
 import { useStore } from './StoreProvider'
 import { useQuote } from './useQuote'
@@ -63,11 +64,13 @@ function cartRef(): string | null {
 
 const sendCart = (body: unknown) => fetch('/api/cart/remind', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {})
 
-function Field({ id, label, error, hint, children, optional }: { id: string; label: string; error?: string; hint?: string; children: React.ReactNode; optional?: boolean }) {
+const FIELD_NAMES: Record<string, string> = { name: 'الاسم الكامل', phone: 'رقم واتساب', city: 'المدينة', giftMessage: 'رسالة الإهداء', rName: 'اسم المستلم', rPhone: 'رقم المستلم', rCity: 'مدينة المستلم' }
+
+function Field({ id, label, error, hint, children, optional, ok }: { id: string; label: string; error?: string; hint?: string; children: React.ReactNode; optional?: boolean; ok?: boolean }) {
   return (
-    <div className="field" data-field={id}>
+    <div className={`field ${ok && !error ? 'is-ok' : ''}`} data-field={id}>
       <label htmlFor={id}>
-        {label} {optional && <span className="muted small" style={{ fontWeight: 400 }}>(اختياري)</span>}
+        {label} {ok && !error && <Check size={17} className="field__ok" aria-label="صحيح" />} {optional && <span className="muted small" style={{ fontWeight: 400 }}>(اختياري)</span>}
       </label>
       {children}
       {hint && !error && <span className="hint">{hint}</span>}
@@ -187,6 +190,11 @@ export function CheckoutForm(props: CheckoutProps) {
   const { quote: liveQuote, loading } = useQuote(cart, quoteOpts, hydrated)
   const quote = serverQuote || liveQuote
   useEffect(() => setServerQuote(null), [liveQuote])
+
+  const reached = loaded && hydrated && cart.length > 0
+  useEffect(() => {
+    if (reached) track({ step: 'checkout' })
+  }, [reached])
 
   if (!hydrated || !loaded) return <div className="skeleton" style={{ height: 320 }} />
   if (!cart.length) {
@@ -320,6 +328,7 @@ export function CheckoutForm(props: CheckoutProps) {
         void giftMessage
         sessionStorage.setItem(K_FORM, JSON.stringify({ ...rest, isGift: false, toRecipient: false }))
       } catch {}
+      track({ step: 'order' })
       clearCart()
       router.replace(`/order/${d.token}/payment`)
     } catch {
@@ -336,7 +345,7 @@ export function CheckoutForm(props: CheckoutProps) {
     const errKey = prefix ? 'rCity' : 'city'
     if (info && info.cities.length) {
       return (
-        <Field id={errKey} label="المدينة" error={errors[errKey]}>
+        <Field id={errKey} label="المدينة" error={errors[errKey]} ok={!!resolvedCity(val, f[otherKey])}>
           <select id={errKey} className="select" value={val} onChange={(e) => set(cityKey, e.target.value)} aria-invalid={!!errors[errKey]}>
             {/* نص الحقل قبل الاختيار فقط، ولا يظهر ضمن قائمة المدن */}
             <option value="" disabled hidden>
@@ -500,8 +509,8 @@ export function CheckoutForm(props: CheckoutProps) {
               <div className="card">
                 <h2 style={{ fontSize: '1.15rem' }}>بيانات التواصل</h2>
                 <div className="form-grid form-grid--2">
-                  <Field id="name" label="الاسم الكامل" error={errors.name}>
-                    <input id="name" className="input" value={f.name} onChange={(e) => set('name', e.target.value)} autoComplete="name" aria-invalid={!!errors.name} />
+                  <Field id="name" label="الاسم الكامل" error={errors.name} ok={f.name.trim().length >= 3}>
+                    <input id="name" className="input" value={f.name} onChange={(e) => set('name', e.target.value)} onBlur={() => f.name.trim() && f.name.trim().length < 3 && setErrors((e) => ({ ...e, name: 'الاسم قصير، اكتب الاسم الكامل' }))} autoComplete="name" aria-invalid={!!errors.name} />
                   </Field>
                   <div className="field" data-field="phone">
                     <label htmlFor="phone">رقم واتساب</label>
@@ -599,7 +608,7 @@ export function CheckoutForm(props: CheckoutProps) {
                       )}
                       {recipientOn && (
                         <div className="form-grid form-grid--2">
-                          <Field id="rName" label="اسم المستلم" error={errors.rName}>
+                          <Field id="rName" label="اسم المستلم" error={errors.rName} ok={f.rName.trim().length >= 2}>
                             <input id="rName" className="input" value={f.rName} onChange={(e) => set('rName', e.target.value)} aria-invalid={!!errors.rName} />
                           </Field>
                           <div className="field" data-field="rPhone">
@@ -619,6 +628,11 @@ export function CheckoutForm(props: CheckoutProps) {
                 </div>
               )}
 
+              {Object.keys(errors).some((k) => FIELD_NAMES[k]) && (
+                <p className="todo-left" role="status" style={{ marginTop: '1rem' }}>
+                  <AlertCircle size={18} aria-hidden="true" /> باقي: {Object.keys(errors).filter((k) => FIELD_NAMES[k]).map((k) => FIELD_NAMES[k]).join('، ')}
+                </p>
+              )}
               <div className="row" style={{ marginTop: '1rem' }}>
                 <Link href="/cart" className="btn btn--ghost">
                   <ChevronRight size={18} /> السلة

@@ -2,12 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronDown, Clock, Layers, PenLine, Package } from 'lucide-react'
-import { getProductDetailBySlug, relatedCards } from '@/lib/server/catalog'
+import { getProductDetailBySlug, alsoLike } from '@/lib/server/catalog'
 import { getStoreContext } from '@/lib/server/storefront'
+import { productReviews } from '@/lib/server/reviews'
 import { getSetting } from '@/lib/server/settings'
 import { Markdown, plainText } from '@/lib/shared/markdown'
 import { formatMoney } from '@/lib/shared/money'
 import { parseNotes } from '@/lib/shared/notes'
+import { Reviews } from '@/components/store/Reviews'
 import { NotesTable } from '@/components/store/NotesTable'
 import { ProductMain } from '@/components/store/ProductMain'
 import { ProductSection } from '@/components/store/Sections'
@@ -45,8 +47,8 @@ export default async function ProductPage({ params }: Props) {
   if (!p) notFound()
   const store = await getSetting('store')
   const url = `${ctx.origin}/product/${encodeURIComponent(p.slug)}`
-  const complementary = await relatedCards(p.id, 'complementary', 8)
-  const related = (await relatedCards(p.id, 'related', 8)).filter((c) => !complementary.some((x) => x.id === c.id))
+  const also = await alsoLike(p.id)
+  const reviews = await productReviews(p.id)
   const notes = parseNotes(p.material)
   const material = notes ? notes.rest : p.material
   const prep = days(p.prepDaysMin, p.prepDaysMax)
@@ -59,6 +61,7 @@ export default async function ProductPage({ params }: Props) {
     image: p.images.map((i) => `${ctx.origin}${i.url}`),
     description: p.shortDescription || plainText(p.description, 300),
     category: p.category?.name,
+    ...(reviews.count ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: reviews.average, reviewCount: reviews.count } } : {}),
     offers: {
       '@type': 'Offer',
       url,
@@ -114,6 +117,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
       )}
       {notes && <NotesTable notes={notes} />}
+      <Reviews data={reviews} />
       <div className="accordion">
         {p.description && (
           <details open>
@@ -220,8 +224,7 @@ export default async function ProductPage({ params }: Props) {
         {p.status !== 'published' && <div className="notice notice--warn" style={{ marginTop: 12 }}>هذا المنتج غير منشور ({p.status === 'draft' ? 'مسودة' : 'مؤرشف'}) — تراه لأنك مسجل في لوحة التحكم.</div>}
         <ProductMain p={p} productUrl={url} header={header} details={details} />
       </div>
-      <ProductSection title="منتجات مكملة" subtitle="تكمل إطلالتك أو هديتك" items={complementary} soft />
-      <ProductSection title="قد يعجبك أيضاً" items={related} />
+      <ProductSection title="قد يعجبك أيضاً" subtitle="منتجات قريبة من ذوقك أو تكمّلها" items={also} soft more={p.category ? `/category/${encodeURIComponent(p.category.slug)}` : '/products'} moreLabel={p.category ? `كل ${p.category.name}` : undefined} />
       <RecentlyViewed title="شاهدت مؤخراً" excludeId={p.id} />
     </>
   )

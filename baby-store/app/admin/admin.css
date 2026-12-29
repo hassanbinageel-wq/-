@@ -171,7 +171,7 @@ h1 .a-badge { vertical-align: middle; }
 .a-image .main-tag { position: absolute; top: 6px; inset-inline-start: 6px; background: var(--a-primary); color: #fff; font-size: 0.7rem; border-radius: 99px; padding: 0 6px; }
 .a-drag { cursor: grab; color: var(--a-muted); display: inline-grid; place-items: center; touch-action: none; min-width: 32px; min-height: 32px; border-radius: 8px; }
 .a-sortable-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; border: 1px solid var(--a-border); border-radius: 10px; background: #fff; }
-.a-sortable-item + .a-sortable-item { margin-top: 0.45rem; }
+.a-sortable-item { margin-bottom: 0.45rem; }
 .a-sortable-item.is-dragging { box-shadow: 0 10px 30px rgb(0 0 0 / 15%); opacity: 0.9; }
 .a-pager { display: flex; gap: 0.4rem; align-items: center; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
 .a-empty { text-align: center; padding: 2.4rem 1rem; color: var(--a-muted); }
@@ -306,6 +306,7 @@ h1 .a-badge { vertical-align: middle; }
   .a-table--products td[data-m='qty'] { grid-area: 3 / 4; text-align: end; padding-inline-start: 0.6rem; }
   .a-table--products td[data-m='qty']:has(.a-badge)::before { content: 'الكمية'; float: none; margin-inline-end: 0.35rem; color: var(--a-muted); font-size: 0.82rem; }
   .a-table--products td[data-m='act'][data-cell]:last-child { display: none; }
+  .a-table--products td[data-m='st'] .a-btn { position: relative; z-index: 1; }
 }
 
 /* الطلبات: العملاء يميناً وطلبات المختار يساراً */
@@ -474,4 +475,96 @@ h1 .a-badge { vertical-align: middle; }
   .inv__sum > div > span { display: grid; }
   .inv__sum > div > span > span { color: var(--a-muted); font-size: 0.76rem; }
   .inv__p .inv__m { display: flex; flex-wrap: wrap; gap: 0 0.8rem; }
+}
+
+/* يحتاج منك الآن */
+.a-needs { margin-bottom: 1rem; }
+.a-needs h2 { margin-bottom: 0.2rem; }
+.a-needs ul { list-style: none; margin: 0; padding: 0; }
+.a-needs li { display: flex; align-items: center; gap: 0.85rem; padding: 0.7rem 0; }
+.a-needs li + li { border-top: 1px solid var(--a-border); }
+.a-needs li:last-child { padding-bottom: 0; }
+.a-needs__icon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--a-primary-soft); color: var(--a-primary); }
+.a-needs .a-grow { min-width: 0; }
+.a-needs .a-grow > * { display: block; }
+.a-needs--none { display: flex; align-items: center; gap: 0.5rem; }
+@media (max-width: 560px) {
+  .a-needs__icon { width: 36px; height: 36px; }
+  .a-needs li { gap: 0.6rem; }
+  .a-needs li .a-btn { min-height: 40px; padding: 0.2rem 0.7rem; font-size: 0.86rem; }
+}
+.a-setup { margin-bottom: 1rem; border-color: #f0d58a; background: #fffcf1; }
+.a-setup summary { display: flex; align-items: center; gap: 0.8rem; list-style: none; cursor: pointer; }
+.a-setup summary::-webkit-details-marker { display: none; }
+.a-setup progress { display: block; width: 100%; max-width: 320px; height: 6px; margin-top: 8px; border: 0; border-radius: 9px; overflow: hidden; appearance: none; background: #f0e3bd; }
+.a-setup progress::-webkit-progress-bar { background: #f0e3bd; }
+.a-setup progress::-webkit-progress-value { background: #b8860b; border-radius: 9px; }
+.a-setup progress::-moz-progress-bar { background: #b8860b; border-radius: 9px; }
+.a-setup[open] summary .a-btn { visibility: hidden; }
+.a-setup .a-checklist { margin-top: 0.8rem; }
+
+/* رحلة الزائر */
+.a-funnel { margin-bottom: 1rem; }
+.a-funnel h2, .a-funnel > p { margin: 0; }
+.a-funnel ol { list-style: none; margin: 0.8rem 0 0; padding: 0; }
+.a-funnel li { display: grid; grid-template-columns: 140px 1fr 170px; gap: 0.9rem; align-items: center; margin: 0.55rem 0; }
+.a-funnel__bar { display: flex; align-items: center; gap: 0.5rem; }
+.a-funnel__bar i { height: 26px; min-width: 4px; background: var(--a-primary); border-radius: 4px; }
+.a-funnel .is-worst { color: var(--a-danger); font-weight: 700; }
+.a-funnel__tip { background: #fdf3e4; border-radius: 12px; padding: 0.6rem 0.9rem; margin: 0.8rem 0 0 !important; font-size: 0.92rem; }
+@media (max-width: 720px) {
+  .a-funnel li { grid-template-columns: 1fr auto; gap: 0.15rem 0.6rem; margin: 0.75rem 0; }
+  .a-funnel__bar { grid-area: 2 / 1 / 3 / 3; }
+}
+
+.a-stat .a-delta { gap: 0.35rem; flex-wrap: wrap; }
+.a-stat .a-delta b { font-size: inherit; display: inline-flex; align-items: center; gap: 2px; color: inherit; }
+.a-delta[data-dir='up'] b { color: var(--a-ok); }
+.a-delta[data-dir='down'] b { color: var(--a-danger); }
+
+.a-searches__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem 1.8rem; }
+.a-searches h3 { margin: 0 0 0.4rem; font-size: 0.95rem; }
+.a-searches h3[data-kind='bad'] { color: var(--a-danger); }
+.a-searches h3[data-kind='ok'] { color: var(--a-ok); }
+.a-searches__row { display: flex; align-items: center; gap: 0.6rem; min-height: 48px; border-top: 1px solid var(--a-border); }
+.a-searches__row svg { flex: none; color: var(--a-muted); }
+.a-searches__row b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.a-searches__row .small { white-space: nowrap; }
+
+/* ترتيب بضغط العنوان، والعناوين ثابتة عند النزول */
+.a-sort { display: inline-flex; align-items: center; gap: 5px; padding: 0; min-height: 28px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.a-sort path { fill: #c9b8b2; }
+.a-sort path[data-on] { fill: var(--a-primary); }
+[aria-sort] > .a-sort { color: var(--a-primary); }
+@media (min-width: 1024px) {
+  .a-table-wrap:has(> .a-table--pin) { overflow: visible; }
+  .a-table--pin { border-collapse: separate; border-spacing: 0; }
+  .a-table--pin th { position: sticky; top: 57px; z-index: 5; }
+  .a-table--pin th:first-child { border-start-start-radius: var(--a-radius); }
+  .a-table--pin th:last-child { border-start-end-radius: var(--a-radius); }
+}
+
+/* أزرار بأسمائها، والحذف أحمر وبعيد عن غيره */
+.a-actions { flex-wrap: nowrap; gap: 0.4rem; justify-content: flex-end; }
+.a-btn--del { background: none; color: var(--a-danger); margin-inline-start: 0.9rem; }
+.a-btn--del:hover:not(:disabled) { background: #fdecea; filter: none; }
+.adm .a-btn.is-shown { color: var(--a-ok); border-color: #bfe0cd; }
+.a-quick { display: inline-flex; gap: 0.7rem; margin-inline-start: 0.5rem; }
+.a-quick a, .a-quick button { padding: 0; border: 0; background: none; font: inherit; color: var(--a-primary); text-decoration: underline; cursor: pointer; }
+@media (max-width: 720px) {
+  .a-actions .a-btn, .a-table--products td[data-m='st'] .a-btn { min-height: 40px; }
+  .a-cat { flex-wrap: wrap; }
+  .a-cat .a-actions { width: 100%; justify-content: flex-start; }
+  .a-cat .a-btn--del { margin-inline-start: auto; }
+}
+.a-review { max-width: 340px; overflow-wrap: anywhere; }
+.a-review .stars { display: inline-flex; gap: 2px; }
+.a-review .stars svg { color: var(--a-border); fill: currentColor; }
+.a-review .stars svg.is-on { color: #b9833f; }
+.a-btn > svg, .a-sort > svg { flex: none; max-width: none; }
+.a-table .thumb { min-width: 44px; }
+/* شاشة لابتوب صغيرة: يُخفى عمود القسم (له تصفية أعلى الجدول) حتى لا تتزاحم الأزرار */
+@media (min-width: 1024px) and (max-width: 1180px) {
+  .a-table--products :is(th:nth-child(4), td[data-m='cat']) { display: none; }
+  .a-table--pin td, .a-table--pin th { padding-inline: 0.5rem; }
 }

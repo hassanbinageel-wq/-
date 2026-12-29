@@ -26,7 +26,7 @@ export function Coupons({ initial, categories }: { initial: C[]; categories: { i
         </button>
       </PageHead>
       <div className="a-table-wrap">
-        <table className="a-table">
+        <table className="a-table a-table--cards">
           <thead>
             <tr>
               <th>الرمز</th>
@@ -40,32 +40,34 @@ export function Coupons({ initial, categories }: { initial: C[]; categories: { i
           <tbody>
             {initial.map((c) => (
               <tr key={c.id}>
-                <td>
+                <td data-label="الرمز">
                   <TicketPercent size={14} style={{ display: 'inline' }} /> <bdi><b>{c.code}</b></bdi> {!c.active && <span className="a-badge a-badge--danger">معطل</span>} {c.isDemo && <span className="a-badge">تجريبي</span>}
                   <div className="small muted">{c.description}</div>
                 </td>
-                <td>{valueText(c)}</td>
-                <td className="small">
+                <td data-label="الخصم">{valueText(c)}</td>
+                <td data-label="الشروط" className="small">
                   {c.minOrder ? <div>حد أدنى {money(c.minOrder)}</div> : null}
                   {c.maxDiscount ? <div>أقصى خصم {money(c.maxDiscount)}</div> : null}
                   {!c.combineWithSale && <div>لا يجمع مع العروض</div>}
                   {(c.categoryIds.length > 0 || c.productIds.length > 0) && <div>أقسام/منتجات محددة</div>}
                 </td>
-                <td className="num">
+                <td data-label="الاستخدام" className="num">
                   {c.used}
                   {c.usageLimit ? ` / ${c.usageLimit}` : ''}
                 </td>
-                <td className="small">
+                <td data-label="الصلاحية" className="small">
                   {c.startsAt ? `من ${formatDateTime(c.startsAt)}` : ''}
                   {c.endsAt ? <div>حتى {formatDateTime(c.endsAt)}</div> : !c.startsAt ? 'مفتوح' : ''}
                 </td>
-                <td>
-                  <button type="button" className="a-icon-btn" aria-label="تعديل" onClick={() => setEdit(c)}>
-                    <Pencil size={16} />
+                <td data-cell="actions">
+                  <div className="a-row a-actions">
+                  <button type="button" className="a-btn a-btn--ghost a-btn--sm" onClick={() => setEdit(c)}>
+                    <Pencil size={15} /> تعديل
                   </button>
-                  <button type="button" className="a-icon-btn" aria-label="حذف" onClick={() => confirmAction(`حذف ${c.code}؟`) && run(() => api('DELETE', `coupons/${c.id}`), 'تم الحذف')}>
-                    <Trash2 size={16} />
+                  <button type="button" className="a-btn a-btn--sm a-btn--del" onClick={() => confirmAction(`حذف ${c.code}؟`) && run(() => api('DELETE', `coupons/${c.id}`), 'تم الحذف')}>
+                    <Trash2 size={15} /> حذف
                   </button>
+                  </div>
                 </td>
               </tr>
             ))}

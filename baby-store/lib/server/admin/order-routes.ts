@@ -29,6 +29,7 @@ import { waLink } from '../../shared/phone'
 import { PDF_KINDS, pdfTable } from './pdf-data'
 import { num, type Route } from './router'
 import { adjustPoints, spendInStore, syncOrderPoints } from '../loyalty'
+import { deleteReview, setReviewStatus } from '../reviews'
 import { markContacted, removeFollowup, type FollowupKind } from '../followup'
 
 const actor = (u: { id: number; name: string }) => ({ id: u.id, name: u.name })
@@ -374,6 +375,25 @@ export const ORDER_ROUTES: Route[] = [
     perm: 'orders',
     handler: async ({ params }) => {
       await markContacted(followupKind(params.kind), num(params.id))
+      return json({ ok: true })
+    },
+  },
+  {
+    method: 'PUT',
+    path: 'reviews/:id',
+    perm: 'orders',
+    handler: async ({ req, params }) => {
+      const b = await readJson(req, z.object({ status: z.enum(['approved', 'hidden']) }))
+      await setReviewStatus(num(params.id), b.status)
+      return json({ ok: true })
+    },
+  },
+  {
+    method: 'DELETE',
+    path: 'reviews/:id',
+    perm: 'orders',
+    handler: async ({ params }) => {
+      await deleteReview(num(params.id))
       return json({ ok: true })
     },
   },

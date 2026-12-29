@@ -70,6 +70,25 @@ export function SelectFilter({ param, options, label, reset }: { param: string; 
   )
 }
 
+/** عنوان عمود يرتّب الجدول بضغطة، والضغطة الثانية تعكسه. desc: يبدأ من الأكبر */
+export function SortTh({ k, desc = false, children }: { k: string; desc?: boolean; children: ReactNode }) {
+  const { sp, set } = useUrlParams()
+  const cur = sp.get('sort') === 'top' ? 'total-desc' : sp.get('sort')
+  const dir = cur === k ? 'ascending' : cur === `${k}-desc` ? 'descending' : undefined
+  const next = (dir ? dir === 'ascending' : desc) ? `${k}-desc` : k
+  return (
+    <th aria-sort={dir}>
+      <button type="button" className="a-sort" onClick={() => set({ sort: next }, { replace: true })}>
+        {children}
+        <svg width="11" height="14" viewBox="0 0 11 14" aria-hidden="true">
+          <path d="M5.5 0 10 5H1z" data-on={dir === 'ascending' || undefined} />
+          <path d="M5.5 14 1 9h9z" data-on={dir === 'descending' || undefined} />
+        </svg>
+      </button>
+    </th>
+  )
+}
+
 /** أزرار تصفية ظاهرة كلها مع عدد كل واحد */
 export function ChipFilter({ param, options, all, total, label }: { param: string; options: { value: string; label: string; count: number }[]; all: string; total: number; label: string }) {
   const { sp, set } = useUrlParams()

@@ -12,7 +12,7 @@ import { PdfButton } from '@/components/admin/PdfButton'
 import { PageHead, VipBadge } from '@/components/admin/ui'
 import { VipCard } from '@/components/admin/VipCard'
 import { vipThreshold } from '@/lib/server/customers'
-import { SearchInput, SelectFilter, PagerLinks, Toolbar } from '@/components/admin/UrlFilters'
+import { SearchInput, SortTh, SelectFilter, PagerLinks, Toolbar } from '@/components/admin/UrlFilters'
 
 export const metadata = { title: 'العملاء' }
 
@@ -21,7 +21,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams
   const vip = await vipThreshold()
   const only = sp.show === 'vip' && !!vip
-  const r = await listCustomers(sp.q || '', Number(sp.page) || 1, { vip: only ? vip : null, top: only || sp.sort === 'top' })
+  const r = await listCustomers(sp.q || '', Number(sp.page) || 1, { vip: only ? vip : null, sort: sp.sort || (only ? 'top' : undefined) })
   const store = await getSetting('store')
   const owner = can(user, 'owner')
   const ready = owner && (await hasDeletePassword())
@@ -35,22 +35,22 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         <Toolbar>
           <SearchInput placeholder="ابحث بالاسم أو الجوال أو رقم الطلب" />
           {vip && <SelectFilter param="show" label="كل العملاء" options={[{ value: 'vip', label: 'المميزون فقط' }]} />}
-          {!only && <SelectFilter param="sort" label="الأحدث طلباً" options={[{ value: 'top', label: 'الأعلى شراءً' }]} />}
+          <SelectFilter param="sort" label={only ? 'الترتيب: الأعلى شراءً' : 'الترتيب: الأحدث طلباً'} options={[{ value: 'total-desc', label: 'الأعلى شراءً' }, { value: 'orders-desc', label: 'الأكثر طلبات' }, { value: 'name', label: 'الاسم' }]} />
         </Toolbar>
       </Suspense>
       {r.rows.length ? (
         <DeleteZone kind="customers" ready={ready} ids={r.rows.map((x) => x.id)}>
           <div className="a-table-wrap">
-            <table className="a-table a-table--cards">
+            <table className="a-table a-table--cards a-table--pin">
               <thead>
                 <tr>
                   {owner && <th><PickAll /></th>}
-                  <th>العميل</th>
+                  <SortTh k="name">العميل</SortTh>
                   <th>الهاتف</th>
-                  <th>المدينة</th>
-                  <th>الطلبات</th>
-                  <th>مجموع المشتريات</th>
-                  <th>آخر طلب</th>
+                  <SortTh k="city">المدينة</SortTh>
+                  <SortTh k="orders" desc>الطلبات</SortTh>
+                  <SortTh k="total" desc>مجموع المشتريات</SortTh>
+                  <SortTh k="last" desc>آخر طلب</SortTh>
                   <th></th>
                 </tr>
               </thead>

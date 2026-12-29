@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { AlertCircle, Check } from 'lucide-react'
 import { digitsOnly, dialCodeOf, PHONE_CODES, phoneMismatch, splitIntl, validatePhone } from '@/lib/shared/phone'
 
 /**
@@ -36,7 +37,7 @@ export function PhoneInput({
   }
   return (
     <>
-      <div className="phone-input">
+      <div className={`phone-input ${check.ok && !message && !suggest.length ? 'is-ok' : ''}`}>
         <select className="select" aria-label="مفتاح الدولة" value={code} onChange={(e) => onChange({ code: e.target.value, phone })}>
           {PHONE_CODES.map(([c, n]) => (
             <option key={c} value={c}>
@@ -48,6 +49,7 @@ export function PhoneInput({
           id={id} className="input" dir="ltr" type="tel" inputMode="tel" autoComplete="tel-national" value={phone} placeholder={placeholder}
           onChange={(e) => type(e.target.value)} onBlur={leave} aria-invalid={!!(message || suggest.length)} aria-describedby={`${id}-msg`}
         />
+        {check.ok && !message && !suggest.length && <Check size={18} className="phone-input__ok" aria-hidden="true" />}
       </div>
       <div id={`${id}-msg`} className="phone-msg" role={message || suggest.length ? 'alert' : undefined}>
         {suggest.length > 0 ? (
@@ -62,7 +64,9 @@ export function PhoneInput({
             </span>
           </>
         ) : message ? (
-          <span className="err">{message}</span>
+          <span className="err">
+            <AlertCircle size={16} aria-hidden="true" /> {message}
+          </span>
         ) : (
           hint && <span className="hint">{hint}</span>
         )}

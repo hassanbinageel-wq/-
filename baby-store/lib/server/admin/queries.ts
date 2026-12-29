@@ -155,7 +155,13 @@ export async function ordersByCustomer(f: OrderFilters, selected?: string) {
   }
 }
 
-export async function listCustomers(q: string, page = 1, f: { vip?: number | null; top?: boolean; perPage?: number } = {}) {
+/** ترتيب الجدول من الرابط: «stock» تصاعدي و«stock-desc» تنازلي. الأعمدة من القائمة المسموحة فقط */
+function orderBy(sort: string | undefined, columns: Record<string, string>) {
+  const [key, dir] = (sort || '').split('-')
+  return Object.hasOwn(columns, key) ? `${columns[key]} ${dir === 'desc' ? 'DESC' : 'ASC'} NULLS LAST, ` : ''
+}
+
+export async function listCustomers(q: string, page = 1, f: { vip?: number | null; sort?: string; perPage?: number } = {}) {
   const perPage = f.perPage || 30
   const w: string[] = []
   const args: unknown[] = []
@@ -176,7 +182,7 @@ export async function listCustomers(q: string, page = 1, f: { vip?: number | nul
       .prepare(
         `SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) AS orders_count,
         ${spentSql('c.id')} AS orders_total
-       FROM customers c ${where} ORDER BY ${f.top ? 'orders_total DESC, ' : ''}COALESCE(c.last_order_at, c.created_at) DESC LIMIT ? OFFSET ?`,
+       FROM customers c ${where} ORDER BY ${orderBy(f.sort === 'top' ? 'total-desc' : f.sort, { name: 'c.name', city: "NULLIF(c.city,'')", orders: 'orders_count', total: 'orders_total', last: 'c.last_order_at' })}COALESCE(c.last_order_at, c.created_at) DESC LIMIT ? OFFSET ?`,
       )
       .all(...args, perPage, (page - 1) * perPage) as {
     id: number; phone: string; name: string; city: string | null; country: string | null; area: string | null; address: string | null
@@ -185,7 +191,7 @@ export async function listCustomers(q: string, page = 1, f: { vip?: number | nul
   return { rows, total, page, pages: Math.max(1, Math.ceil(total / perPage)) }
 }
 
-export type AdminProductFilters = { q?: string; status?: string; category?: number; type?: string; stock?: string; page?: number; perPage?: number }
+export type AdminProductFilters = { q?: string; status?: string; category?: number; type?: string; stock?: string; sort?: string; page?: number; perPage?: number }
 
 export async function listAdminProducts(f: AdminProductFilters) {
   const w: string[] = []
@@ -223,7 +229,7 @@ export async function listAdminProducts(f: AdminProductFilters) {
         (SELECT COUNT(*) FROM variants v WHERE v.product_id=p.id) AS variants_count,
         (SELECT (CASE WHEN m.path LIKE 'static/%' THEN '/' || substr(m.path, 8) ELSE '/media/' || m.path END) || '-' || (m.sizes::jsonb->>0) || '.' || m.ext
           FROM product_images pi JOIN media m ON m.id=pi.media_id WHERE pi.product_id=p.id ORDER BY pi.sort LIMIT 1) AS thumb
-       FROM products p LEFT JOIN categories c ON c.id=p.category_id ${where} ORDER BY p.id DESC LIMIT ? OFFSET ?`,
+       FROM products p LEFT JOIN categories c ON c.id=p.category_id ${where} ORDER BY ${orderBy(f.sort, { name: 'p.name', category: 'c.name', price: 'COALESCE(p.sale_price, p.price)', stock: `CASE WHEN p.track_stock=1 AND p.type<>'bundle' THEN ${stockExpr} END`, status: 'p.status' })}p.id DESC LIMIT ? OFFSET ?`,
       )
       .all(...args, perPage, (page - 1) * perPage) as {
     id: number; type: string; sku: string; name: string; slug: string; status: string; price: number; sale_price: number | null; sale_starts_at: string | null; sale_ends_at: string | null; cost: number | null

@@ -11,6 +11,7 @@ import { FreeShippingBar } from './CartDrawer'
 import { CartRewards } from './SpendGift'
 import { EmptyIllustration } from './Deco'
 import { ProductSection } from './Sections'
+import { PopularRow } from './PopularRow'
 
 export function CouponBox() {
   const { coupon, setCoupon } = useStore()
@@ -49,13 +50,16 @@ export function CartView() {
   if (!hydrated) return <div className="skeleton" style={{ height: 240 }} />
   if (!cart.length) {
     return (
-      <div className="empty">
-        <EmptyIllustration kind="cart" />
-        <h2 style={{ fontSize: '1.25rem' }}>{config.labels.emptyCart}</h2>
-        <Link className="btn" href="/products">
-          {config.labels.continueShopping}
-        </Link>
-      </div>
+      <>
+        <div className="empty">
+          <EmptyIllustration kind="cart" />
+          <h2 style={{ fontSize: '1.25rem' }}>{config.labels.emptyCart}</h2>
+          <Link className="btn" href="/products">
+            {config.labels.continueShopping}
+          </Link>
+        </div>
+        <PopularRow />
+      </>
     )
   }
   const byKey = new Map(quote?.lines.map((l) => [l.key, l]) || [])

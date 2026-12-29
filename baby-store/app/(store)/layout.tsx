@@ -1,5 +1,8 @@
 import Link from 'next/link'
-import { getStoreContext, visibleCategories, linkFilter, announcementFor, logoUrls, sweep } from '@/lib/server/storefront'
+import { getMediaMap, mediaUrl } from '@/lib/server/media'
+import { listProducts } from '@/lib/server/catalog'
+import { deliveryPromise } from '@/lib/server/shipping-text'
+import { getStoreContext, visibleCategories, categoryArt, linkFilter, announcementFor, logoUrls, sweep } from '@/lib/server/storefront'
 import { getSetting, storeWhatsapp } from '@/lib/server/settings'
 import { themeCss, fontPreloads } from '@/lib/server/theme-css'
 import { StoreProvider } from '@/components/store/StoreProvider'
@@ -11,7 +14,9 @@ import { Header } from '@/components/store/Header'
 import { MobileNav } from '@/components/store/MobileNav'
 import { FloatingCurrency } from '@/components/store/CurrencySwitch'
 import { VisitBeacon } from '@/components/store/VisitBeacon'
-import { Footer } from '@/components/store/Footer'
+import { Footer, SlimFooter } from '@/components/store/Footer'
+import { FooterSlot } from '@/components/store/FooterSlot'
+import { Offline } from '@/components/store/Offline'
 import { CartDrawer } from '@/components/store/CartDrawer'
 import { QuickView } from '@/components/store/ProductMain'
 import { BloomDecor, WhatsAppIcon, LogoMark } from '@/components/store/Deco'
@@ -49,7 +54,10 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   }
 
   const logos = await logoUrls(a)
-  const cats = (await visibleCategories()).map((c) => ({ name: c.name, slug: c.slug }))
+  const visible = await visibleCategories()
+  const media = await getMediaMap(visible.map((c) => c.image_id))
+  const cats = visible.map((c) => ({ name: c.name, slug: c.slug, image: mediaUrl(media.get(c.image_id!) || null, 320) || categoryArt(c.slug)?.url.replace('-640.', '-320.') || null }))
+  const saleCount = (await listProducts({ sale: true, perPage: 1 })).total
   const linkOn = await linkFilter()
   const footer = { ...a.footer, columns: a.footer.columns.map((c) => ({ ...c, links: c.links.filter((l) => linkOn(l.href)) })).filter((c) => c.links.length) }
   return (
@@ -66,11 +74,13 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           modeSwitch={a.theme.mode === 'auto'}
           menu={a.header.menu.filter((m) => linkOn(m.href))}
           categories={cats}
+          saleCount={saleCount}
           announcement={announcementFor(a)}
           whatsappUrl={waLink(wa, `مرحباً ${a.brand.name}،`)}
         />
+        <Offline cache={!ctx.isAdmin && !ctx.preview} />
         <main id="main">{children}</main>
-        <Footer a={{ ...a, footer }} store={await getSetting('store')} whatsapp={wa} logos={logos} />
+        <FooterSlot full={<Footer a={{ ...a, footer }} store={await getSetting('store')} whatsapp={wa} logos={logos} />} slim={<SlimFooter name={a.brand.name} whatsapp={wa} delivery={await deliveryPromise()} links={[{ label: 'الاستبدال والاسترجاع', href: '/pages/returns' }, { label: 'الخصوصية', href: '/pages/privacy' }].filter((l) => linkOn(l.href))} />} />
         <MobileNav />
         <FloatingCurrency />
         <CartDrawer />

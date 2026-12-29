@@ -6,6 +6,8 @@ import { StatusIcon } from '@/components/StatusIcon'
 import { STATUS_STEPS, type StatusStep } from '@/lib/shared/status-icons'
 import { getOrderByToken } from '@/lib/server/orders'
 import { publicItems, publicEvents } from '@/lib/server/order-view'
+import { reviewable } from '@/lib/server/reviews'
+import { ReviewForm } from '@/components/store/ReviewForm'
 import { getSetting, storeWhatsapp } from '@/lib/server/settings'
 import { formatMoney } from '@/lib/shared/money'
 import { orderCurrency } from '@/lib/server/currency'
@@ -27,6 +29,7 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ tok
   const icons = await getSetting('statusIcons')
   const items = await publicItems(o)
   const events = await publicEvents(o.id)
+  const toRate = o.status === 'completed' ? await reviewable(o.id) : []
   const stepIdx = FLOW.findIndex((s) => s.key === o.status)
   const hidePrices = !!o.hide_prices
   const awaiting = ['awaiting_transfer', 'needs_review', 'partially_paid'].includes(o.payment_status) && o.status !== 'cancelled'
@@ -93,6 +96,8 @@ export default async function TrackOrderPage({ params }: { params: Promise<{ tok
           </div>
         )}
       </section>
+
+      {toRate.length > 0 && <ReviewForm token={o.token} items={toRate.map(({ id, name, rating }) => ({ id, name, rating }))} />}
 
       <section className="card">
         <h2 style={{ fontSize: '1.1rem' }}>المنتجات</h2>

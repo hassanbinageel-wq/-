@@ -19,6 +19,7 @@ export function CurrencySwitch({ floating }: { floating?: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [open, setOpen] = useState(false)
+  const down = useScrollingDown()
   const root = useRef<HTMLDivElement>(null)
   const btn = useRef<HTMLButtonElement>(null)
 
@@ -58,7 +59,7 @@ export function CurrencySwitch({ floating }: { floating?: boolean }) {
   }
 
   return (
-    <div ref={root} className={`cur-switch ${floating ? 'cur-switch--float no-print' : ''}`} aria-busy={pending} onKeyDown={onKeyDown}>
+    <div ref={root} className={`cur-switch ${floating ? `cur-switch--float no-print ${down && !open ? 'is-away' : ''}` : ''}`} aria-busy={pending} onKeyDown={onKeyDown}>
       <button ref={btn} type="button" className="cur-switch__btn" disabled={pending} aria-haspopup="menu" aria-expanded={open} aria-label={`عملة عرض الأسعار: ${current.label}`} onClick={() => setOpen((x) => !x)}>
         <Flag code={current.code} />
         <span>{floating ? signOf(current) : current.label}</span>
@@ -77,6 +78,23 @@ export function CurrencySwitch({ floating }: { floating?: boolean }) {
       )}
     </div>
   )
+}
+
+/** يختفي أثناء النزول حتى لا يغطي أزرار المنتجات، ويعود عند الصعود. */
+function useScrollingDown() {
+  const [down, setDown] = useState(false)
+  useEffect(() => {
+    let last = window.scrollY
+    const on = () => {
+      const y = window.scrollY
+      if (Math.abs(y - last) < 6) return
+      setDown(y > last && y > 60)
+      last = y
+    }
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+  return down
 }
 
 /** زر العملة العائم على الجوال والتابلت. صفحتا المنتج والسلة فيهما اختيار العملة بجانب السعر، وصفحات الدفع تثبت عملة الطلب */

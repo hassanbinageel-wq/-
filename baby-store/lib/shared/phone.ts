@@ -16,7 +16,11 @@ export function buildIntlNumber(countryCode: string, local: string): string {
 
 export type PhoneCheck = { ok: true; intl: string } | { ok: false; error: string }
 
-/** تحقق من رقم واتساب العميل. لليمن: 9 أرقام تبدأ بـ 7 */
+const digits = (n: number) => (n === 1 ? 'رقم واحد' : n === 2 ? 'رقمان' : `${n} أرقام`)
+const lacking = (n: number) => `ناقص ${digits(n)}`
+const extra = (n: number) => `زائد ${digits(n)}`
+
+/** تحقق من رقم واتساب العميل. الخطأ يقول ما الناقص بالضبط. لليمن: 9 أرقام تبدأ بـ 7 */
 export function validatePhone(countryCode: string, local: string): PhoneCheck {
   const cc = digitsOnly(countryCode)
   if (!cc || cc.length > 4) return { ok: false, error: 'مفتاح الدولة غير صحيح' }
@@ -24,7 +28,9 @@ export function validatePhone(countryCode: string, local: string): PhoneCheck {
   const nat = intl.slice(cc.length)
   if (!nat) return { ok: false, error: 'يرجى إدخال رقم واتساب' }
   if (cc === '967') {
-    if (!/^7\d{8}$/.test(nat)) return { ok: false, error: 'رقم الجوال اليمني يتكون من 9 أرقام ويبدأ بالرقم 7' }
+    if (!nat.startsWith('7')) return { ok: false, error: 'رقم الجوال اليمني يبدأ بـ 7، مثل 771234567' }
+    if (nat.length < 9) return { ok: false, error: `${lacking(9 - nat.length)}. الرقم اليمني 9 أرقام، مثل 771234567` }
+    if (nat.length > 9) return { ok: false, error: `${extra(nat.length - 9)}. الرقم اليمني 9 أرقام، مثل 771234567` }
   } else if (nat.length < 6 || nat.length > 13) {
     return { ok: false, error: 'رقم واتساب غير صحيح' }
   }

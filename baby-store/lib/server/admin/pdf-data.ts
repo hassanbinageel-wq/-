@@ -49,7 +49,7 @@ export async function pdfTable(kind: PdfKind, f: Record<string, string>): Promis
   if (kind === 'customers') {
     const vip = await vipThreshold()
     const only = f.show === 'vip' && !!vip
-    const r = await listCustomers(f.q || '', 1, { vip: only ? vip : null, top: only || f.sort === 'top', perPage: MAX })
+    const r = await listCustomers(f.q || '', 1, { vip: only ? vip : null, sort: only ? 'top' : f.sort, perPage: MAX })
     guard(r.total)
     return {
       ...base,
@@ -60,7 +60,7 @@ export async function pdfTable(kind: PdfKind, f: Record<string, string>): Promis
     }
   }
   if (kind === 'products') {
-    const r = await listAdminProducts({ q: f.q, status: f.status, category: Number(f.category) || undefined, type: f.type, stock: f.stock, page: 1, perPage: MAX })
+    const r = await listAdminProducts({ q: f.q, status: f.status, category: Number(f.category) || undefined, type: f.type, stock: f.stock, sort: f.sort, page: 1, perPage: MAX })
     guard(r.total)
     const status: Record<string, string> = { published: 'منشور', draft: 'مسودة', archived: 'مؤرشف' }
     // المنتج بخيارات قد يأخذ أسعاره من خياراته

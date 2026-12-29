@@ -143,3 +143,61 @@ test('الطلبات مجمعة حسب العميل: مجموعه والباقي
   assert.deepEqual((await ordersByCustomer({ q: 'مجمّع' }, '967700000902')).rows.map((x) => x.number), ['G2'])
   assert.equal((await ordersByCustomer({ q: 'مجمّع' }, '967700000999')).person, null)
 })
+
+test('رحلة الزائر: كل خطوة تشمل ما قبلها، والأيام قبل بدء العدّ لا تُحسب', async () => {
+  await m.db.db().prepare('DELETE FROM visits').run()
+  const go = (visitor: string, step?: 'product' | 'cart' | 'checkout' | 'order', view = true) => m.visits.recordVisit({ visitor, ip: '1.1.1.1', ua: 'Mozilla/5.0 (iPhone)', step, view })
+  await go('a')
+  await go('b', 'product')
+  await go('b')
+  await go('c', 'product')
+  await go('c', 'cart', false)
+  await go('d', 'order', false)
+  await m.db.db().prepare("INSERT INTO visits(day,visitor,step) SELECT day,'old',NULL FROM visits LIMIT 1").run()
+  const r = { from: '2000-01-01', to: '2999-01-01' }
+  assert.deepEqual({ ...(await m.visits.visitFunnel(r)) }, { visitors: 4, product: 3, cart: 2, checkout: 1, order: 1 })
+  assert.equal((await m.visits.visitStats(r)).visitors, 5)
+})
+
+test('كلمات البحث: تُجمع بلا فرق إملائي، ولا يُحفظ رقم جوال أو إيميل', async () => {
+  for (const q of ['عطر', 'عطر ', 'لطافة', 'لطافه', 'لطافة']) assert.equal(await m.visits.recordSearch(q), true)
+  for (const q of ['771234567', '٧٧١٢٣٤٥٦٧', 'a@b.com', 'ع', '  ']) assert.equal(await m.visits.recordSearch(q), false, q)
+  const s = await m.visits.searchStats({ from: '2000-01-01', to: '2999-01-01' })
+  assert.deepEqual(s.missing.map((x) => [x.term, x.hits]), [['لطافة', 3]])
+  assert.deepEqual(s.top.map((x) => [x.term, x.hits]), [['عطر', 2]])
+})
+
+test('الفترة السابقة: نفس الطول، والسنة تُقارن بنفس أيام السنة الماضية', async () => {
+  const { previousRange, resolveRange } = await import('../lib/server/admin/stats')
+  const p = await previousRange(await resolveRange({ range: 'custom', from: '2026-03-01', to: '2026-03-07' }))
+  assert.deepEqual([p.from, p.to, p.label], ['2026-02-22', '2026-02-28', 'بالـ 7 أيام قبلها'])
+  const y = await resolveRange({ range: 'year' })
+  assert.equal((await previousRange(y)).from, `${Number(y.from.slice(0, 4)) - 1}-01-01`)
+})
+
+test('آراء العملاء: لمن اكتمل طلبه فقط، مرة واحدة، ولا تظهر قبل موافقة المالك، وتُحذف مع الطلب', async () => {
+  const reviews = await import('../lib/server/reviews')
+  const { listAdminProducts } = await import('../lib/server/admin/queries')
+  const id = await order('771239876')
+  const { token } = (await m.db.db().prepare('SELECT token FROM orders WHERE id=?').get<{ token: string }>(id))!
+  const v = { productId, rating: 5, body: ' ثابت ورائحته حلوة ' }
+  await assert.rejects(reviews.addReview(token, v), msg(/بعد اكتمال/))
+  await m.db.db().prepare("UPDATE orders SET status='completed' WHERE id=?").run(id)
+  await assert.rejects(reviews.addReview('wrong', v), msg(/غير موجود/))
+  await assert.rejects(reviews.addReview(token, { ...v, productId: 999 }))
+  await reviews.addReview(token, v)
+  await assert.rejects(reviews.addReview(token, v), msg(/سابقاً/))
+  assert.equal(await reviews.pendingReviews(), 1)
+  assert.equal((await reviews.productReviews(productId)).count, 0)
+  const [r] = await reviews.listReviews()
+  await reviews.setReviewStatus(r.id, 'approved')
+  const shown = await reviews.productReviews(productId)
+  assert.deepEqual([shown.count, shown.average, shown.items[0].name, shown.items[0].body], [1, 5, 'سارة', 'ثابت ورائحته حلوة'])
+  assert.ok(!JSON.stringify(shown).includes('771239876'))
+  await m.del.deleteOrders([id], actor)
+  assert.equal((await reviews.productReviews(productId)).count, 0)
+  // ترتيب الجدول: عمود غير معروف يُتجاهل
+  await m.products.saveProduct({ type: 'simple', name: 'أرخص', status: 'published', price: 500, trackStock: true, stock: 90 }, actor)
+  const first = async (sort?: string) => (await listAdminProducts({ sort })).rows[0].name
+  assert.deepEqual([await first('stock'), await first('price'), await first('price-desc'), await first('x; DROP')], ['عطر', 'أرخص', 'عطر', 'أرخص'])
+})

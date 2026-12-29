@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { Copy, ExternalLink } from 'lucide-react'
+import { Eye, EyeOff, Pencil, Trash2 } from 'lucide-react'
+import { SortTh } from './UrlFilters'
 import { api, useAction, useAdmin, Modal, Field, confirmAction } from './ui'
 
 type Row = {
@@ -10,7 +11,6 @@ type Row = {
   track_stock: number; is_demo: number; category_name: string | null; stock_total: number; variants_count: number; thumb: string | null
 }
 
-const STATUS: Record<string, [string, string]> = { published: ['منشور', 'a-badge--ok'], draft: ['مسودة', ''], archived: ['مؤرشف', 'a-badge--danger'] }
 const TYPE: Record<string, string> = { simple: 'بسيط', variable: 'بخيارات', bundle: 'مجموعة' }
 
 export function ProductsTable({ rows, categories }: { rows: Row[]; categories: { id: number; name: string }[] }) {
@@ -38,16 +38,16 @@ export function ProductsTable({ rows, categories }: { rows: Row[]; categories: {
       )}
       {rows.length ? (
         <div className="a-table-wrap">
-          <table className="a-table a-table--cards a-table--products">
+          <table className="a-table a-table--cards a-table--products a-table--pin">
             <thead>
               <tr>
                 <th><input type="checkbox" aria-label="تحديد الكل" checked={all} onChange={() => setSel(all ? [] : rows.map((r) => r.id))} /></th>
                 <th></th>
-                <th>المنتج</th>
-                <th>القسم</th>
-                <th>السعر</th>
-                <th>المخزون</th>
-                <th>الحالة</th>
+                <SortTh k="name">المنتج</SortTh>
+                <SortTh k="category">القسم</SortTh>
+                <SortTh k="price">السعر</SortTh>
+                <SortTh k="stock">المخزون</SortTh>
+                <SortTh k="status">في المتجر</SortTh>
                 <th></th>
               </tr>
             </thead>
@@ -60,6 +60,13 @@ export function ProductsTable({ rows, categories }: { rows: Row[]; categories: {
                     <Link className="rowlink" href={`/admin/products/${r.id}`}>{r.name}</Link>
                     <div className="small muted">
                       <bdi>{r.sku}</bdi> · {TYPE[r.type]}{r.type === 'variable' ? ` (${r.variants_count})` : ''} {r.is_demo ? <span className="a-badge">تجريبي</span> : null}
+                      <span className="a-quick">
+                        <a href={`/product/${encodeURIComponent(r.slug)}`} target="_blank" rel="noopener noreferrer">عرض</a>
+                        <button type="button" title="نسخ المنتج برقم جديد" disabled={busy} onClick={() => run(async () => {
+                          const res = await api<{ id: number }>('POST', `products/${r.id}/duplicate`)
+                          window.location.href = `/admin/products/${res.id}`
+                        }, 'تم إنشاء نسخة (مسودة)', { refresh: false })}>نسخ</button>
+                      </span>
                     </div>
                   </td>
                   <td data-label="القسم" data-m="cat" className="small">{r.category_name || '—'}</td>
@@ -71,16 +78,17 @@ export function ProductsTable({ rows, categories }: { rows: Row[]; categories: {
                       <span className={`a-badge ${r.stock_total <= 0 ? 'a-badge--danger' : r.stock_total <= 3 ? 'a-badge--warn' : 'a-badge--ok'}`}>{r.stock_total}</span>
                     )}
                   </td>
-                  <td data-label="الحالة" data-m="st"><span className={`a-badge ${STATUS[r.status]?.[1] || ''}`}>{STATUS[r.status]?.[0]}</span></td>
-                  <td data-cell="aux" data-m="act">
-                    <div className="a-row" style={{ flexWrap: 'nowrap', gap: 2 }}>
-                      <button type="button" className="a-icon-btn" title="نسخ المنتج برقم جديد" aria-label="نسخ" disabled={busy} onClick={() => run(async () => {
-                        const res = await api<{ id: number }>('POST', `products/${r.id}/duplicate`)
-                        window.location.href = `/admin/products/${res.id}`
-                      }, 'تم إنشاء نسخة (مسودة)', { refresh: false })}>
-                        <Copy size={16} />
+                  <td data-label="في المتجر" data-m="st">
+                    {r.status === 'archived' ? <span className="a-badge a-badge--danger">مؤرشف</span> : (
+                      <button type="button" className={`a-btn a-btn--ghost a-btn--sm ${r.status === 'published' ? 'is-shown' : ''}`} disabled={busy} title={r.status === 'published' ? 'ظاهر في المتجر، اضغط لإخفائه' : 'مخفي، اضغط لإظهاره'} onClick={() => run(() => api('POST', 'products/bulk', { ids: [r.id], status: r.status === 'published' ? 'draft' : 'published' }), r.status === 'published' ? `أُخفي «${r.name}» من المتجر` : `ظهر «${r.name}» في المتجر`)}>
+                        {r.status === 'published' ? <><Eye size={15} /> ظاهر</> : <><EyeOff size={15} /> مخفي</>}
                       </button>
-                      <a className="a-icon-btn" href={`/product/${encodeURIComponent(r.slug)}`} target="_blank" rel="noopener noreferrer" aria-label="عرض في المتجر"><ExternalLink size={16} /></a>
+                    )}
+                  </td>
+                  <td data-cell="aux" data-m="act">
+                    <div className="a-row a-actions">
+                      <Link className="a-btn a-btn--ghost a-btn--sm" href={`/admin/products/${r.id}`}><Pencil size={15} /> تعديل</Link>
+                      <button type="button" className="a-btn a-btn--sm a-btn--del" disabled={busy} onClick={() => confirmAction(`حذف «${r.name}» نهائياً؟`) && run(() => api('DELETE', `products/${r.id}`), 'حُذف المنتج')}><Trash2 size={15} /> حذف</button>
                     </div>
                   </td>
                 </tr>

@@ -14,7 +14,7 @@ export const metadata = { title: 'المنتجات' }
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requirePage('products')
   const sp = await searchParams
-  const r = await listAdminProducts({ q: sp.q, status: sp.status, category: Number(sp.category) || undefined, type: sp.type, stock: sp.stock, page: Number(sp.page) || 1 })
+  const r = await listAdminProducts({ q: sp.q, status: sp.status, category: Number(sp.category) || undefined, type: sp.type, stock: sp.stock, sort: sp.sort, page: Number(sp.page) || 1 })
   const cats = await db().prepare('SELECT id, name FROM categories ORDER BY sort').all() as { id: number; name: string }[]
   return (
     <>
@@ -34,6 +34,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <SelectFilter param="category" label="كل الأقسام" options={cats.map((c) => ({ value: String(c.id), label: c.name }))} />
           <SelectFilter param="type" label="كل الأنواع" options={[{ value: 'simple', label: 'بسيط' }, { value: 'variable', label: 'بخيارات' }, { value: 'bundle', label: 'مجموعة' }]} />
           <SelectFilter param="stock" label="كل المخزون" options={[{ value: 'low', label: 'منخفض' }, { value: 'out', label: 'نفد' }]} />
+          <SelectFilter param="sort" label="الترتيب: الأحدث" options={[{ value: 'stock', label: 'الأقل مخزوناً' }, { value: 'price', label: 'الأقل سعراً' }, { value: 'price-desc', label: 'الأعلى سعراً' }, { value: 'name', label: 'الاسم' }]} />
         </Toolbar>
       </Suspense>
       <ProductsTable rows={r.rows} categories={cats} />
