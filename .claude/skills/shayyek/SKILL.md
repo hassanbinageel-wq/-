@@ -1,9 +1,9 @@
 ---
-name: rising-curve-reel
-description: Add premium Arabic motion graphics to a colour talking-head video in the user's approved "rising curve" style ("النموذج الأول", "ستايل المنحنى", "المنحنى الصاعد", "نفس الستايل"). A glowing gradient line climbs behind the speaker, big IBM Plex Sans Arabic words land on their syllables between the background and the person, plus question chips, comment and reply cards, brand reveal, end card and synced sound. The user's default style - use it whenever they upload a video of someone talking and ask for motion, montage, key words, charts or "the same style" without naming another. For the black-and-white, red and paper look use editorial-montage.
+name: shayyek
+description: '"شيك" (Shayyek style). Add premium Arabic motion graphics to a colour talking-head video in the user''s approved rising-curve style ("شيك", "شيّك", "ستايل شيك", "مهارة شيك", "النموذج الأول", "ستايل المنحنى", "المنحنى الصاعد", "نفس الستايل"). A glowing gradient line climbs behind the speaker, big IBM Plex Sans Arabic words land on their syllables between the background and the person, plus question chips, comment and reply cards, brand reveal, end card and synced sound. The user''s default style - use it whenever they upload a video of someone talking and ask for motion, montage, key words, charts or "the same style" without naming another. For the black-and-white, red and paper look use editorial-montage.'
 ---
 
-# Rising-curve reel
+# شيك (Shayyek)
 
 Input: a clip of a person talking. Output: the same clip, same length and frame rate, 1080×1920, with graphics living *behind and around* the speaker.
 Read `references/style.md` (look, layout, timing) and `references/plan.md` (all items) before planning.

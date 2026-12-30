@@ -1,6 +1,6 @@
 ---
 name: editorial-montage
-description: Turn a talking-head or podcast clip into a vertical 9:16 Arabic editorial motion edit in the user's reference style ("ستايل المونتاج" / the red-black-paper look) — B&W cut-out speaker, cream paper and black stage scenes, one red accent, every word landing on its syllable, growing kashida, whip-pan / zoom / portal camera, one visual metaphor per idea, synthesised sound. Use when the user asks for this look: "الستايل الأحمر", "أبيض وأسود", "ستايل الورق", "ستايل المونتاج", "editorial-montage", or points to that reference. For a talking video with no style named, use rising-curve-reel.
+description: Turn a talking-head or podcast clip into a vertical 9:16 Arabic editorial motion edit in the user's reference style ("ستايل المونتاج" / the red-black-paper look) — B&W cut-out speaker, cream paper and black stage scenes, one red accent, every word landing on its syllable, growing kashida, whip-pan / zoom / portal camera, one visual metaphor per idea, synthesised sound. Use when the user asks for this look: "الستايل الأحمر", "أبيض وأسود", "ستايل الورق", "ستايل المونتاج", "editorial-montage", or points to that reference. For a talking video with no style named, use shayyek.
 ---
 
 # Editorial montage
