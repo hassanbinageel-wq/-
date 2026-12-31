@@ -1,7 +1,7 @@
 import pg from 'pg'
 import { pgConfig } from '../../lib/server/pg-config'
 
-// كل دقيقة: استعلام صغير واحد، ولا يُستدعى الموقع إلا إن وُجد إرسال إلى «شيّك» حان موعد إعادته (توفيراً لاستهلاك الاستضافة).
+// كل 5 دقائق (الإرسال الأول فوري، وهذه للإعادة عند التعثر): استعلام صغير واحد، ولا يُستدعى الموقع إلا إن وُجد إرسال إلى «شيّك» حان موعد إعادته (توفيراً لاستهلاك الاستضافة).
 let pool: pg.Pool | null = null
 
 async function anyDue(): Promise<boolean> {
@@ -32,4 +32,4 @@ export default async () => {
   }
 }
 
-export const config = { schedule: '* * * * *' }
+export const config = { schedule: '*/5 * * * *' }

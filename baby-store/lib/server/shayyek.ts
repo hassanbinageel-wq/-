@@ -10,7 +10,7 @@ import type { OrderStatus, PaymentStatus } from '../shared/constants'
 export const SHAYYEK_URL = 'https://shayyek.sa/webhooks/store'
 const KEY = 'shayyek_api_key'
 const MIN = 60_000
-/** فواصل الإعادة: دقيقة، 5 دقائق، 30 دقيقة، ساعتان، ثم كل ساعتين حتى 24 ساعة من أول محاولة */
+/** فواصل الإعادة: دقيقة، 5 دقائق، 30 دقيقة، ساعتان، ثم كل ساعتين حتى 24 ساعة من أول محاولة. الفحص كل 5 دقائق، فقد تتأخر الإعادة الأولى قليلاً */
 const DELAYS = [1, 5, 30, 120]
 const WINDOW = 24 * 60 * MIN
 const TIMEOUT = 10_000

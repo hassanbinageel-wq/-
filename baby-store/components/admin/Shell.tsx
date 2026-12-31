@@ -220,11 +220,24 @@ function Notifications() {
         document.title = d.unread ? `(${d.unread}) ${base}` : base
       } catch {}
     }
-    load()
-    const t = setInterval(load, 25000)
+    // كل طلب يستهلك من رصيد الاستضافة: دقيقة واللوحة أمامك، و3 دقائق وهي في الخلفية
+    let t: ReturnType<typeof setTimeout>
+    const tick = async () => {
+      clearTimeout(t)
+      await load()
+      if (stop) return
+      clearTimeout(t)
+      t = setTimeout(tick, document.hidden ? 180_000 : 60_000)
+    }
+    const back = () => {
+      if (!document.hidden) void tick()
+    }
+    void tick()
+    document.addEventListener('visibilitychange', back)
     return () => {
       stop = true
-      clearInterval(t)
+      clearTimeout(t)
+      document.removeEventListener('visibilitychange', back)
     }
   }, [router])
 
